@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { initial, apply, project } from '../dist/core/engine.js';
+import { command, isCommand } from '../dist/core/schema.js';
+import { encode, decode } from '../dist/saves/checkpoint.js';
+import { roomPath, commandPath, privatePath } from '../dist/network/paths.js';
+import { readFileSync } from 'node:fs';
+const base = () => initial('epoch1');
+const ping = () => command('epoch1', 'id1');
+test('valid command accepted once; original state unchanged', () => {
+  const s = base(), r = apply(s, 'u1', ping());
+  assert.equal(r.result, 'accepted'); assert.equal(r.state.counter, 1); assert.equal(s.counter, 0);
+  const duplicate = apply(r.state, 'u1', ping()); assert.equal(duplicate.result, 'duplicate'); assert.equal(duplicate.state, r.state);
+});
+test('same command ID from different senders independent', () => {
+  const s = apply(base(), 'u1', ping()).state; assert.equal(apply(s, 'u2', ping()).state.counter, 2);
+});
+test('invalid, extra fields, stale epoch and bad sender rejected', () => {
+  for (const [u,c] of [['u1', null], ['u1', {...ping(), extra: true}], ['u1', command('old','id1')], ['a/b', ping()], ['u1', {...ping(), kind:'OTHER'}]]) {
+    const s = base(), r = apply(s,u,c); assert.equal(r.result,'rejected'); assert.equal(r.state,s);
+  }
+  assert.equal(isCommand({id:'',epoch:'e',kind:'PING'}), false);
+});
+test('public projection excludes accepted IDs and schema', () => {
+  assert.deepEqual(project(apply(base(), 'u1', ping()).state), {epoch:'epoch1',counter:1});
+});
+test('JSON codec roundtrip and duplicate preservation', () => {
+  const s = apply(base(),'u1',ping()).state, restored = decode(encode(s)); assert.deepEqual(restored,s); assert.equal(apply(restored,'u1',ping()).result,'duplicate');
+});
+test('JSON codec rejects malformed or inconsistent checkpoint', () => {
+  for (const x of ['null','{', JSON.stringify({...base(), schema:2}), JSON.stringify({...base(),counter:1}), JSON.stringify({...base(),counter:2,accepted:['u:id','u:id']}), JSON.stringify({...base(),counter:1,accepted:['bad/path:id']})]) assert.throws(()=>decode(x));
+});
+test('paths isolate identities and reject injection', () => {
+  assert.equal(roomPath('r1'),'rooms/r1'); assert.equal(commandPath('r1','u1','c1'),'rooms/r1/commands/u1/c1'); assert.equal(privatePath('r1','u2'),'rooms/r1/private/u2');
+  for (const s of ['a/b','..','', 'a#b']) assert.throws(()=>roomPath(s));
+});
+test('phone emitted entry imports no engine or saves', () => {
+  const source = readFileSync('dist/ui/phone.js','utf8'); assert.ok(!source.includes('engine.js')); assert.ok(!source.includes('checkpoint.js'));
+});
+test('static views and black background included in build', () => {
+  for (const v of ['index','tablet','phone']) assert.match(readFileSync(`dist/${v}.html`,'utf8'), /F0-A/);
+  assert.match(readFileSync('dist/style.css','utf8'), /background: #000/);
+});
+test('emulator configuration is loopback-only and no production project in adapter', () => {
+  const c=JSON.parse(readFileSync('firebase.json','utf8')); assert.equal(c.emulators.auth.host,'127.0.0.1'); assert.equal(c.emulators.database.host,'127.0.0.1');
+  const s=readFileSync('src/network/firebase-sdk.mjs','utf8'); assert.match(s,/demo-un-triste-ritorno/); assert.ok(!s.includes('un-triste-ritorno-c18a8'));
+});
