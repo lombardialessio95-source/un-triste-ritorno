@@ -8,7 +8,7 @@ permissions:
 jobs:
   validate:
     if: github.ref == 'refs/heads/feature/F0-A-fondamenta'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     defaults:
       run:
@@ -30,10 +30,8 @@ jobs:
       - name: Lockfile bootstrap or verify
         run: |
           set -euo pipefail
-          if test ! -f package-lock.json; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            node -e "const fs=require('node:fs'); for(const line of fs.readFileSync('package-lock.json','utf8').trimEnd().split('\n')) console.log('F0LOCK:'+line)"
-          fi
+          test -f package-lock.json
+          echo 'a07db0b4c0b36c5b52fe89dc07501d9ac9729800a3e07cab157cc9c154334645  package-lock.json' | sha256sum --check
           sha256sum package-lock.json | tee lock.sha256
       - name: Clean install and dependency check
         run: |
@@ -51,10 +49,11 @@ jobs:
           find dist -type f -print0 | sort -z | xargs -0 sha256sum > build-two.sha256
           diff -u build-one.sha256 build-two.sha256
           cat build-two.sha256
-      - name: Install Chromium for automated browser tests
-        run: npx --no-install playwright install --with-deps chromium
       - name: Emulator rules and real SDK authentication
         run: npm run test:rules
+      - name: Install Chromium for automated browser tests
+        if: success() || failure()
+        run: npx --no-install playwright install --with-deps chromium
       - name: Browser UI and emulator adapter
         run: npx --no-install firebase emulators:exec --project demo-un-triste-ritorno --only auth,database 'node --test tests/browser.test.mjs'
       - name: Evidence
