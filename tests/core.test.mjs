@@ -45,3 +45,30 @@ test('emulator configuration is loopback-only and no production project in adapt
   const c=JSON.parse(readFileSync('firebase.json','utf8')); assert.equal(c.emulators.auth.host,'127.0.0.1'); assert.equal(c.emulators.database.host,'127.0.0.1');
   const s=readFileSync('src/network/firebase-sdk.mjs','utf8'); assert.match(s,/demo-un-triste-ritorno/); assert.ok(!s.includes('un-triste-ritorno-c18a8'));
 });
+
+test('F0AT-E01 inherited required properties with unrelated own keys rejected without state change', () => {
+  const input = Object.assign(Object.create(ping()), {a:1,b:2,c:3});
+  assert.equal(Object.keys(input).length,3); assert.equal(Object.hasOwn(input,'id'),false);
+  assert.equal(isCommand(input),false);
+  const s = Object.freeze({...base(),accepted:Object.freeze([])});
+  const r = apply(s,'u1',input); assert.equal(r.result,'rejected'); assert.equal(r.state,s);
+  assert.deepEqual(s,base());
+});
+test('F0AT-E01 rejects missing, inherited, extra, array, custom prototype and accessor fields', () => {
+  const missing = ['id','epoch','kind'].map(k=>{const c={...ping()};delete c[k];return c;});
+  const inherited = ['id','epoch','kind'].map(k=>{const c=Object.assign(Object.create({[k]:ping()[k]}),ping());delete c[k];return c;});
+  const invalid = [...missing,...inherited,{...ping(),extra:1},Object.assign([],ping()),Object.assign(new Date(),ping()),
+    Object.assign(Object.create({extra:true}),ping()),Object.assign({},ping(),{[Symbol('extra')]:1}),
+    Object.defineProperty({...ping()},'hidden',{value:1}),Object.defineProperty({...ping()},'id',{enumerable:false}),
+    Object.defineProperty({...ping()},'id',{get(){throw Error('accessor must not execute');},enumerable:true}),
+    new Map(),null,42,'PING'];
+  const s=Object.freeze({...base(),accepted:Object.freeze([])});
+  for(const input of invalid){assert.equal(isCommand(input),false);const r=apply(s,'u1',input);assert.equal(r.result,'rejected');assert.equal(r.state,s);}
+  assert.deepEqual(s,base());
+});
+test('F0AT-E01 valid plain and null-prototype own fields preserve PING semantics',()=>{
+  for(const input of [ping(),JSON.parse(JSON.stringify(ping())),Object.assign(Object.create(null),ping()),Object.freeze({...ping()})]){
+    assert.equal(isCommand(input),true); const r=apply(base(),'u1',input);assert.equal(r.result,'accepted');assert.equal(r.state.counter,1);
+    assert.equal(apply(r.state,'u1',input).result,'duplicate');assert.equal(apply(base(),'u1',{...input,epoch:'old'}).result,'rejected');
+  }
+});

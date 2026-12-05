@@ -91,3 +91,63 @@ test('real browser SDK adapter: auth, isolation, reads, writes, listener, revoca
     assert.deepEqual(result,{identities:4,verified:true});
   }finally{await ctx.close();}
 });
+
+test('F0AT-L01 active public/private listeners at revocation, positive control and cleanup',{timeout:60000},async()=>{
+  const ctx=await browser.newContext(),page=await ctx.newPage();
+  try{
+    await page.goto(origin+'/index.html');
+    const evidence=await page.evaluate(async()=>{
+      const {openEmulator}=await import('/network/firebase-sdk.mjs');
+      const opened=[],subscriptions=[],events={},errors={};
+      const open=async()=>{const x=await openEmulator();opened.push(x);return x;};
+      const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+      const until=async(fn,label)=>{const end=Date.now()+10000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify({events,errors}));await sleep(25);}};
+      const listen=(client,path,label)=>{events[label]=[];errors[label]=[];subscriptions.push(client.subscribe(path,v=>events[label].push(v),e=>errors[label].push(String(e))));};
+      const seen=(label,key,v)=>events[label].some(x=>x?.[key]===v);
+      try{
+        const tablet=await open(),revoked=await open(),allowed=await open();
+        const room='rooms/revoke-'+crypto.randomUUID();
+        await tablet.write(room+'/ownerUid',tablet.uid);
+        await tablet.write(room+'/public',{epoch:'e1',counter:101});
+        for(const [client,notice] of [[revoked,'rev-initial'],[allowed,'ok-initial']]){
+          await tablet.write(room+'/members/'+client.uid,true);
+          await tablet.write(room+'/private/'+client.uid,{notice});
+        }
+        listen(revoked,room+'/public','revPublic');listen(revoked,room+'/private/'+revoked.uid,'revPrivate');
+        listen(allowed,room+'/public','okPublic');listen(allowed,room+'/private/'+allowed.uid,'okPrivate');
+        await until(()=>seen('revPublic','counter',101)&&seen('okPublic','counter',101)&&seen('revPrivate','notice','rev-initial')&&seen('okPrivate','notice','ok-initial'),'initial');
+        await tablet.write(room+'/public/counter',102);
+        await tablet.write(room+'/private/'+revoked.uid+'/notice','rev-before');
+        await tablet.write(room+'/private/'+allowed.uid+'/notice','ok-before');
+        await until(()=>seen('revPublic','counter',102)&&seen('okPublic','counter',102)&&seen('revPrivate','notice','rev-before')&&seen('okPrivate','notice','ok-before'),'before revoke');
+        if(Object.values(errors).some(x=>x.length))throw Error('Premature listener errors '+JSON.stringify(errors));
+        // No unsubscribe or close before or during revocation.
+        await tablet.write(room+'/members/'+revoked.uid,null);
+        if(await tablet.read(room+'/members/'+revoked.uid)!==null)throw Error('Revocation not confirmed');
+        for(const n of [201,202]){
+          await tablet.write(room+'/public/counter',n);
+          await tablet.write(room+'/private/'+revoked.uid+'/notice','rev-after-'+n);
+          await tablet.write(room+'/private/'+allowed.uid+'/notice','ok-after-'+n);
+          await until(()=>seen('okPublic','counter',n)&&seen('okPrivate','notice','ok-after-'+n),'positive control '+n);
+        }
+        await sleep(1200);
+        const leaked=events.revPublic.some(x=>x?.counter>=201)||events.revPrivate.some(x=>x?.notice?.startsWith('rev-after-'));
+        const snapshot={events,errors,leaked};
+        console.log('F0AT-L01 evidence '+JSON.stringify(snapshot));
+        if(leaked)throw Error('POST-REVOCATION DISCLOSURE '+JSON.stringify(snapshot));
+        if(errors.okPublic.length||errors.okPrivate.length)throw Error('Authorized listener error '+JSON.stringify(snapshot));
+        for(const label of ['revPublic','revPrivate'])if(errors[label].some(e=>!/permission.denied|permission_denied/i.test(e)))throw Error('Unexpected cancellation '+JSON.stringify(snapshot));
+        // Cleanup only now, then prove no callbacks on the still-authorized former subscriptions.
+        subscriptions.splice(0).forEach(off=>off());
+        const counts=Object.fromEntries(Object.entries(events).map(([k,v])=>[k,v.length]));
+        await tablet.write(room+'/public/counter',301);
+        await tablet.write(room+'/private/'+allowed.uid+'/notice','ok-after-cleanup');
+        await sleep(500);
+        if(Object.entries(counts).some(([k,v])=>events[k].length!==v))throw Error('Callback after unsubscribe');
+        return {snapshot,counts,cleanup:true};
+      }finally{subscriptions.splice(0).forEach(off=>off());await Promise.all(opened.map(x=>x.close()));}
+    });
+    console.log('F0AT-L01 '+JSON.stringify(evidence));
+    assert.equal(evidence.snapshot.leaked,false);assert.equal(evidence.cleanup,true);
+  }finally{await ctx.close();}
+});

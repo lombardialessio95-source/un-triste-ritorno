@@ -2,7 +2,7 @@ import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { ref, get, set } from 'firebase/database';
+import { ref, get, set, update } from 'firebase/database';
 let env;
 const root = 'rooms/r1';
 const db = uid => env.authenticatedContext(uid).database();
@@ -57,4 +57,95 @@ test('real anonymous auth through local emulator',async()=>{
     const auth=getAuth(app); connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
     const {user}=await signInAnonymously(auth); assert.ok(user.uid); assert.equal(user.isAnonymous,true);
   } finally { await deleteApp(app); }
+});
+
+const roomRef=(uid,room,path='')=>ref(db(uid),'rooms/'+room+(path?'/'+path:''));
+async function seed(room,owner,members){
+  await assertSucceeds(set(roomRef(owner,room,'ownerUid'),owner));
+  await assertSucceeds(set(roomRef(owner,room,'public'),{epoch:'e1',counter:0}));
+  for(const uid of members){
+    await assertSucceeds(set(roomRef(owner,room,'members/'+uid),true));
+    await assertSucceeds(set(roomRef(owner,room,'private/'+uid),{notice:room+'-'+uid}));
+  }
+}
+async function value(uid,room,path){return (await assertSucceeds(get(roomRef(uid,room,path)))).val();}
+test('F0AT-L02 required fields, partial updates and intentional deletions',async()=>{
+  const room='fields',owner='fields-owner',p='fields-phone';await seed(room,owner,[p]);
+  const pub=roomRef(owner,room,'public'),priv=roomRef(owner,room,'private/'+p);
+  for(const field of ['epoch','counter']){
+    await assertFails(set(roomRef(owner,room,'public/'+field),null));
+    await assertFails(update(pub,{[field]:null}));
+    assert.deepEqual(await value(owner,room,'public'),{epoch:'e1',counter:0});
+  }
+  await assertFails(update(pub,{counter:1.5}));await assertFails(update(pub,{epoch:'bad/path'}));
+  await assertFails(update(pub,{extra:true}));await assertFails(set(pub,null));
+  await assertSucceeds(update(pub,{counter:2}));await assertSucceeds(update(pub,{epoch:'e2'}));
+  assert.deepEqual(await value(owner,room,'public'),{epoch:'e2',counter:2});
+  await assertFails(update(priv,{notice:22}));await assertFails(update(priv,{extra:true}));
+  await assertSucceeds(update(priv,{notice:'valid'}));assert.deepEqual(await value(p,room,'private/'+p),{notice:'valid'});
+  // notice is the sole required child: removing it deletes the entire projection, intentionally permitted.
+  await assertSucceeds(set(roomRef(owner,room,'private/'+p+'/notice'),null));assert.equal(await value(owner,room,'private/'+p),null);
+  await assertSucceeds(set(priv,{notice:'restored'}));await assertSucceeds(set(priv,null));assert.equal(await value(owner,room,'private/'+p),null);
+  for(const field of ['id','epoch','kind']){
+    const c={id:'missing-'+field,epoch:'e2',kind:'PING'};delete c[field];
+    await assertFails(set(roomRef(p,room,'commands/'+p+'/missing-'+field),c));
+    assert.equal(await value(owner,room,'commands/'+p+'/missing-'+field),null);
+  }
+  const cmd=roomRef(p,room,'commands/'+p+'/c1'),c={id:'c1',epoch:'e2',kind:'PING'};
+  await assertSucceeds(set(cmd,c));
+  for(const field of ['id','epoch','kind']){
+    await assertFails(set(roomRef(p,room,'commands/'+p+'/c1/'+field),null));
+    await assertFails(update(cmd,{[field]:null}));
+    assert.deepEqual(await value(owner,room,'commands/'+p+'/c1'),c);
+  }
+  await assertFails(update(cmd,{kind:'PING'}));await assertFails(set(cmd,null));
+  await assertSucceeds(set(roomRef(owner,room,'members/'+p),null));assert.equal(await value(owner,room,'members/'+p),null);
+});
+test('F0AT-L02 multi-location atomic writes: valid, invalid schema and mixed permissions',async()=>{
+  const room='atomic',owner='atomic-owner',p='atomic-phone',q='atomic-other';await seed(room,owner,[p,q]);
+  const r=roomRef(owner,room); const before={epoch:'e1',counter:0};
+  await assertSucceeds(update(r,{'public/counter':3,['private/'+p+'/notice']:'atomic-ok'}));
+  assert.deepEqual(await value(owner,room,'public'),{...before,counter:3});
+  assert.deepEqual(await value(owner,room,'private/'+p),{notice:'atomic-ok'});
+  await assertFails(update(r,{'public/counter':4,['private/'+p+'/notice']:7}));
+  await assertFails(update(r,{'public/epoch':null,['private/'+p+'/notice']:'must-not-write'}));
+  assert.deepEqual(await value(owner,room,'public'),{...before,counter:3});
+  assert.deepEqual(await value(owner,room,'private/'+p),{notice:'atomic-ok'});
+  const c1={id:'c1',epoch:'e1',kind:'PING'},c2={id:'c2',epoch:'e1',kind:'PING'};
+  const phone=roomRef(p,room);
+  await assertFails(update(phone,{['commands/'+p+'/c1']:c1,'public/counter':99}));
+  assert.equal(await value(owner,room,'commands/'+p+'/c1'),null);
+  assert.equal((await value(owner,room,'public')).counter,3);
+  await assertFails(update(phone,{['commands/'+p+'/c1']:c1,['commands/'+q+'/c2']:c2}));
+  assert.equal(await value(owner,room,'commands/'+p+'/c1'),null);
+  assert.equal(await value(owner,room,'commands/'+q+'/c2'),null);
+  await assertFails(update(phone,{['commands/'+p+'/c1']:c1,['commands/'+p+'/c2']:{...c2,epoch:'old'}}));
+  assert.equal(await value(owner,room,'commands/'+p+'/c1'),null);
+  assert.equal(await value(owner,room,'commands/'+p+'/c2'),null);
+  await assertSucceeds(update(phone,{['commands/'+p+'/c1']:c1,['commands/'+p+'/c2']:c2}));
+  assert.deepEqual(await value(owner,room,'commands/'+p+'/c1'),c1);
+  assert.deepEqual(await value(owner,room,'commands/'+p+'/c2'),c2);
+});
+test('F0AT-L03 shared UID across independent rooms, private isolation and room-specific revocation',async()=>{
+  const p='shared-phone',q='only-a',a='shared-a',b='shared-b',oa='owner-a',ob='owner-b';
+  await seed(a,oa,[p,q]);await seed(b,ob,[p]);
+  await assertSucceeds(update(roomRef(ob,b,'public'),{counter:8}));
+  assert.equal((await value(p,a,'public')).counter,0);assert.equal((await value(p,b,'public')).counter,8);
+  assert.deepEqual(await value(p,a,'private/'+p),{notice:a+'-'+p});
+  assert.deepEqual(await value(p,b,'private/'+p),{notice:b+'-'+p});
+  await assertFails(get(roomRef(p,a,'private/'+q)));await assertFails(get(roomRef(q,b,'public')));
+  await assertFails(get(roomRef(q,b,'private/'+p)));await assertFails(get(roomRef(oa,b,'public')));
+  await assertFails(set(roomRef(oa,b,'members/'+p),null));
+  const cmd={id:'same',epoch:'e1',kind:'PING'};
+  await assertSucceeds(set(roomRef(p,a,'commands/'+p+'/same'),cmd));
+  await assertSucceeds(set(roomRef(p,b,'commands/'+p+'/same'),cmd));
+  await assertSucceeds(set(roomRef(oa,a,'members/'+p),null));
+  await assertFails(get(roomRef(p,a,'public')));await assertFails(get(roomRef(p,a,'private/'+p)));
+  await assertFails(get(roomRef(p,a,'commands/'+p)));
+  await assertFails(set(roomRef(p,a,'commands/'+p+'/next'),{...cmd,id:'next'}));
+  assert.equal((await value(p,b,'public')).counter,8);
+  assert.deepEqual(await value(p,b,'private/'+p),{notice:b+'-'+p});
+  await assertSucceeds(set(roomRef(p,b,'commands/'+p+'/next'),{...cmd,id:'next'}));
+  assert.equal(await value(ob,b,'members/'+p),true);
+  assert.equal(await value(oa,a,'members/'+p),null);
 });

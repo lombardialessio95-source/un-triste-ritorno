@@ -1,3 +1,15 @@
+# F0-A — istruzioni operative correnti e archivio storico
+
+## Istruzioni operative correnti (F0-A-C)
+Prototipo tecnico isolato, non pubblicabile. Node 22.16.0, npm, Java 21, runner Ubuntu 24.04. Installare con `npm ci` (lockfile v3 versionato); eseguire `npm test`, `npm run build`, `npm run test:rules`. La build completa produce dist con il bundle SDK; `npm run build:core` esclude il bundle. Servire dist tramite HTTP locale, non file://. Per le prove browser installare Chromium con `npx --no-install playwright install --with-deps chromium` su Linux compatibile, quindi `npx --no-install firebase emulators:exec --project demo-un-triste-ritorno --only auth,database 'node --test tests/browser.test.mjs'`. Usare soltanto progetto demo e host loopback, mai deploy o Firebase operativo.
+
+Workflow esistente: .github/workflows/f0-a-validation.yml, solo branch feature/F0-A-fondamenta, contents: read. Verifica SHA-256 lockfile, npm ci, npm ls, regressione nucleo, doppia build con confronto hash, Rules/Auth e browser/SDK. F0-A-V: run 47502375874 (job 145619050756, tentativo 1; job 145621642605, tentativo 2 indipendente), SHA 2042d7c4c1121d5bd41a95e9aae6a7e6cc793f8f, 20/20 per tentativo. https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/47502375874 . Il primo run 47502253871 fallì per incompatibilità Ubuntu 26.04/Playwright, risolta fissando Ubuntu 24.04. Per F0-A-C consultare i run associati al commit effettivo: nessun esito anticipato qui.
+
+F0-A-C aggiunge regressioni E01 e verifiche L01/L02/L03: listener attivi alla revoca con controllo positivo, campi obbligatori e atomicità multipercorso, UID condiviso tra stanze. La rimozione dell'unico campo notice elimina l'intera proiezione privata ed è intenzionalmente consentita; non equivale a una proiezione malformata residua. Non confondere contesti Rules simulati con autenticazione SDK reale contro emulatore, o viewport browser con dispositivi fisici. Le interfacce dimostrative non sono ancora sincronizzate; recupero, persistenza IndexedDB, acquisizione sicura della stanza, prove fisiche e misure rimangono a mandati successivi. Nessun aggiornamento dipendenze in F0-A-C. Non avviare F0-B senza autorizzazione.
+
+## Archivio storico — rapporto originale F0-A
+Le istruzioni e gli impedimenti qui sotto descrivono esclusivamente il checkpoint storico 8d989561e31de9b218d531b28dd3bc6513b6bfba. Non costituiscono istruzioni operative correnti.
+
 # F0-A — candidato parziale, non pubblicabile
 Base: aeadc4ae2cb9575fb3da5c6e7537f906706d0581, continuità 1.89. Nessuna modifica alle regole di gioco.
 
