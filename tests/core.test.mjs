@@ -286,3 +286,21 @@ test('F0-D active timer retains residual during pause, ignores stale/suspended e
  now=101300;assert.equal(t.sample(),8700);now=151300;assert.equal(t.sample(),7700); // at most one scheduled tick after freeze
  now=151100;assert.equal(t.sample(),7700);t.pause();now=999999;assert.equal(t.sample(),7700);
 });
+
+test('F0-D timed-out old publication is fenced before replanning; delayed original denied',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,25),original=f.t.update;
+ const old=deferred(),entered=deferred(),newEntered=deferred(),newRelease=deferred();let generation='g-old',deniedOld=false,attempts=0;
+ f.t.update=async(p,patch)=>{
+  attempts++;
+  if(attempts===1){entered.resolve();await old.promise;if(patch.fence.generation!==generation){deniedOld=true;throw Error('permission_denied');}}
+  else{newEntered.resolve();await newRelease.promise;}
+  return original(p,patch);
+ };
+ s.resume('g-old');s.ingest({a:{one:pingAt('one')}});await entered.promise;s.pause();await s.idle();
+ assert.equal(s.inFlight,true);assert.equal(s.snapshot.counter,0);assert.equal(f.data.public.counter,0);
+ assert.equal(await s.settlePaused(false),false);
+ generation='g-new';assert.equal(await s.settlePaused(true),true);assert.equal(s.stats.queued,1);assert.equal(s.snapshot.counter,0);
+ s.resume('g-new');await newEntered.promise;old.resolve();await old.promise;await new Promise(ok=>setTimeout(ok,0));
+ assert.equal(deniedOld,true);assert.equal(f.data.public.counter,0);newRelease.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(attempts,2);assert.equal(s.stats.resolved,1);s.close();
+});

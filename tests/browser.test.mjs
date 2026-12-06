@@ -787,9 +787,16 @@ test('F0-D actual UI three phones, initial gate, freeze/resume event, timer and 
   await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');await phones[0].waitForFunction(()=>!document.querySelector('#send-ping').disabled);
   assert.equal(await phones[0].locator('#player-id').textContent(),id);assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,1);
   await phones[1].locator('#send-ping').click();await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
+  const lastId=await phones[2].locator('#player-id').textContent();
+  await freezeMock(phones[2]);await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent.startsWith('Sospesa'));
+  assert.equal(await tablet.locator('#player-count').textContent(),'3');assert.equal(await phones[2].locator('#send-ping').isDisabled(),true);
+  await phones[2].reload();await phones[2].locator('#join-code').fill(code);await phones[2].locator('#player-name').fill('P2');await phones[2].locator('#join-room').click();
+  await phones[2].waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');
+  assert.equal(await phones[2].locator('#player-id').textContent(),lastId);assert.equal(await tablet.locator('#player-count').textContent(),'3');
   await tablet.locator('#end-session').click();await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Terminata');
   await Promise.all(phones.map(p=>p.waitForFunction(()=>document.querySelector('#send-ping').disabled)));
-  assert.deepEqual(errors,[]);console.log('F0-D UI '+JSON.stringify({phones:3,initialGate:true,freezeEvent:true,residual,resumed:true,samePlayer:true,finalCounter:2,terminated:true}));
+  assert.deepEqual(errors,[]);console.log('F0-D UI '+JSON.stringify({phones:3,initialGate:true,freezeEvent:true,residual,resumed:true,samePlayer:true,pagehide:true,sameTabReload:true,finalCounter:2,terminated:true}));
  }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
 
