@@ -7,6 +7,8 @@ export interface Transport {
   update(path:string,values:Record<string,unknown>):Promise<void>;
   subscribe(path:string,next:(value:unknown)=>void,error:(error:Error)=>void):()=>void;
   close():Promise<void>;
+  armDisconnect?(path:string,value:unknown):Promise<void>;
+  connection?(online:boolean):void;
 }
 export type PlayerId = string;
 export type JoinRequest = Readonly<{name:string}>;

@@ -41,6 +41,8 @@ export class PageLifetime {
         }catch(e){stop();throw e;}
         return stop;
       },
+      armDisconnect:(path,value)=>call(()=>{if(!raw.armDisconnect)throw Error('Presence unavailable');return raw.armDisconnect(path,value);}),
+      connection:online=>{this.ensure();if(!raw.connection)throw Error('Connection control unavailable');raw.connection(online);},
       close:()=>this.close()
     };
   }
