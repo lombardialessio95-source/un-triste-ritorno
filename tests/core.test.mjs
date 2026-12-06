@@ -72,3 +72,11 @@ test('F0AT-E01 valid plain and null-prototype own fields preserve PING semantics
     assert.equal(apply(r.state,'u1',input).result,'duplicate');assert.equal(apply(base(),'u1',{...input,epoch:'old'}).result,'rejected');
   }
 });
+
+test('F0-B code and name validation and distinct status contract',async()=>{
+  const {roomCode,normalizeCode,isRoomCode,playerName,entryStatus,isPlayerId}=await import('../dist/network/rooms.js');
+  const codes=Array.from({length:128},()=>roomCode());assert.ok(codes.every(isRoomCode));assert.equal(new Set(codes).size,codes.length);
+  assert.equal(normalizeCode(' 0123456789abcdef '),'0123456789ABCDEF');assert.throws(()=>normalizeCode('bad/path'));
+  assert.equal(playerName(' Alex '),'Alex');assert.throws(()=>playerName(' '));assert.throws(()=>playerName('x'.repeat(61)));
+  const d={status:'accepted',playerId:crypto.randomUUID()};assert.ok(isPlayerId(d.playerId));assert.equal(entryStatus(null,false),'pending');assert.equal(entryStatus(d,true),'accepted');assert.equal(entryStatus(d,false),'revoked');assert.equal(entryStatus({status:'rejected'},false),'rejected');
+});

@@ -60,10 +60,9 @@ test('real browser SDK adapter: auth, isolation, reads, writes, listener, revoca
       try{
         const tablet=await open(),p1=await open(),p2=await open(),stranger=await open();
         if(new Set(opened.map(x=>x.uid)).size!==4)throw Error('UIDs not distinct');
-        const room='rooms/browser-'+crypto.randomUUID();
-        await tablet.write(room+'/ownerUid',tablet.uid);
-        await tablet.write(room+'/public',{epoch:'e1',counter:0});
-        for(const p of [p1,p2])await tablet.write(room+'/members/'+p.uid,true);
+        const {createRoom,requestJoin,decide}=await import('/network/rooms.js');
+        const code=await createRoom(tablet,'e1'),room='rooms/'+code;
+        for(const p of [p1,p2]){await requestJoin(p,code,'Phone');await decide(tablet,code,p.uid,true);}
         await tablet.write(room+'/private/'+p1.uid,{notice:'one'});
         await tablet.write(room+'/private/'+p2.uid,{notice:'two'});
         if((await p1.read(room+'/public')).counter!==0)throw Error('Public read failed');
@@ -106,11 +105,11 @@ test('F0AT-L01 active public/private listeners at revocation, positive control a
       const seen=(label,key,v)=>events[label].some(x=>x?.[key]===v);
       try{
         const tablet=await open(),revoked=await open(),allowed=await open();
-        const room='rooms/revoke-'+crypto.randomUUID();
-        await tablet.write(room+'/ownerUid',tablet.uid);
-        await tablet.write(room+'/public',{epoch:'e1',counter:101});
+        const {createRoom,requestJoin,decide}=await import('/network/rooms.js');
+        const code=await createRoom(tablet,'e1'),room='rooms/'+code;
+        await tablet.write(room+'/public/counter',101);
         for(const [client,notice] of [[revoked,'rev-initial'],[allowed,'ok-initial']]){
-          await tablet.write(room+'/members/'+client.uid,true);
+          await requestJoin(client,code,'Phone');await decide(tablet,code,client.uid,true);
           await tablet.write(room+'/private/'+client.uid,{notice});
         }
         listen(revoked,room+'/public','revPublic');listen(revoked,room+'/private/'+revoked.uid,'revPrivate');
@@ -149,5 +148,82 @@ test('F0AT-L01 active public/private listeners at revocation, positive control a
     });
     console.log('F0AT-L01 '+JSON.stringify(evidence));
     assert.equal(evidence.snapshot.leaked,false);assert.equal(evidence.cleanup,true);
+  }finally{await ctx.close();}
+});
+
+test('F0-B browser tablet and phone: admission, same-tab repeat, rejection, revocation',{timeout:90000},async()=>{
+  const contexts=await Promise.all([browser.newContext({viewport:{width:1280,height:800}}),browser.newContext({viewport:{width:360,height:740}}),browser.newContext({viewport:{width:360,height:740}})]);
+  const [tablet,p1,p2]=await Promise.all(contexts.map(c=>c.newPage()));const errors=[];
+  for(const p of [tablet,p1,p2])p.on('pageerror',e=>errors.push(e.message));
+  try{
+    await tablet.goto(origin+'/tablet.html');await tablet.locator('#create-room').click();
+    await tablet.waitForFunction(()=>/^[0-9A-F]{16}$/.test(document.querySelector('#room-code').textContent));
+    const code=await tablet.locator('#room-code').textContent();
+    async function join(page){await page.goto(origin+'/phone.html');await page.locator('#join-code').fill(code);await page.locator('#player-name').fill('Alex');await page.locator('#join-room').click();}
+    await join(p1);await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+    assert.equal(await p1.locator('#room-public').textContent(),'');assert.equal(await p1.locator('#room-private').textContent(),'');
+    await tablet.getByRole('button',{name:'Accetta',exact:true}).click();
+    await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato'&&document.querySelector('#room-public').textContent.includes('counter'));
+    const playerId=await p1.locator('#player-id').textContent();assert.match(playerId,/^[0-9a-f-]{36}$/);
+    // New load in the same browser tab reuses the technical session UID and the existing request.
+    await join(p1);await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+    assert.equal(await p1.locator('#player-id').textContent(),playerId);
+    assert.equal(await tablet.locator('#player-count').textContent(),'1');
+    await join(p2);await p2.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+    await tablet.getByRole('button',{name:'Rifiuta',exact:true}).click();
+    await p2.waitForFunction(()=>document.querySelector('#join-status').textContent==='Richiesta rifiutata');
+    assert.equal(await p2.locator('#room-public').textContent(),'');assert.equal(await p2.locator('#player-id').textContent(),'');
+    await tablet.getByRole('button',{name:'Revoca',exact:true}).click();
+    await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Accesso revocato'&&document.querySelector('#room-public').textContent==='');
+    assert.equal(await p1.locator('#room-private').textContent(),'');assert.equal(await p1.locator('#player-id').textContent(),'');
+    await tablet.waitForFunction(()=>document.querySelector('#player-count').textContent==='0');
+    for(const p of [tablet,p1,p2])assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
+    assert.deepEqual(errors,[]);
+  }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+for(const size of [3,12])test('F0-B '+size+' concurrent anonymous SDK phone clients, duplicate requests and collision handling',{timeout:120000},async()=>{
+  const ctx=await browser.newContext(),page=await ctx.newPage();
+  try{
+    await page.goto(origin+'/index.html');
+    const result=await page.evaluate(async size=>{
+      const {openEmulator}=await import('/network/firebase-sdk.mjs');
+      const {createRoom,roomCode,requestJoin,decide,revoke}=await import('/network/rooms.js');
+      const opened=[];
+      const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+      const fail=async fn=>{try{await fn();}catch(e){if(!/permission.denied|permission_denied/i.test(String(e)))throw e;return;}throw Error('Unexpected authorization');};
+      const check=(v,msg)=>{if(!v)throw Error(msg);};
+      try{
+        const [tablet,rival]=await Promise.all([open(),open()]),collision=roomCode();
+        const codes=await Promise.all([tablet,rival].map(t=>{let first=true;return createRoom(t,'e1',()=>{if(first){first=false;return collision;}return roomCode();});}));
+        check(new Set(codes).size===2&&codes.includes(collision),'collision resolution');
+        const code=codes[0],root='rooms/'+code,other='rooms/'+codes[1];
+        check(await tablet.read(root+'/ownerUid')===tablet.uid,'tablet ownership');check(await rival.read(other+'/ownerUid')===rival.uid,'rival ownership');
+        await fail(()=>rival.write(root,{ownerUid:rival.uid,public:{epoch:'e1',counter:0}}));
+        await fail(()=>rival.read(root+'/requests'));await fail(()=>tablet.read(other+'/requests'));
+        const phones=await Promise.all(Array.from({length:size},()=>open()));
+        check(new Set(phones.map(p=>p.uid)).size===size,'distinct UID');
+        await Promise.all(phones.map(p=>Promise.all([requestJoin(p,code,'Alex'),requestJoin(p,code,'Alex')])));
+        const requests=await tablet.read(root+'/requests');check(Object.keys(requests).length===size,'request deduplication');
+        await Promise.all(phones.map(async p=>{await fail(()=>p.read(root+'/public'));await fail(()=>p.read(root+'/private/'+p.uid));await fail(()=>p.write(root+'/members/'+p.uid,true));}));
+        await fail(()=>phones[0].write(root+'/requests/'+phones[1].uid,{name:'Spoof'}));
+        const first=await decide(tablet,code,phones[0].uid,true);
+        // Force one player-ID collision; the service retries without changing the existing mapping.
+        let firstId=true;const second=await decide(tablet,code,phones[1].uid,true,()=>{if(firstId){firstId=false;return first.playerId;}return crypto.randomUUID();});
+        const rest=await Promise.all(phones.slice(2).map(p=>decide(tablet,code,p.uid,true)));
+        const ids=[first,second,...rest].map(d=>d.playerId);check(new Set(ids).size===size,'unique player IDs');
+        check(ids.every((id,i)=>id!==phones[i].uid&&id!=='Alex'),'separate identity');
+        const duplicate=await Promise.all([decide(tablet,code,phones[0].uid,true),requestJoin(phones[0],code,'Alex')]);
+        check(duplicate[0].playerId===ids[0],'stable repeated decision');
+        await Promise.all(phones.map(async(p,i)=>{check((await p.read(root+'/public')).counter===0,'public access');check((await p.read(root+'/admissions/'+p.uid)).playerId===ids[i],'own ID');await tablet.write(root+'/private/'+p.uid,{notice:'private-'+i});check((await p.read(root+'/private/'+p.uid)).notice==='private-'+i,'private read');await fail(()=>p.read(root+'/private/'+phones[(i+1)%size].uid));await fail(()=>p.read(root+'/admissions/'+phones[(i+1)%size].uid));await fail(()=>p.write(root+'/public/counter',9));}));
+        await requestJoin(phones[0],codes[1],'Alex');await decide(rival,codes[1],phones[0].uid,true);
+        await revoke(tablet,code,phones[0].uid);await fail(()=>phones[0].read(root+'/public'));await fail(()=>phones[0].read(root+'/private/'+phones[0].uid));
+        check((await phones[0].read(other+'/public')).counter===0,'other room still authorized');
+        check((await phones[1].read(root+'/public')).counter===0,'remaining member authorized');
+        check(Object.keys(await tablet.read(root+'/players')).length===size,'retained stable IDs');
+        check(Object.keys(await tablet.read(root+'/members')).length===size-1,'one revocation');
+        return {phones:size,distinctIds:new Set(ids).size,requests:Object.keys(requests).length,collisionResolved:true,revoked:1,authorized:size-1};
+      }finally{await Promise.all(opened.map(t=>t.close()));}
+    },size);
+    console.log('F0-B clients '+JSON.stringify(result));assert.deepEqual(result,{phones:size,distinctIds:size,requests:size,collisionResolved:true,revoked:1,authorized:size-1});
   }finally{await ctx.close();}
 });

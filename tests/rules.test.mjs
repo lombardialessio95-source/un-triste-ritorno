@@ -4,16 +4,15 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { ref, get, set, update } from 'firebase/database';
 let env;
-const root = 'rooms/r1';
+const fixtureCode = name => [...name].reduce((n,c)=>BigInt.asUintN(64,n*131n+BigInt(c.charCodeAt(0))),0n).toString(16).padStart(16,'0').toUpperCase();
+const root = 'rooms/'+fixtureCode('r1');
 const db = uid => env.authenticatedContext(uid).database();
 const r = (uid,path) => ref(db(uid),`${root}/${path}`);
 const ping = {id:'c1',epoch:'e1',kind:'PING'};
 before(async()=>{
   env = await initializeTestEnvironment({projectId:'demo-un-triste-ritorno',database:{host:'127.0.0.1',port:9000,rules:readFileSync('database.rules.json','utf8')}});
   await env.clearDatabase();
-  await assertSucceeds(set(r('tablet','ownerUid'),'tablet'));
-  await assertSucceeds(set(r('tablet','public'),{epoch:'e1',counter:0}));
-  for (const uid of ['p1','p2']) await assertSucceeds(set(r('tablet',`members/${uid}`),true));
+  await seed('r1','tablet',['p1','p2']);
   await assertSucceeds(set(r('tablet','private/p1'),{notice:'one'}));
   await assertSucceeds(set(r('tablet','private/p2'),{notice:'two'}));
 });
@@ -43,10 +42,8 @@ test('revoked member loses access',async()=>{
   await assertSucceeds(set(r('tablet','members/p1'),null)); await assertFails(get(r('p1','public'))); await assertFails(get(r('p1','private/p1'))); await assertFails(set(r('p1','commands/p1/c2'),{...ping,id:'c2'}));
 });
 test('other room stays isolated', async()=>{
-  const other = ref(db('other-tablet'),'rooms/r2/ownerUid');
-  await assertSucceeds(set(other,'other-tablet'));
-  await assertSucceeds(set(ref(db('other-tablet'),'rooms/r2/public'),{epoch:'e2',counter:0}));
-  await assertFails(get(ref(db('tablet'),'rooms/r2/public')));
+  await assertSucceeds(set(roomRef('other-tablet','r2'),{ownerUid:'other-tablet',public:{epoch:'e2',counter:0}}));
+  await assertFails(get(roomRef('tablet','r2','public')));
   await assertFails(get(r('other-tablet','public')));
 });
 test('real anonymous auth through local emulator',async()=>{
@@ -59,12 +56,16 @@ test('real anonymous auth through local emulator',async()=>{
   } finally { await deleteApp(app); }
 });
 
-const roomRef=(uid,room,path='')=>ref(db(uid),'rooms/'+room+(path?'/'+path:''));
+const roomRef=(uid,room,path='')=>ref(db(uid),'rooms/'+fixtureCode(room)+(path?'/'+path:''));
+import { randomUUID } from 'node:crypto';
+async function grant(room,owner,uid,id=randomUUID()){
+  await assertSucceeds(set(roomRef(uid,room,'requests/'+uid),{name:uid}));
+  await assertSucceeds(update(roomRef(owner,room),{['admissions/'+uid]:{status:'accepted',playerId:id},['members/'+uid]:true,['players/'+id]:uid}));
+}
 async function seed(room,owner,members){
-  await assertSucceeds(set(roomRef(owner,room,'ownerUid'),owner));
-  await assertSucceeds(set(roomRef(owner,room,'public'),{epoch:'e1',counter:0}));
+  await assertSucceeds(set(roomRef(owner,room),{ownerUid:owner,public:{epoch:'e1',counter:0}}));
   for(const uid of members){
-    await assertSucceeds(set(roomRef(owner,room,'members/'+uid),true));
+    await grant(room,owner,uid);
     await assertSucceeds(set(roomRef(owner,room,'private/'+uid),{notice:room+'-'+uid}));
   }
 }
@@ -148,4 +149,74 @@ test('F0AT-L03 shared UID across independent rooms, private isolation and room-s
   await assertSucceeds(set(roomRef(p,b,'commands/'+p+'/next'),{...cmd,id:'next'}));
   assert.equal(await value(ob,b,'members/'+p),true);
   assert.equal(await value(oa,a,'members/'+p),null);
+});
+
+test('F0-B atomic room creation, collision and takeover resistance',async()=>{
+  const room='collision',a='creator-a',b='creator-b',payload=uid=>({ownerUid:uid,public:{epoch:'e1',counter:0}});
+  await assertFails(set(roomRef(a,'bad-owner'),payload(b)));
+  await assertFails(set(roomRef(a,'missing-public'),{ownerUid:a}));
+  await assertFails(set(roomRef(a,'injected'),{...payload(a),members:{[b]:true}}));
+  await assertFails(set(roomRef(a,'extra'),{...payload(a),extra:'x'}));
+  await assertFails(set(roomRef(a,'child-only','ownerUid'),a));
+  await assertFails(set(ref(env.unauthenticatedContext().database(),'rooms/'+fixtureCode('anon')),payload(a)));
+  const results=await Promise.allSettled([set(roomRef(a,room),payload(a)),set(roomRef(b,room),payload(b))]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const winner=results[0].status==='fulfilled'?a:b,loser=winner===a?b:a;
+  assert.equal(await value(winner,room,'ownerUid'),winner);
+  assert.deepEqual(await value(winner,room,'public'),payload(winner).public);
+  await assertFails(set(roomRef(loser,room),payload(loser)));
+  await assertFails(set(roomRef(winner,room),payload(winner)));
+  await assertFails(set(roomRef(loser,room,'ownerUid'),loser));
+  await assertFails(set(roomRef(winner,room,'ownerUid'),null));
+  await assertFails(set(roomRef(winner,room),null));
+  await assertFails(get(roomRef(loser,room,'public')));
+});
+test('F0-B isolated requests, immutable identity and owner-only decisions',async()=>{
+  const room='join',o='join-owner',p='join-phone',q='join-other',x='join-stranger';await seed(room,o,[]);
+  const req=uid=>roomRef(uid,room,'requests/'+uid);
+  await assertFails(set(roomRef(p,'no-room','requests/'+p),{name:'Alex'}));
+  await assertFails(set(roomRef(p,room,'requests/'+q),{name:'Alex'}));
+  await assertFails(set(req(p),{name:'Alex',status:'accepted'}));
+  await assertFails(set(req(p),{name:''}));
+  await assertFails(set(req(p),{name:'x'.repeat(61)}));
+  await assertSucceeds(set(req(p),{name:'Alex'}));await assertSucceeds(set(req(q),{name:'Alex'}));
+  await assertFails(set(req(p),{name:'Changed'}));await assertFails(set(req(p),{name:'Alex'}));await assertFails(set(req(p),null));
+  await assertFails(get(roomRef(p,room,'requests')));await assertFails(get(roomRef(p,room,'requests/'+q)));await assertFails(get(roomRef(x,room,'requests/'+p)));
+  assert.deepEqual(await value(p,room,'requests/'+p),{name:'Alex'});
+  await assertSucceeds(get(roomRef(o,room,'requests')));
+  await assertFails(get(roomRef(p,room,'public')));await assertFails(get(roomRef(p,room,'private/'+p)));
+  await assertFails(set(roomRef(p,room,'commands/'+p+'/c1'),ping));
+  const id=randomUUID(),grantPaths={['admissions/'+p]:{status:'accepted',playerId:id},['members/'+p]:true,['players/'+id]:p};
+  await assertFails(update(roomRef(p,room),grantPaths));await assertFails(update(roomRef(x,room),grantPaths));
+  await assertFails(set(roomRef(o,room,'members/'+p),true));
+  await assertFails(set(roomRef(o,room,'admissions/'+p),grantPaths['admissions/'+p]));
+  await assertFails(set(roomRef(o,room,'players/'+id),p));
+  assert.equal(await value(o,room,'members/'+p),null);assert.equal(await value(o,room,'admissions/'+p),null);assert.equal(await value(o,room,'players/'+id),null);
+  await assertSucceeds(update(roomRef(o,room),grantPaths));
+  assert.deepEqual(await value(p,room,'admissions/'+p),{status:'accepted',playerId:id});
+  assert.equal(await value(p,room,'members/'+p),true);await assertSucceeds(get(roomRef(p,room,'public')));
+  await assertFails(get(roomRef(p,room,'players')));await assertFails(get(roomRef(p,room,'admissions')));await assertFails(get(roomRef(p,room,'admissions/'+q)));
+  await assertFails(update(roomRef(o,room),{['admissions/'+q]:{status:'accepted',playerId:id},['members/'+q]:true,['players/'+id]:q}));
+  assert.equal(await value(o,room,'members/'+q),null);assert.equal(await value(o,room,'players/'+id),p);
+  await assertSucceeds(set(roomRef(o,room,'admissions/'+q),{status:'rejected'}));
+  assert.deepEqual(await value(q,room,'admissions/'+q),{status:'rejected'});await assertFails(get(roomRef(q,room,'public')));
+  await assertFails(set(roomRef(q,room,'members/'+q),true));await assertFails(set(roomRef(o,room,'members/'+q),true));
+  await assertFails(set(roomRef(p,room,'public/counter'),77));
+  await assertSucceeds(set(roomRef(o,room,'members/'+p),null));await assertFails(get(roomRef(p,room,'public')));
+  await assertFails(update(roomRef(o,room),grantPaths));assert.equal(await value(o,room,'players/'+id),p);
+  assert.deepEqual(await value(p,room,'admissions/'+p),{status:'accepted',playerId:id});
+});
+test('F0-B room-scoped requests, same names and independent stable player IDs',async()=>{
+  const a='joins-a',b='joins-b',oa='joins-oa',ob='joins-ob',p='joins-p',q='joins-q';
+  await seed(a,oa,[]);await seed(b,ob,[]);
+  for(const [room,uid] of [[a,p],[a,q],[b,p]])await assertSucceeds(set(roomRef(uid,room,'requests/'+uid),{name:'Same'}));
+  const paths=(uid,id)=>({['admissions/'+uid]:{status:'accepted',playerId:id},['members/'+uid]:true,['players/'+id]:uid});
+  const ids=[randomUUID(),randomUUID(),randomUUID()];
+  await assertFails(update(roomRef(oa,b),paths(p,ids[0])));await assertFails(get(roomRef(oa,b,'requests')));
+  await assertSucceeds(update(roomRef(oa,a),paths(p,ids[0])));await assertSucceeds(update(roomRef(oa,a),paths(q,ids[1])));
+  await assertSucceeds(update(roomRef(ob,b),paths(p,ids[2])));
+  assert.equal(new Set(ids).size,3);
+  assert.equal((await value(p,a,'admissions/'+p)).playerId,ids[0]);assert.equal((await value(q,a,'admissions/'+q)).playerId,ids[1]);assert.equal((await value(p,b,'admissions/'+p)).playerId,ids[2]);
+  await assertFails(get(roomRef(q,b,'requests/'+p)));await assertFails(get(roomRef(q,b,'admissions/'+p)));
+  await assertSucceeds(set(roomRef(oa,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'public')));await assertSucceeds(get(roomRef(p,b,'public')));
 });

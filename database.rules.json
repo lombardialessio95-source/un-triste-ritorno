@@ -1,35 +1,46 @@
 {
   "rules": {
-    ".read": false, ".write": false,
+    ".read": false,
+    ".write": false,
     "rooms": {
       "$room": {
         "ownerUid": {
           ".read": "auth != null && data.val() === auth.uid",
-          ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
           ".validate": "newData.isString()"
         },
         "members": {
           "$uid": {
             ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('ownerUid').val() === auth.uid)",
-            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && ((data.val() === true && !newData.exists()) || (!data.exists() && newData.val() === true && root.child('rooms').child($room).child('requests').child($uid).exists() && !root.child('rooms').child($room).child('admissions').child($uid).exists() && newData.parent().parent().child('admissions').child($uid).child('status').val() === 'accepted' && newData.parent().parent().child('players').child(newData.parent().parent().child('admissions').child($uid).child('playerId').val()).val() === $uid))",
             ".validate": "newData.val() === true"
-          }
+          },
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid"
         },
         "public": {
           ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || root.child('rooms').child($room).child('members').child(auth.uid).val() === true)",
           ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && newData.exists()",
           ".validate": "newData.hasChildren(['epoch','counter'])",
-          "epoch": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)" },
-          "counter": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
-          "$other": { ".validate": false }
+          "epoch": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+          },
+          "counter": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "private": {
           "$uid": {
             ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || (auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true))",
             ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
             ".validate": "newData.hasChildren(['notice'])",
-            "notice": { ".validate": "newData.isString() && newData.val().length <= 256" },
-            "$other": { ".validate": false }
+            "notice": {
+              ".validate": "newData.isString() && newData.val().length <= 256"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "commands": {
@@ -39,11 +50,62 @@
             "$id": {
               ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true && !data.exists() && newData.exists()",
               ".validate": "newData.hasChildren(['id','epoch','kind'])",
-              "id": { ".validate": "newData.isString() && newData.val() === $id && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)" },
-              "epoch": { ".validate": "newData.isString() && newData.val() === root.child('rooms').child($room).child('public').child('epoch').val()" },
-              "kind": { ".validate": "newData.val() === 'PING'" },
-              "$other": { ".validate": false }
+              "id": {
+                ".validate": "newData.isString() && newData.val() === $id && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+              },
+              "epoch": {
+                ".validate": "newData.isString() && newData.val() === root.child('rooms').child($room).child('public').child('epoch').val()"
+              },
+              "kind": {
+                ".validate": "newData.val() === 'PING'"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
+          }
+        },
+        ".write": "auth != null && $room.matches(/^[0-9A-F]{16}$/) && !data.exists() && newData.hasChildren(['ownerUid','public']) && newData.child('ownerUid').val() === auth.uid && newData.child('public').child('counter').val() === 0 && !newData.child('members').exists() && !newData.child('private').exists() && !newData.child('commands').exists() && !newData.child('requests').exists() && !newData.child('admissions').exists() && !newData.child('players').exists()",
+        ".validate": "newData.hasChildren(['ownerUid','public'])",
+        "$other": {
+          ".validate": false
+        },
+        "requests": {
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists()",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists() && root.child('rooms').child($room).child('ownerUid').val() !== auth.uid && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "admissions": {
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists()",
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && root.child('rooms').child($room).child('requests').child($uid).exists() && !data.exists() && newData.exists() && ((newData.child('status').val() === 'rejected' && !newData.child('playerId').exists() && !newData.parent().parent().child('members').child($uid).exists()) || (newData.child('status').val() === 'accepted' && newData.child('playerId').isString() && newData.parent().parent().child('members').child($uid).val() === true && newData.parent().parent().child('players').child(newData.child('playerId').val()).val() === $uid))",
+            ".validate": "newData.hasChildren(['status']) && ((newData.child('status').val() === 'rejected' && !newData.child('playerId').exists()) || (newData.child('status').val() === 'accepted' && newData.child('playerId').exists()))",
+            "status": {
+              ".validate": "newData.val() === 'accepted' || newData.val() === 'rejected'"
+            },
+            "playerId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "players": {
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && $id.matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && !data.exists() && newData.isString() && root.child('rooms').child($room).child('requests').child(newData.val()).exists() && !root.child('rooms').child($room).child('admissions').child(newData.val()).exists() && newData.parent().parent().child('admissions').child(newData.val()).child('status').val() === 'accepted' && newData.parent().parent().child('admissions').child(newData.val()).child('playerId').val() === $id && newData.parent().parent().child('members').child(newData.val()).val() === true",
+            ".validate": "newData.isString()"
           }
         }
       }
