@@ -11,26 +11,40 @@ export function sameReceipt(a:unknown,b:Receipt):boolean{
   return isReceipt(a)&&a.id===b.id&&a.epoch===b.epoch&&a.status===b.status&&a.reason===b.reason&&a.counter===b.counter&&a.notice===b.notice;
 }
 export class UncertainError extends Error{constructor(){super('Esito incerto: risposta non ricevuta');}}
-export async function bounded<T>(p:Promise<T>,ms=5000):Promise<T>{
-  let timer:ReturnType<typeof setTimeout>|undefined;
-  try{return await Promise.race([p,new Promise<never>((_,fail)=>{timer=setTimeout(()=>fail(new UncertainError()),ms);})]);}
-  finally{clearTimeout(timer);}
+export async function bounded<T>(p:Promise<T>,ms=5000,signal?:AbortSignal):Promise<T>{
+  let timer:ReturnType<typeof setTimeout>|undefined,abort:(()=>void)|undefined;
+  try{return await Promise.race([p,new Promise<never>((_,fail)=>{
+    abort=()=>fail(new UncertainError());timer=setTimeout(abort,ms);
+    if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
+  })]);}
+  finally{clearTimeout(timer);if(abort)signal?.removeEventListener('abort',abort);}
 }
 export type SendResult='queued'|'repeat'|'denied'|'uncertain';
 export function newPing(epoch:string):Command{return command(epoch,crypto.randomUUID());}
 export function receiptPath(code:string,uid:string,id:string):string{
   if(!token(uid)||!token(id))throw Error('Invalid receipt key');return roomRoot(code)+'/receipts/'+uid+'/'+id;
 }
-export async function sendPing(t:Transport,code:string,c:Command,timeout=5000):Promise<SendResult>{
+// History is scoped to the live transport and retained for its lifetime. No post-crash recovery.
+type Attempt={payload:Command;attempts:number};
+const attempts=new WeakMap<Transport,Map<string,Attempt>>();
+export async function sendPing(t:Transport,code:string,c:Command,timeout=5000,active=()=>true,signal?:AbortSignal):Promise<SendResult>{
   if(!token(t.uid)||!isCommand(c))throw Error('Invalid PING');
   const path=roomRoot(code)+'/commands/'+t.uid+'/'+c.id;
-  try{await bounded(t.write(path,c),timeout);return 'queued';}
+  if(!active()||signal?.aborted)return 'uncertain';
+  let history=attempts.get(t);if(!history){history=new Map();attempts.set(t,history);}
+  let attempt=history.get(path);
+  if(!attempt){attempt={payload:Object.freeze({...c}),attempts:0};history.set(path,attempt);}
+  if(attempt.payload.epoch!==c.epoch||attempt.payload.id!==c.id||attempt.payload.kind!==c.kind)throw Error('Cannot replace PING payload');
+  const first=++attempt.attempts===1;
+  try{await bounded(t.write(path,attempt.payload),timeout,signal);return active()&&!signal?.aborted?'queued':'uncertain';}
   catch(e){
+    if(!active()||signal?.aborted)return 'uncertain';
     try{
-      const prior=await t.readServer(path);
+      const prior=await bounded(t.readServer(path),timeout,signal);
+      if(!active()||signal?.aborted)return 'uncertain';
       if(isCommand(prior)&&prior.id===c.id&&prior.epoch===c.epoch&&prior.kind===c.kind)return 'repeat';
-      if(prior!==null)return 'denied';
-      return denied(e)?'denied':'uncertain';
+      // An absent/conflicting snapshot cannot disprove a previous operation still in flight.
+      return first&&denied(e)?'denied':'uncertain';
     }catch{return 'uncertain';}
   }
 }

@@ -1,7 +1,7 @@
 import {initial,apply,project} from '../core/engine.js';
 import {isCommand,token,type State} from '../core/schema.js';
-import {roomRoot,isPlayerId,denied,type Admission,type Transport} from './rooms.js';
-import {bounded,isReceipt,sameReceipt,type Receipt} from './receipts.js';
+import {roomRoot,isPlayerId,type Admission,type Transport} from './rooms.js';
+import {bounded,sameReceipt,type Receipt} from './receipts.js';
 type Entry={uid:string;id:string;input:unknown};
 type Pending={entry:Entry;next:State;receipt:Receipt;patch:Record<string,unknown>};
 export type SyncStatus='ready'|'processing'|'uncertain'|'stopped';
@@ -13,6 +13,9 @@ export class RoomSequencer{
   private readonly resolved=new Map<string,Receipt>();
   private readonly queue:Entry[]=[];
   private pending:Pending|undefined;
+  private readonly sent:Pending[]=[];
+  private readonly abort=new AbortController();
+  private listenerGeneration=0;
   private working:Promise<void>|undefined;
   private live=true;
   private blocked=false;
@@ -32,7 +35,10 @@ export class RoomSequencer{
   private key(e:Entry){return e.uid+':'+e.id;}
   start(){
     this.ensure();if(this.stopListener)throw Error('Already started');
-    this.stopListener=this.t.subscribe(this.root+'/commands',v=>{if(this.current())this.ingest(v);},()=>{if(this.current()){this.listenerFailed=true;this.blocked=true;this.notify('uncertain');}});
+    const generation=++this.listenerGeneration;
+    try{
+      this.stopListener=this.t.subscribe(this.root+'/commands',v=>{if(this.current()&&generation===this.listenerGeneration&&!this.listenerFailed)this.ingest(v);},()=>{if(this.current()&&generation===this.listenerGeneration){this.listenerFailed=true;this.blocked=true;this.notify('uncertain');}});
+    }catch(e){this.listenerFailed=true;this.blocked=true;this.notify('uncertain');throw e;}
   }
   ingest(value:unknown){
     if(!this.current()||!value||typeof value!=='object')return;
@@ -53,14 +59,14 @@ export class RoomSequencer{
     if(this.working)await this.working;
     this.ensure();this.blocked=false;if(this.listenerFailed){this.stopListener?.();this.stopListener=undefined;this.listenerFailed=false;this.start();}await this.drain();
   }
-  close(){if(!this.live)return;this.live=false;this.stopListener?.();this.stopListener=undefined;this.status='stopped';}
+  close(){if(!this.live)return;this.live=false;this.listenerGeneration++;this.abort.abort();this.stopListener?.();this.stopListener=undefined;this.status='stopped';}
   private drain():Promise<void>{
     if(this.working)return this.working;
     if(!this.current()||this.blocked)return Promise.resolve();
     this.working=this.run().finally(()=>{this.working=undefined;if(this.current()&&!this.blocked&&(this.queue.length||this.pending))void this.drain();});
     return this.working;
   }
-  private async server(path:string){this.ensure();const v=await this.t.readServer(this.root+'/'+path);this.ensure();return v;}
+  private async server(path:string){this.ensure();const v=await bounded(this.t.readServer(this.root+'/'+path),this.timeout,this.abort.signal);this.ensure();return v;}
   private async authorized(uid:string):Promise<boolean>{
     const member=await this.server('members/'+uid);
     if(member!==true)return false;
@@ -86,15 +92,26 @@ export class RoomSequencer{
     return {entry:e,next,receipt,patch};
   }
   private finish(p:Pending){
-    this.ensure();this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.queue.shift();this.notify(this.blocked?'uncertain':'processing');
+    this.ensure();this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.sent.length=0;this.queue.shift();this.notify(this.blocked?'uncertain':'processing');
   }
-  private async reconcile(p:Pending):Promise<boolean>{
-    const r=await this.server(this.path(p.entry));
+  private async reconcile(entry:Entry):Promise<boolean>{
+    const r=await this.server(this.path(entry));
     if(r===null)return false;
-    if(!sameReceipt(r,p.receipt))throw Error('Unexpected terminal receipt; stop');
+    const winner=this.sent.find(p=>sameReceipt(r,p.receipt));
+    if(!winner)throw Error('Unexpected terminal receipt; stop');
     const remote=await this.server('public') as {epoch?:unknown;counter?:unknown}|null;
-    if(remote?.epoch!==p.next.epoch||remote.counter!==p.next.counter)throw Error('Projection mismatch; stop');
-    this.finish(p);return true;
+    if(remote?.epoch!==winner.next.epoch||remote.counter!==winner.next.counter)throw Error('Projection mismatch; stop');
+    if(winner.receipt.status==='accepted'){
+      const privateData=await this.server('private/'+entry.uid) as {notice?:unknown}|null;
+      if(privateData?.notice!==winner.receipt.notice)throw Error('Private projection mismatch; stop');
+    }
+    this.finish(winner);return true;
+  }
+  private async publish(p:Pending){
+    this.ensure();
+    if(!this.sent.some(x=>sameReceipt(x.receipt,p.receipt)))this.sent.push(p);
+    await bounded(this.t.update(this.root,p.patch),this.timeout,this.abort.signal);
+    this.ensure();this.finish(p);
   }
   private async run(){
     try{
@@ -103,21 +120,23 @@ export class RoomSequencer{
         if(!this.pending){
           const e=this.queue[0];if(!e)break;
           const prior=await this.server(this.path(e));
-          // Existing receipt on a new owner instance is not permission to reconstruct state.
           if(prior!==null)throw Error('Unexpected existing receipt; recovery not implemented');
           this.pending=await this.plan(e);
-        }else if(await this.reconcile(this.pending))continue;
+        }else if(await this.reconcile(this.pending.entry))continue;
         let p=this.pending;this.ensure();
-        try{await bounded(this.t.update(this.root,p.patch),this.timeout);this.ensure();this.finish(p);}
+        try{await this.publish(p);}
         catch(error){
           this.ensure();
-          if(await this.reconcile(p))continue;
-          // Membership revocation is irreversible within this room. The accepted patch
-          // can no longer commit; an absent receipt allows a terminal revoked rejection.
-          if(denied(error)&&p.receipt.status==='accepted'&&!await this.authorized(p.entry.uid)){
-            this.pending=await this.plan(p.entry);p=this.pending;this.ensure();
-            try{await bounded(this.t.update(this.root,p.patch),this.timeout);this.ensure();this.finish(p);continue;}
-            catch{this.ensure();if(await this.reconcile(p))continue;}
+          if(await this.reconcile(p.entry))continue;
+          if(p.receipt.status==='accepted'&&!await this.authorized(p.entry.uid)){
+            // Revocation cannot erase an accepted receipt committed just before it.
+            // Recheck AFTER the membership evidence; retain all transmitted candidates.
+            if(await this.reconcile(p.entry))continue;
+            const revoked=await this.plan(p.entry);
+            if(await this.reconcile(p.entry))continue;
+            this.pending=revoked;p=revoked;
+            try{await this.publish(p);continue;}
+            catch{this.ensure();if(await this.reconcile(p.entry))continue;}
           }
           this.blocked=true;this.notify('uncertain');
         }

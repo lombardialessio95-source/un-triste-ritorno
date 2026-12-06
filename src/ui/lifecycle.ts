@@ -4,6 +4,8 @@ export class ClosedPageError extends Error {constructor(){super('Page closed');t
 function safeStop(stop:()=>void){try{stop();}catch(e){console.warn('Subscription cleanup failed',e);}}
 export class PageLifetime {
   private live=true;
+  private readonly controller=new AbortController();
+  get signal(){return this.controller.signal;}
   private transport:Transport|undefined;
   private readonly subs=new Set<()=>void>();
   private readonly closing=new WeakMap<Transport,Promise<void>>();
@@ -43,7 +45,7 @@ export class PageLifetime {
     };
   }
   close():Promise<void>{
-    if(this.live){this.live=false;for(const stop of [...this.subs])stop();}
+    if(this.live){this.live=false;this.controller.abort();for(const stop of [...this.subs])stop();}
     return this.transport?this.closeTransport(this.transport):Promise.resolve();
   }
 }

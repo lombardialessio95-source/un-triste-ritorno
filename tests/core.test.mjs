@@ -142,32 +142,6 @@ test('F0-C phone retry preserves identity and distinguishes uncertain, repeat an
  const c=pingAt('one'),writes=[];let prior=null,mode='before';
  const t={uid:'a',write:async(p,v)=>{writes.push([p,v]);if(mode==='before')throw Error('offline');if(mode==='deny')throw Error('permission_denied');prior=v;throw Error('response lost');},readServer:async()=>prior};
  assert.equal(await sendPing(t,syncCode,c),'uncertain');mode='lost';assert.equal(await sendPing(t,syncCode,c),'repeat');
- mode='deny';assert.equal(await sendPing(t,syncCode,c),'repeat');assert.ok(writes.every(([p,v])=>p.endsWith('/a/one')&&v===c));
- prior=null;assert.equal(await sendPing(t,syncCode,c),'denied');
-});
-
-test('F0CT-E01 ORIGINAL: denied retry after unresolved first write',async()=>{
- const c=pingAt('late');let finish,stored=null,n=0;
- const t={uid:'a',write:async()=>{if(++n===1)return new Promise(ok=>finish=()=>{stored=c;ok();});throw Error('permission_denied');},readServer:async()=>stored};
- assert.equal(await sendPing(t,syncCode,c,15),'uncertain');
- const retry=await sendPing(t,syncCode,c,15);assert.equal(retry,'denied');assert.equal(stored,null);
- finish();assert.deepEqual(stored,c);console.log('F0CT-E01 ORIGINAL '+JSON.stringify({retry,firstCommittedLater:true,id:c.id}));
-});
-test('F0CT-E02 ORIGINAL: accepted plan replaced after absent receipt and delayed membership read',async()=>{
- const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,15);
- const update=f.t.update,read=f.t.readServer;let firstPatch,first=true,deniedRetry=false;
- f.t.update=async(p,patch)=>{if(first){first=false;firstPatch=patch;throw Error('response lost');}if(!deniedRetry){deniedRetry=true;throw Error('permission_denied');}return update(p,patch);};
- s.ingest({a:{late:pingAt('late')}});await s.idle();assert.equal(s.phase,'uncertain');
- f.t.readServer=async p=>{if(deniedRetry&&p.endsWith('/members/a')&&f.data.members.a){await update(syncRoot,firstPatch);delete f.data.members.a;}return read(p);};
- await s.retry();assert.equal(s.phase,'uncertain');assert.equal(s.snapshot.counter,0);assert.equal(f.data.public.counter,1);assert.equal(f.data.receipts.a.late.status,'accepted');
- await s.retry();assert.equal(s.snapshot.counter,0);assert.equal(s.phase,'uncertain');s.close();
- console.log('F0CT-E02 ORIGINAL '+JSON.stringify({ram:0,remote:1,receipt:'accepted',retryBlocked:true}));
-});
-test('F0CT-E03 ORIGINAL: caller server read never settles within write deadline',async()=>{
- const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,15);let release;
- f.t.readServer=()=>new Promise(ok=>release=ok);
- s.ingest({a:{late:pingAt('late')}});
- const outcome=await Promise.race([s.idle().then(()=> 'settled'),new Promise(ok=>setTimeout(()=>ok('pending'),60))]);
- assert.equal(outcome,'pending');assert.equal(s.phase,'processing');s.close();release(null);await s.idle();
- console.log('F0CT-E03 ORIGINAL '+JSON.stringify({deadline:15,observed:60,outcome}));
+ mode='deny';assert.equal(await sendPing(t,syncCode,c),'repeat');assert.ok(writes.every(([p,v])=>p.endsWith('/a/one')&&JSON.stringify(v)===JSON.stringify(c)));
+ prior=null;assert.equal(await sendPing(t,syncCode,c),'uncertain');assert.equal(await sendPing(t,syncCode,pingAt('first-denied')),'denied');
 });
