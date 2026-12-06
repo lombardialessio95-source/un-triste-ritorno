@@ -27,12 +27,13 @@ let sync:RoomSequencer|undefined;
 let session:SessionCoordinator|undefined,presence:ConnectionPresence|undefined;
 const sessionView=document.querySelector<HTMLElement>('#session-state'),timerView=document.querySelector<HTMLElement>('#active-timer');
 const begin=document.querySelector<HTMLButtonElement>('#begin-session'),end=document.querySelector<HTMLButtonElement>('#end-session'),retrySession=document.querySelector<HTMLButtonElement>('#retry-session');
-let timer:ReturnType<typeof setTimeout>|undefined;
+let timer:ReturnType<typeof setTimeout>|undefined,lastPhase:Phase|undefined;
 function drawSession(phase:Phase,remaining:number,detail:string){
  if(!scope.active||!sessionView)return;
  const label=({waiting:'Attesa iniziale',active:'Attiva',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[phase]);
- sessionView.textContent=label+(detail?' — '+detail:'');
- if(timerView)timerView.textContent=Math.ceil(remaining/1000)+' s';
+ const message=label+(detail?' — '+detail:'');if(sessionView.textContent!==message)sessionView.textContent=message;
+ const time=Math.ceil(remaining/1000)+' s';if(timerView&&timerView.textContent!==time)timerView.textContent=time;
+ if(lastPhase!==phase){lastPhase=phase;drawRoster();}
  if(begin)begin.disabled=phase!=='waiting'||!presence?.current;
  if(end)end.disabled=phase==='waiting'||phase==='terminated';
  if(retrySession)retrySession.disabled=phase==='waiting'||phase==='active'||phase==='terminated';
@@ -41,12 +42,12 @@ function drawSession(phase:Phase,remaining:number,detail:string){
 }
 begin?.addEventListener('click',()=>{if(scope.active)void session?.begin().catch(err);});
 end?.addEventListener('click',()=>{if(scope.active)void session?.terminate().catch(err);});
-retrySession?.addEventListener('click',()=>{if(scope.active){if(presence&&!presence.connected&&document.visibilityState==='visible')presence.availability(true);session?.kick();}});
+retrySession?.addEventListener('click',()=>{if(scope.active){if(presence&&!presence.connected&&document.visibilityState==='visible')presence.availability(true);session?.retry();}});
 function availability(visible:boolean){if(!scope.active||!presence)return;presence.availability(visible);}
 document.addEventListener('visibilitychange',()=>availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>availability(false));document.addEventListener('resume',()=>availability(document.visibilityState==='visible'));
 const syncView=document.querySelector<HTMLElement>('#sync-state')!,syncStatus=document.querySelector<HTMLElement>('#sync-status')!,retrySync=document.querySelector<HTMLButtonElement>('#retry-sync')!;
-retrySync.addEventListener('click',()=>{if(scope.active&&sync?.phase==='uncertain'){if(session)session.kick();else void sync.retry().catch(err);}});
+retrySync.addEventListener('click',()=>{if(scope.active&&sync?.phase==='uncertain'){if(session)session.retry();else void sync.retry().catch(err);}});
 let requests:Record<string,JoinRequest>={},admissions:Record<string,Admission>={},members:Record<string,boolean>={};
 function err(e:unknown){if(scope.active)statusView.textContent=String(e);}
 function drawRoster(){
@@ -76,7 +77,7 @@ create.addEventListener('click',async()=>{
     const root=roomRoot(code);
     transport.subscribe(root+'/requests',v=>{requests=(v??{}) as Record<string,JoinRequest>;drawRoster();},err);
     transport.subscribe(root+'/admissions',v=>{admissions=(v??{}) as Record<string,Admission>;drawRoster();},err);
-    transport.subscribe(root+'/members',v=>{members=(v??{}) as Record<string,boolean>;session?.observeMembers(v);drawRoster();},err);
+    if(!sessionView)transport.subscribe(root+'/members',v=>{members=(v??{}) as Record<string,boolean>;drawRoster();},err);
     sync=new RoomSequencer(transport,code,roomEpoch,(s,status)=>{
       if(!scope.active)return;
       const rendered=JSON.stringify(project(s),null,2);if(syncView.textContent!==rendered)syncView.textContent=rendered;
@@ -85,7 +86,7 @@ create.addEventListener('click',async()=>{
       retrySync.disabled=status!=='uncertain';if(status==='uncertain')session?.syncUncertain();
     },()=>scope.active);
     syncView.textContent=JSON.stringify(project(sync.snapshot),null,2);syncStatus.textContent='Sincronizzato';
-    if(sessionView){session=new SessionCoordinator(transport,code,roomEpoch,sync,(phase,remaining,detail)=>{drawSession(phase,remaining,detail);drawRoster();});session.observeMembers(members);session.startListening(true);presence=new ConnectionPresence(transport,root,id=>{session?.localConnection(id);if(begin)begin.disabled=!id||session?.phase!=='waiting';},e=>session?.connectionError(e));presence.start();drawSession('waiting',session.timer.remaining,'');}
+    if(sessionView){session=new SessionCoordinator(transport,code,roomEpoch,sync,drawSession,5000,m=>{members=m;drawRoster();});session.startListening();presence=new ConnectionPresence(transport,root,id=>{session?.localConnection(id);if(begin)begin.disabled=!id||session?.phase!=='waiting';},e=>session?.connectionError(e));presence.start();drawSession('waiting',session.timer.remaining,'');}
     sync.start();
   }catch(e){err(e);if(scope.active)create.disabled=!!code;}finally{busy=false;if(scope.active)drawRoster();}
 });

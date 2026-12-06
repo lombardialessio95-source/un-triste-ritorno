@@ -32,9 +32,9 @@ export class SessionCoordinator{
  private expected:string[]=[];private present:PresenceMap={};private members:Record<string,boolean>={};
  private connection:string|undefined;private signature='';private localVersion=0;
  private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;
- private offs:(()=>void)[]=[];private readonly abort=new AbortController();
+ private offs:(()=>void)[]=[];private listenerGeneration=0;private listenerFault=false;private observed=new Set<string>();private readonly abort=new AbortController();
  readonly timer=new ActiveTimer();
- constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000){
+ constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{}){
   this.root=roomRoot(code);this.status=initialSession(epoch);seq.pause();
  }
  get phase(){return this.status.phase;}
@@ -43,15 +43,35 @@ export class SessionCoordinator{
  private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
  private setPhase(phase:Phase){this.status={...this.status,phase};this.show();}
  tick(){if(this.phase==='active')this.timer.sample();this.show();}
- startListening(externalMembers=false){
+ startListening(){
   if(!this.live||this.offs.length)throw Error('Session closed or already listening');
-  const error=(e:unknown)=>this.invalidate(String(e));
-  this.offs.push(this.t.subscribe(this.root+'/presence',v=>{this.present=(v??{}) as PresenceMap;this.observe();},error),this.t.subscribe(this.root+'/acks',()=>this.kick(),error));
-  if(!externalMembers)this.offs.push(this.t.subscribe(this.root+'/members',v=>this.observeMembers(v),error));
+  this.attachListeners();
  }
- observeMembers(v:unknown){this.members=(v??{}) as Record<string,boolean>;this.observe();}
+ private attachListeners(){
+  if(!this.live)return;
+  this.listenerFault=false;this.observed.clear();const generation=++this.listenerGeneration;
+  const valid=()=>this.live&&this.listenerGeneration===generation;
+  for(const path of ['presence','members','acks']){
+   if(!valid())break;
+   const stop=this.t.subscribe(this.root+'/'+path,v=>{
+    if(!valid()||this.listenerFault)return;this.observed.add(path);
+    if(path==='presence'){this.present=(v??{}) as PresenceMap;this.observe();}
+    else if(path==='members'){this.members=(v??{}) as Record<string,boolean>;this.rosterChanged(this.members);this.observe();}
+    else this.kick();
+   },e=>{if(valid()){this.listenerFault=true;this.invalidate(String(e));}});
+   this.offs.push(stop);
+  }
+ }
+ retry(){
+  if(!this.live)return;
+  if(this.listenerFault){this.listenerGeneration++;this.offs.splice(0).forEach(f=>f());this.attachListeners();}
+  this.kick();
+ }
  connectionError(e:unknown){this.invalidate(String(e));}
- localConnection(id:string|undefined){if(!this.live||id===this.connection)return;this.connection=id;this.observe();}
+ localConnection(id:string|undefined){
+  if(!this.live||id===this.connection)return;
+  this.connection=id;this.observe();if(id&&this.listenerFault)this.retry();
+ }
  private fingerprint(p=this.present,m=this.members){
   return JSON.stringify([this.connection,...this.expected.map(uid=>[uid,m[uid]===true,currentConnection(p,uid)??null])]);
  }
@@ -80,7 +100,7 @@ export class SessionCoordinator{
    if(existing===null){try{await bounded(this.t.write(this.root+'/expected',expected),this.timeout,this.abort.signal);}catch(e){const remote=await this.read('expected');if(JSON.stringify(remote)!==JSON.stringify(expected))throw e;}}
    else if(JSON.stringify(existing)!==JSON.stringify(expected))throw Error('Roster già fissato');
    if(!this.live)throw Error('Session closed');
-   this.expected=uids;this.members=members;this.signature=this.fingerprint();this.setPhase('suspended');this.needsFence=true;this.kick();
+   this.expected=uids;this.members=members;this.rosterChanged(members);this.signature=this.fingerprint();this.setPhase('suspended');this.needsFence=true;this.kick();
   }finally{this.starting=false;}
  }
  private async publish(phase:Phase,generation:string,counter:number,version?:number):Promise<SessionStatus>{
@@ -105,7 +125,7 @@ export class SessionCoordinator{
   finally{this.running=false;}
  }
  private async step(){
-  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length)return;
+  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length||this.listenerFault||this.observed.size!==3)return;
   if(this.needsFence){
    const version=this.localVersion;
    const paused=await this.publish('suspended',uuid(),this.seq.snapshot.counter);
@@ -150,5 +170,5 @@ export class SessionCoordinator{
   try{this.status=await this.publish('terminated',uuid(),this.seq.snapshot.counter);await this.seq.settlePaused(true);this.show();this.seq.close();}
   finally{this.running=false;}
  }
- close(){if(!this.live)return;this.live=false;this.seq.pause();this.timer.pause();this.abort.abort();this.offs.splice(0).forEach(f=>f());this.seq.close();}
+ close(){if(!this.live)return;this.live=false;this.listenerGeneration++;this.seq.pause();this.timer.pause();this.abort.abort();this.offs.splice(0).forEach(f=>f());this.seq.close();}
 }

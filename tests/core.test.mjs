@@ -215,3 +215,74 @@ test('F0CT-C12 retention diagnostic increasing command counts and serialized che
  }
  console.log('F0CT-C12 '+JSON.stringify(evidence));
 });
+
+import {ActiveTimer,readyRoster,initialSession} from '../dist/network/session.js';
+import {ConnectionPresence,currentConnection} from '../dist/network/presence.js';
+test('F0-D TC authorization listener failure before first publication closes gate; retry once',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred(),read=f.t.readServer;let first=true;
+ f.t.readServer=async p=>{if(first&&p.endsWith('/members/a')){first=false;enter.resolve();await release.promise;}return read(p);};
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,0);assert.equal(f.counts().updates,0);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.data.public.counter,2);assert.equal(f.counts().updates,2);
+ s.close();assert.equal(stops,2);
+});
+test('F0-D TC commands listener fails while transmitted publication is pending; conserve confirmed effect',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred();let first=true;
+ f.hook(async()=>{if(first){first=false;enter.resolve();await release.promise;}});
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(f.counts().updates,1);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.counts().updates,2);s.close();assert.equal(stops,2);
+});
+test('F0-D TC commands listener failure during reconciliation after lost ACK; original receipt wins',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred(),update=f.t.update,read=f.t.readServer;let sent=false,held=false;
+ f.t.update=async(p,v)=>{await update(p,v);if(!sent){sent=true;throw Error('lost ACK');}};
+ f.t.readServer=async p=>{if(sent&&!held&&p.includes('/receipts/')){held=true;enter.resolve();await release.promise;}return read(p);};
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(f.counts().updates,1);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.counts().updates,2);s.close();assert.equal(stops,2);
+});
+test('F0-D preparation gate, pause after send and fence-proven absence; timer/queue conserved',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,20);
+ const enter=deferred(),release=deferred(),read=f.t.readServer;let first=true;
+ f.t.readServer=async p=>{if(first&&p.endsWith('/members/a')){first=false;enter.resolve();await release.promise;}return read(p);};
+ s.ingest({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;s.pause();release.resolve();await s.idle();
+ assert.equal(f.counts().updates,0);assert.equal(s.snapshot.counter,0);assert.equal(s.stats.queued,2);
+ assert.equal(await s.settlePaused(),true);s.resume('fence-a');await s.idle();assert.equal(s.snapshot.counter,2);
+ s.pause();s.ingest({b:{three:pingAt('three')}});await s.idle();assert.equal(s.snapshot.counter,2);assert.equal(s.stats.queued,1);
+ s.resume('fence-b');await s.idle();assert.equal(s.snapshot.counter,3);s.close();
+});
+test('F0-D presence arms before publication, disconnect during arm, repeated fresh IDs, obsolete callbacks',async()=>{
+ const registrations=[],updates=[],changes=[];let callback,stop=0;const first=deferred();
+ const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>stop++;},armDisconnect:async(p,v)=>{registrations.push([p,v]);if(registrations.length===1)await first.promise;},update:async(p,v)=>updates.push([p,v]),connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,id=>changes.push(id),()=>{},100);
+ p.start();callback(true);assert.equal(registrations.length,1);callback(false);first.resolve();await new Promise(ok=>setTimeout(ok,0));assert.equal(updates.length,0);
+ callback(true);await new Promise(ok=>setTimeout(ok,0));const a=p.current;assert.ok(a);assert.equal(updates.length,1);assert.ok(registrations[1][0].endsWith(a));
+ callback(false);assert.equal(p.current,undefined);callback(true);await new Promise(ok=>setTimeout(ok,0));const b=p.current;assert.notEqual(a,b);assert.equal(updates.length,2);
+ p.close();callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(updates.length,2);assert.equal(stop,1);assert.equal(p.current,undefined);
+ assert.equal(currentConnection({a:{current:b,links:{[a]:'live',[b]:'gone'}}},'a'),undefined);
+});
+test('F0-D barrier rejects stale generation, obsolete connection, invalid binding, wrong epoch/counter, voluntary absent fixture',()=>{
+ const s={...initialSession(epoch),phase:'aligning',count:3,counter:7};
+ const members={a:true,b:true,c:true,d:true},uids=['a','b','c'],admissions={},players={},presence={},acks={};
+ for(const uid of [...uids,'d']){admissions[uid]={status:'accepted',playerId:'id-'+uid};players['id-'+uid]=uid;presence[uid]={current:'new-'+uid,links:{['new-'+uid]:'live',['old-'+uid]:'live'}};acks[uid]={generation:s.generation,epoch,counter:7,connection:'new-'+uid,playerId:'id-'+uid,notice:''};}
+ assert.ok(readyRoster(uids,members,admissions,players,presence,acks,s)); // d intentionally absent in fixture
+ for(const [key,value] of [['generation','old'],['connection','old-b'],['counter',6],['epoch','wrong'],['playerId','id-a']]){
+  assert.equal(readyRoster(uids,members,admissions,players,presence,{...acks,b:{...acks.b,[key]:value}},s),false);
+ }
+ assert.equal(readyRoster(uids,{...members,b:false},admissions,players,presence,acks,s),false);
+ assert.equal(readyRoster(uids,members,admissions,players,{...presence,b:{current:'new-b',links:{'new-b':'gone','old-b':'live'}}},acks,s),false);
+ assert.equal(readyRoster(['a','a','c'],members,admissions,players,presence,acks,s),false);
+ assert.equal(readyRoster(['a','b'],members,admissions,players,presence,acks,s),false);
+});
+test('F0-D active timer retains residual during pause, ignores stale/suspended elapsed time and clock rollback',()=>{
+ let now=0;const t=new ActiveTimer(10000,()=>now,1000);t.start();now=500;assert.equal(t.sample(),9500);
+ now=800;t.pause();assert.equal(t.remaining,9200);now=100800;assert.equal(t.sample(),9200);t.start();
+ now=101300;assert.equal(t.sample(),8700);now=151300;assert.equal(t.sample(),7700); // at most one scheduled tick after freeze
+ now=151100;assert.equal(t.sample(),7700);t.pause();now=999999;assert.equal(t.sample(),7700);
+});

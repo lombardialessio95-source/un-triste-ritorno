@@ -42,7 +42,7 @@ export class RoomSequencer{
     }else this.pending=undefined;
     if(this.listenerFailed){this.stopListener?.();this.stopListener=undefined;this.listenerFailed=false;this.start();}
     this.blocked=this.listenerFailed;
-    if(!this.blocked)this.notify('ready');
+    if(!this.blocked){const observed=await this.server('commands');this.ingest(observed);this.notify('ready');}
     return !this.blocked&&!this.sent.length;
   }
   resume(fence:string){this.ensure();if(this.sent.length||this.listenerFailed||this.blocked)throw Error('Unresolved publication');this.fence=fence;this.paused=false;void this.drain();}

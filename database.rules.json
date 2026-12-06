@@ -18,7 +18,7 @@
         },
         "public": {
           ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || root.child('rooms').child($room).child('members').child(auth.uid).val() === true)",
-          ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && newData.exists()",
+          ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && newData.exists() && (!root.child('rooms').child($room).child('session').exists() || (root.child('rooms').child($room).child('session').child('phase').val() === 'active' && newData.child('epoch').val() === data.child('epoch').val() && newData.child('counter').val() === data.child('counter').val() + 1 && newData.parent().child('fence').child('generation').val() === root.child('rooms').child($room).child('session').child('generation').val() && newData.parent().child('receipts').child(newData.parent().child('fence').child('uid').val()).child(newData.parent().child('fence').child('id').val()).child('status').val() === 'accepted' && newData.parent().child('receipts').child(newData.parent().child('fence').child('uid').val()).child(newData.parent().child('fence').child('id').val()).child('counter').val() === newData.child('counter').val() && !root.child('rooms').child($room).child('receipts').child(newData.parent().child('fence').child('uid').val()).child(newData.parent().child('fence').child('id').val()).exists() ))",
           ".validate": "newData.hasChildren(['epoch','counter'])",
           "epoch": {
             ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
@@ -33,7 +33,7 @@
         "private": {
           "$uid": {
             ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || (auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true))",
-            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && (!root.child('rooms').child($room).child('session').exists() || (root.child('rooms').child($room).child('session').child('phase').val() === 'active' && newData.exists() && newData.parent().parent().child('fence').child('generation').val() === root.child('rooms').child($room).child('session').child('generation').val() && newData.parent().parent().child('fence').child('uid').val() === $uid && newData.parent().parent().child('receipts').child(newData.parent().parent().child('fence').child('uid').val()).child(newData.parent().parent().child('fence').child('id').val()).child('status').val() === 'accepted' && newData.parent().parent().child('receipts').child(newData.parent().parent().child('fence').child('uid').val()).child(newData.parent().parent().child('fence').child('id').val()).child('notice').val() === newData.child('notice').val() && !root.child('rooms').child($room).child('receipts').child($uid).child(newData.parent().parent().child('fence').child('id').val()).exists()))",
             ".validate": "newData.hasChildren(['notice'])",
             "notice": {
               ".validate": "newData.isString() && newData.val().length <= 256"
