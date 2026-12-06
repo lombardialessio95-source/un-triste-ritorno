@@ -1,4 +1,6 @@
 import {PageLifetime} from './lifecycle.js';
+import {newPing,sendPing,receiptPath,isReceipt} from '../network/receipts.js';
+import {token,type Command} from '../core/schema.js';
 import {command} from '../core/schema.js';
 import {normalizeCode,playerName,roomRoot,requestJoin,entryStatus,type Admission,type Transport} from '../network/rooms.js';
 const scope=new PageLifetime();
@@ -19,8 +21,36 @@ const privateView=document.querySelector<HTMLElement>('#room-private')!;
 let transport:Transport|undefined,code:string|undefined,busy=false;
 let admission:Admission|null=null,member=false,gotDecision=false,gotMember=false;
 let dataGeneration=0,dataFailed=false,statusFailed=false,attaching=false;
+const send=document.querySelector<HTMLButtonElement>('#send-ping')!,receiptView=document.querySelector<HTMLElement>('#receipt-status')!;
+let liveEpoch:string|undefined,pending:Command|undefined,receiptOff:(()=>void)|undefined,sending=false;
+function refreshSend(){send.disabled=!scope.active||!member||admission?.status!=='accepted'||!liveEpoch||sending||dataFailed||statusFailed;send.textContent=pending?'Ripeti stesso PING':'Invia PING';}
+function clearReceipt(){receiptOff?.();receiptOff=undefined;pending=undefined;liveEpoch=undefined;sending=false;receiptView.textContent='';refreshSend();}
+send.addEventListener('click',async()=>{
+  if(send.disabled||!scope.active||!transport||!code||!liveEpoch)return;
+  const generation=dataGeneration;
+  if(!pending){
+    pending=newPing(liveEpoch);const c=pending;
+    receiptView.textContent='In attesa di ricevuta';
+    receiptOff=transport.subscribe(receiptPath(code,transport.uid,c.id),v=>{
+      if(!scope.active||generation!==dataGeneration||pending!==c)return;
+      if(isReceipt(v)&&v.id===c.id&&v.epoch===c.epoch){
+        receiptView.textContent=(v.status==='accepted'?'Accettato':'Rifiutato')+' — '+v.reason+' — '+v.id;
+        pending=undefined;receiptOff?.();receiptOff=undefined;refreshSend();
+      }
+    },e=>{if(scope.active&&generation===dataGeneration){receiptView.textContent='Esito incerto: '+String(e);}});
+  }
+  const c=pending;if(!c)return;
+  sending=true;refreshSend();
+  try{
+    const result=await sendPing(transport,code,c);
+    if(!scope.active||generation!==dataGeneration||pending!==c)return;
+    if(result==='denied'){receiptView.textContent='Invio rifiutato';pending=undefined;receiptOff?.();receiptOff=undefined;}
+    else receiptView.textContent=({queued:'In attesa di ricevuta',repeat:'Ripetizione dello stesso comando: in attesa di ricevuta',uncertain:'Esito incerto: ripetere lo stesso comando'}[result]);
+  }catch(e){if(scope.active&&generation===dataGeneration&&pending===c)receiptView.textContent='Esito incerto: '+String(e);}
+  finally{if(scope.active&&generation===dataGeneration){sending=false;refreshSend();}}
+});
 const dataOff:(()=>void)[]=[],statusOff:(()=>void)[]=[];
-function clearData(){dataGeneration++;dataOff.splice(0).forEach(f=>f());publicView.textContent='';privateView.textContent='';playerView.textContent='';}
+function clearData(){dataGeneration++;clearReceipt();dataOff.splice(0).forEach(f=>f());publicView.textContent='';privateView.textContent='';playerView.textContent='';}
 function fail(e:unknown){if(!scope.active)return;clearData();statusView.textContent=String(e);}
 function failStatus(e:unknown){if(!scope.active)return;statusFailed=true;statusOff.splice(0).forEach(f=>f());fail(e);}
 function renderJoin(){
@@ -33,7 +63,7 @@ function renderJoin(){
   if(dataOff.length||attaching||!transport||!code)return;
   const root=roomRoot(code),generation=dataGeneration;
   const current=()=>scope.active&&generation===dataGeneration&&member&&admission?.status==='accepted'&&!dataFailed&&!statusFailed;
-  const show=(el:HTMLElement,v:unknown)=>{if(current())el.textContent=JSON.stringify(v,null,2)??'';};
+  const show=(el:HTMLElement,v:unknown)=>{if(current()){const rendered=JSON.stringify(v,null,2)??'';if(el.textContent!==rendered)el.textContent=rendered;if(el===publicView){const e=(v as {epoch?:unknown}|null)?.epoch;liveEpoch=token(e)?e:undefined;refreshSend();}}};
   const failed=(e:unknown)=>{if(current()){dataFailed=true;fail(e);}};
   attaching=true;
   try{

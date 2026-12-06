@@ -1,4 +1,5 @@
 import {PageLifetime} from './lifecycle.js';
+import {RoomSequencer} from '../network/sequencer.js';
 import {initial, apply, project} from '../core/engine.js';
 import {command} from '../core/schema.js';
 import {encode} from '../saves/checkpoint.js';
@@ -20,6 +21,9 @@ const statusView=document.querySelector<HTMLElement>('#room-status')!;
 const roster=document.querySelector<HTMLElement>('#roster')!;
 const count=document.querySelector<HTMLElement>('#player-count')!;
 let transport:Transport|undefined,code:string|undefined,busy=false;
+let sync:RoomSequencer|undefined;
+const syncView=document.querySelector<HTMLElement>('#sync-state')!,syncStatus=document.querySelector<HTMLElement>('#sync-status')!,retrySync=document.querySelector<HTMLButtonElement>('#retry-sync')!;
+retrySync.addEventListener('click',()=>{if(scope.active&&sync?.phase==='uncertain')void sync.retry().catch(err);});
 let requests:Record<string,JoinRequest>={},admissions:Record<string,Admission>={},members:Record<string,boolean>={};
 function err(e:unknown){if(scope.active)statusView.textContent=String(e);}
 function drawRoster(){
@@ -29,8 +33,8 @@ function drawRoster(){
     const li=document.createElement('li'),label=document.createElement('span');
     label.textContent=request.name+' — '+({pending:'in attesa',accepted:'autorizzato',rejected:'rifiutato',revoked:'revocato'}[st])+(d?.status==='accepted'?' — '+d.playerId:'');
     li.dataset.status=st;li.append(label);
-    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy;b.addEventListener('click',async()=>{
-      if(!scope.active||busy||!transport||!code)return;busy=true;drawRoster();
+    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy||sync?.phase==='uncertain'||sync?.phase==='processing';b.addEventListener('click',async()=>{
+      if(!scope.active||busy||!transport||!code||sync?.phase==='uncertain'||sync?.phase==='processing')return;busy=true;drawRoster();
       try{await fn();if(scope.active)statusView.textContent='Operazione confermata';}
       catch(e){err(e);}finally{busy=false;if(scope.active)drawRoster();}
     });li.append(b);};
@@ -44,16 +48,24 @@ create.addEventListener('click',async()=>{
   if(!scope.active||busy||code)return;busy=true;create.disabled=true;statusView.textContent='Creazione…';
   try{
     if(!transport)transport=await scope.open(()=>import('../network/firebase-sdk.mjs'),'tablet');
-    scope.ensure();const created=await createRoom(transport,state.epoch);scope.ensure();
+    scope.ensure();const roomEpoch=crypto.randomUUID();const created=await createRoom(transport,roomEpoch);scope.ensure();
     code=created;roomCodeView.textContent=code;statusView.textContent='Stanza creata';
     const root=roomRoot(code);
     transport.subscribe(root+'/requests',v=>{requests=(v??{}) as Record<string,JoinRequest>;drawRoster();},err);
     transport.subscribe(root+'/admissions',v=>{admissions=(v??{}) as Record<string,Admission>;drawRoster();},err);
     transport.subscribe(root+'/members',v=>{members=(v??{}) as Record<string,boolean>;drawRoster();},err);
+    sync=new RoomSequencer(transport,code,roomEpoch,(s,status)=>{
+      if(!scope.active)return;
+      const rendered=JSON.stringify(project(s),null,2);if(syncView.textContent!==rendered)syncView.textContent=rendered;
+      const label=({ready:'Sincronizzato',processing:'Elaborazione PING',uncertain:'Esito incerto: elaborazione bloccata',stopped:'Chiuso'}[status]);
+      if(syncStatus.textContent!==label){syncStatus.textContent=label;drawRoster();}
+      retrySync.disabled=status!=='uncertain';
+    },()=>scope.active);
+    syncView.textContent=JSON.stringify(project(sync.snapshot),null,2);syncStatus.textContent='Sincronizzato';sync.start();
   }catch(e){err(e);if(scope.active)create.disabled=!!code;}finally{busy=false;if(scope.active)drawRoster();}
 });
 function freezePage(){
-  void scope.close();requests={};admissions={};members={};code=undefined;
+  sync?.close();void scope.close();syncView.textContent='';syncStatus.textContent='Chiuso';requests={};admissions={};members={};code=undefined;
   roster.replaceChildren();roomCodeView.textContent='';count.textContent='0';
   view.textContent='';document.querySelector<HTMLElement>('#json')!.textContent='';
   document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=true);

@@ -2,6 +2,7 @@ import { token } from '../core/schema.js';
 export interface Transport {
   readonly uid: string;
   read(path:string):Promise<unknown>;
+  readServer(path:string):Promise<unknown>;
   write(path:string,value:unknown):Promise<void>;
   update(path:string,values:Record<string,unknown>):Promise<void>;
   subscribe(path:string,next:(value:unknown)=>void,error:(error:Error)=>void):()=>void;

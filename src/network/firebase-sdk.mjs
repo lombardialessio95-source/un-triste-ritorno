@@ -27,6 +27,20 @@ export async function openEmulator(role, active = () => true) {
     return {
       uid: user.uid,
       read: async path => (await get(ref(db, path))).val(),
+      // A server-only read for reconciliation: SDK get() can fall back to local cache.
+      // Host and namespace remain fixed to the demo emulator; no token is logged.
+      readServer: async path => {
+        ensureActive();
+        const idToken = await user.getIdToken();
+        ensureActive();
+        const url = new URL('http://127.0.0.1:9000/'+path.split('/').map(encodeURIComponent).join('/')+'.json');
+        url.searchParams.set('ns', projectId+'-default-rtdb');
+        url.searchParams.set('auth', idToken);
+        const response = await fetch(url, {cache:'no-store',signal:AbortSignal.timeout(10000)});
+        ensureActive();
+        if (!response.ok) throw Error(response.status===401||response.status===403?'permission_denied':'Server read failed: '+response.status);
+        const value = await response.json(); ensureActive(); return value;
+      },
       write: (path, value) => set(ref(db, path), value),
       update: (path, values) => update(ref(db, path), values),
       subscribe: (path, next, error) => onValue(ref(db, path), s => next(s.val()), error),

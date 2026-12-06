@@ -381,7 +381,7 @@ test('F0BT-E02 close during accept/reject/revoke, no subsequent operations or st
    const before=await m.page.evaluate(()=>globalThis.harness.calls.filter(x=>['read','write','update'].includes(x.op)).length);
    await freezeMock(m.page);const snap=await frozenSnapshot(m.page);await finishMock(m.page,kind);
    const info=await m.page.evaluate(()=>({ops:globalThis.harness.calls.filter(x=>['read','write','update'].includes(x.op)).length,subscriptions:globalThis.harness.subs.length,active:globalThis.harness.subs.filter(x=>x.active).length,unsub:globalThis.harness.calls.filter(x=>x.op==='unsubscribe').length,close:globalThis.harness.calls.filter(x=>x.op==='close').length}));
-   assert.deepEqual(info,{ops:before,subscriptions:3,active:0,unsub:3,close:1});await assertFrozen(m.page,snap,m.errors);
+   assert.deepEqual(info,{ops:before,subscriptions:4,active:0,unsub:4,close:1});await assertFrozen(m.page,snap,m.errors);
    evidence.push({action,hold,outcome:kind,...info});
   }finally{await m.ctx.close();}
  }

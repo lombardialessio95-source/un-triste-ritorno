@@ -25,6 +25,7 @@ export class PageLifetime {
     return {
       uid:raw.uid,
       read:path=>call(()=>raw.read(path)),
+      readServer:path=>call(()=>raw.readServer(path)),
       write:(path,value)=>call(()=>raw.write(path,value)),
       update:(path,values)=>call(()=>raw.update(path,values)),
       subscribe:(path,next,error)=>{
