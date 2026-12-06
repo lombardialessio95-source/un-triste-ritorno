@@ -1,0 +1,52 @@
+{
+  "rules": {
+    ".read": false, ".write": false,
+    "rooms": {
+      "$room": {
+        "ownerUid": {
+          ".read": "auth != null && data.val() === auth.uid",
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+          ".validate": "newData.isString()"
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('ownerUid').val() === auth.uid)",
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "public": {
+          ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || root.child('rooms').child($room).child('members').child(auth.uid).val() === true)",
+          ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && newData.exists()",
+          ".validate": "newData.hasChildren(['epoch','counter'])",
+          "epoch": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)" },
+          "counter": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
+          "$other": { ".validate": false }
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && (root.child('rooms').child($room).child('ownerUid').val() === auth.uid || (auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true))",
+            ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+            ".validate": "newData.hasChildren(['notice'])",
+            "notice": { ".validate": "newData.isString() && newData.val().length <= 256" },
+            "$other": { ".validate": false }
+          }
+        },
+        "commands": {
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true",
+            "$id": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['id','epoch','kind'])",
+              "id": { ".validate": "newData.isString() && newData.val() === $id && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)" },
+              "epoch": { ".validate": "newData.isString() && newData.val() === root.child('rooms').child($room).child('public').child('epoch').val()" },
+              "kind": { ".validate": "newData.val() === 'PING'" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}
