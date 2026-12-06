@@ -322,3 +322,58 @@ test('F0CT-L03 receipt injection on creation denied and nonmember/multi-room rec
  await assertFails(get(roomRef(pending,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(q,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(o,b,'receipts/'+p+'/same')));
  await assertSucceeds(set(roomRef(o,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'receipts/'+p+'/same')));assert.deepEqual(await value(p,b,'receipts/'+p+'/same'),r);
 });
+
+test('F0-D protected session, marker tombstones, barrier, fenced atomic commands and cross-room isolation',async()=>{
+ const room='d-rules',o='d-owner',other='d-other-owner',p=['d-p1','d-p2','d-p3'],absent='d-absent',foreign='d-foreign';
+ const initial={phase:'waiting',epoch:'e1',generation:'g0',revision:'r0',previous:'none',counter:0,count:0,ownerConnection:'none'};
+ const payload={ownerUid:o,public:{epoch:'e1',counter:0},session:initial};
+ await assertFails(set(roomRef(o,'d-inject'),{...payload,presence:{[o]:{current:'old',links:{old:'live'}}}}));
+ await assertFails(set(roomRef(o,'d-active-inject'),{...payload,session:{...initial,phase:'active',count:3}}));
+ await assertSucceeds(set(roomRef(o,room),payload));await assertSucceeds(set(roomRef(other,'d-other'),{ownerUid:other,public:{epoch:'e1',counter:0},session:initial}));
+ for(const uid of [...p,absent])await grant(room,o,uid);
+ await assertFails(get(roomRef(foreign,room,'session')));await assertFails(get(roomRef(p[0],room,'presence')));
+ await assertFails(set(roomRef(p[0],room,'tabletPresence/links/t','live')));
+ await assertFails(set(roomRef(foreign,room,'presence/'+foreign+'/links/x'),'live'));
+ await assertFails(set(roomRef(p[0],room,'presence/'+p[1]+'/links/x'),'live'));
+ await assertFails(set(roomRef(p[0],'d-other','presence/'+p[0]+'/links/x'),'live'));
+ await assertSucceeds(update(roomRef(o,room,'tabletPresence'),{'links/t':'live',current:'t'}));
+ for(const uid of p)await assertSucceeds(update(roomRef(uid,room,'presence/'+uid),{'links/c':'live',current:'c'}));
+ await assertSucceeds(set(roomRef(p[0],room,'presence/'+p[0]+'/links/retired'),'gone'));
+ await assertFails(set(roomRef(p[0],room,'presence/'+p[0]+'/links/retired'),'live'));
+ await assertFails(set(roomRef(p[0],room,'presence/'+p[0]+'/current'),'retired'));
+ await assertFails(get(roomRef(p[0],room,'presence/'+p[1])));await assertFails(get(roomRef(p[0],room,'tabletPresence')));
+ const expected=Object.fromEntries(p.map((uid,i)=>['s'+i,uid]));await assertSucceeds(set(roomRef(o,room,'expected'),expected));
+ await assertFails(set(roomRef(o,room,'expected'),{s0:absent,s1:p[1],s2:p[2]}));
+ const paused={...initial,phase:'suspended',count:3,generation:'g1',revision:'r1',previous:'r0',ownerConnection:'t'};
+ const align={...paused,phase:'aligning',generation:'g2',revision:'r2',previous:'r1'};
+ const active={...align,phase:'active',revision:'r3',previous:'r2'};
+ await assertFails(set(roomRef(p[0],room,'session'),paused));
+ await assertSucceeds(set(roomRef(o,room,'session'),paused));await assertSucceeds(set(roomRef(o,room,'session'),align));
+ await assertFails(set(roomRef(o,room,'session'),active)); // missing ACKs
+ const makeAck=async uid=>({generation:'g2',epoch:'e1',counter:0,playerId:(await value(o,room,'admissions/'+uid)).playerId,connection:'c',notice:''});
+ const a=await makeAck(p[0]);await assertFails(set(roomRef(p[0],room,'acks/'+p[0]),{...a,generation:'g1'}));
+ await assertFails(set(roomRef(p[0],room,'acks/'+p[0]),{...a,counter:1}));await assertFails(set(roomRef(p[0],room,'acks/'+p[0]),{...a,notice:'forged'}));
+ await assertFails(set(roomRef(p[0],room,'acks/'+p[1]),a));
+ for(const uid of p)await assertSucceeds(set(roomRef(uid,room,'acks/'+uid),await makeAck(uid)));
+ await assertSucceeds(update(roomRef(absent,room,'presence/'+absent),{'links/c':'live',current:'c'}));
+ await assertFails(set(roomRef(absent,room,'acks/'+absent),await makeAck(absent)));
+ await assertFails(get(roomRef(p[0],room,'acks/'+p[1])));await assertFails(get(roomRef(p[0],room,'expected')));
+ await assertSucceeds(set(roomRef(o,room,'session'),active));
+ const command={id:'one',epoch:'e1',kind:'PING'},commandPatch=uid=>({['commands/'+uid+'/one']:command,['submissionFences/'+uid+'/one']:'g2'});
+ await assertFails(set(roomRef(p[0],room,'commands/'+p[0]+'/one'),command));await assertFails(update(roomRef(absent,room),commandPatch(absent)));
+ await assertSucceeds(update(roomRef(p[0],room),commandPatch(p[0])));
+ const receipt={id:'one',epoch:'e1',status:'accepted',reason:'ok',counter:1,notice:'PING accettato: one'};
+ const patch={public:{epoch:'e1',counter:1},['private/'+p[0]]:{notice:receipt.notice},['receipts/'+p[0]+'/one']:receipt,fence:{generation:'g2',uid:p[0],id:'one'}};
+ await assertFails(set(roomRef(o,room,'public/counter'),1));await assertFails(update(roomRef(o,room),{...patch,fence:{...patch.fence,generation:'old'}}));
+ await assertSucceeds(update(roomRef(o,room),patch));assert.equal((await value(o,room,'public')).counter,1);
+ await assertSucceeds(set(roomRef(p[1],room,'presence/'+p[1]+'/links/c'),'gone'));
+ await assertFails(update(roomRef(p[2],room),commandPatch(p[2])));
+ const two={...command,id:'two'};await assertFails(update(roomRef(p[0],room),{['commands/'+p[0]+'/two']:two,['submissionFences/'+p[0]+'/two']:'g2'}));
+ assert.equal(await value(o,room,'commands/'+p[0]+'/two'),null);
+ await assertFails(update(roomRef(o,room),{...patch,public:{epoch:'e1',counter:2}}));
+ await assertSucceeds(set(roomRef(o,room,'session'),{...active,phase:'suspended',generation:'g3',revision:'r4',previous:'r3',counter:1}));
+ await assertFails(set(roomRef(o,room,'session'),active)); // stale CAS
+ assert.equal((await value(o,room,'public')).counter,1);assert.deepEqual(await value(o,room,'receipts/'+p[0]+'/one'),receipt);
+ assert.equal(await value(o,room,'members/'+p[1]),true);assert.equal(await value(o,room,'members/'+absent),true);
+ await assertSucceeds(get(roomRef(p[0],room,'tabletPresence/links/t')));
+});

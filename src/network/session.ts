@@ -120,8 +120,7 @@ export class SessionCoordinator{
   this.running=true;void this.loop();
  }
  private async loop(){
-  try{while(this.live&&this.dirty){this.dirty=false;await this.step();}}
-  catch(e){if(this.live){this.seq.pause();this.timer.pause();this.needsFence=true;this.setPhase('suspended');this.show(String(e));}this.dirty=false;}
+  try{while(this.live&&this.dirty){this.dirty=false;try{await this.step();}catch(e){if(this.live){this.seq.pause();this.timer.pause();this.needsFence=true;this.setPhase('suspended');this.show(String(e));}}}}
   finally{this.running=false;}
  }
  private async step(){

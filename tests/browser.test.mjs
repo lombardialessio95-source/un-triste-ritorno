@@ -792,3 +792,49 @@ test('F0-D actual UI three phones, initial gate, freeze/resume event, timer and 
   assert.deepEqual(errors,[]);console.log('F0-D UI '+JSON.stringify({phones:3,initialGate:true,freezeEvent:true,residual,resumed:true,samePlayer:true,finalCounter:2,terminated:true}));
  }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
+
+test('F0-D real emulator publication ACK lost, pause fencing and voluntary absent fixture',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],states=[],logs=[];let s,controller,tabletPresence;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code;
+   const clients=await Promise.all(Array.from({length:4},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   let first=true,committed=false,release,delayedPatch,updates=0;
+   const wrapped={...owner,update:async(p,patch)=>{
+    if(!patch.fence)return owner.update(p,patch);
+    updates++;
+    if(first){first=false;await owner.update(p,patch);committed=true;return new Promise((_ok,fail)=>release=()=>fail(Error('controlled ACK loss')));}
+    return owner.update(p,patch);
+   }};
+   s=new RoomSequencer(wrapped,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();},()=>true,3000);
+   controller=new SessionCoordinator(owner,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},(status,can)=>states[i]={phase:status?.phase,can});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin(new Set([clients[3].uid]));
+   await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const gen=phones[0].generation,uid=clients[0].uid;
+   const send=id=>clients[0].update(root,{['commands/'+uid+'/'+id]:{id,epoch:'e1',kind:'PING'},['submissionFences/'+uid+'/'+id]:gen});
+   await send('one');await until(()=>committed,'server commit');check(s.snapshot.counter===0,'RAM not advanced before ACK');
+   await send('two');phones[1].availability(false);await until(()=>controller.phase==='suspended','pause');
+   release();await until(()=>s.snapshot.counter===1,'original receipt reconciled');check(s.snapshot.counter===1,'original committed effect');
+   const remote=await owner.readServer(root+'/public');check(remote.counter===1,'remote still 1');
+   const oldReceipt={id:'two',epoch:'e1',status:'accepted',reason:'ok',counter:2,notice:'PING accettato: two'};
+   delayedPatch={public:{epoch:'e1',counter:2},['private/'+uid]:{notice:oldReceipt.notice},['receipts/'+uid+'/two']:oldReceipt,fence:{generation:gen,uid,id:'two'}};
+   // Resume with a new generation. The old plan cannot be replayed after its fence.
+   phones[1].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'resume');
+   await until(()=>s.snapshot.counter===2,'queued command resumes');
+   let denied=false;try{await owner.update(root,delayedPatch);}catch(e){denied=/permission.denied|permission_denied/i.test(String(e));}check(denied,'stale publication not denied');
+   check((await owner.readServer(root+'/public')).counter===2,'no duplicate');
+   check((await owner.readServer(root+'/members/'+clients[3].uid))===true,'absent fixture remains member');
+   check(controller.roster.length===3&&s.snapshot.accepted.length===2,'roster/registry');
+   return {committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates,absentMembershipPreserved:true,stalePublicationDenied:true};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0-D ACK '+JSON.stringify(evidence));assert.deepEqual(evidence,{committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates:2,absentMembershipPreserved:true,stalePublicationDenied:true});}
+ finally{await ctx.close();}
+});
