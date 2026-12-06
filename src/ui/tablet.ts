@@ -1,3 +1,5 @@
+import {SessionCoordinator,createSessionRoom,type Phase} from '../network/session.js';
+import {ConnectionPresence} from '../network/presence.js';
 import {PageLifetime} from './lifecycle.js';
 import {RoomSequencer} from '../network/sequencer.js';
 import {initial, apply, project} from '../core/engine.js';
@@ -22,8 +24,29 @@ const roster=document.querySelector<HTMLElement>('#roster')!;
 const count=document.querySelector<HTMLElement>('#player-count')!;
 let transport:Transport|undefined,code:string|undefined,busy=false;
 let sync:RoomSequencer|undefined;
+let session:SessionCoordinator|undefined,presence:ConnectionPresence|undefined;
+const sessionView=document.querySelector<HTMLElement>('#session-state'),timerView=document.querySelector<HTMLElement>('#active-timer');
+const begin=document.querySelector<HTMLButtonElement>('#begin-session'),end=document.querySelector<HTMLButtonElement>('#end-session'),retrySession=document.querySelector<HTMLButtonElement>('#retry-session');
+let timer:ReturnType<typeof setTimeout>|undefined;
+function drawSession(phase:Phase,remaining:number,detail:string){
+ if(!scope.active||!sessionView)return;
+ const label=({waiting:'Attesa iniziale',active:'Attiva',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[phase]);
+ sessionView.textContent=label+(detail?' — '+detail:'');
+ if(timerView)timerView.textContent=Math.ceil(remaining/1000)+' s';
+ if(begin)begin.disabled=phase!=='waiting'||!presence?.current;
+ if(end)end.disabled=phase==='waiting'||phase==='terminated';
+ if(retrySession)retrySession.disabled=phase==='waiting'||phase==='active'||phase==='terminated';
+ if(phase==='active'&&remaining>0&&timer===undefined)timer=setTimeout(()=>{timer=undefined;session?.tick();},1000);
+ else if(phase!=='active'&&timer!==undefined){clearTimeout(timer);timer=undefined;}
+}
+begin?.addEventListener('click',()=>{if(scope.active)void session?.begin().catch(err);});
+end?.addEventListener('click',()=>{if(scope.active)void session?.terminate().catch(err);});
+retrySession?.addEventListener('click',()=>{if(scope.active){if(presence&&!presence.connected&&document.visibilityState==='visible')presence.availability(true);session?.kick();}});
+function availability(visible:boolean){if(!scope.active||!presence)return;presence.availability(visible);}
+document.addEventListener('visibilitychange',()=>availability(document.visibilityState==='visible'));
+document.addEventListener('freeze',()=>availability(false));document.addEventListener('resume',()=>availability(document.visibilityState==='visible'));
 const syncView=document.querySelector<HTMLElement>('#sync-state')!,syncStatus=document.querySelector<HTMLElement>('#sync-status')!,retrySync=document.querySelector<HTMLButtonElement>('#retry-sync')!;
-retrySync.addEventListener('click',()=>{if(scope.active&&sync?.phase==='uncertain')void sync.retry().catch(err);});
+retrySync.addEventListener('click',()=>{if(scope.active&&sync?.phase==='uncertain'){if(session)session.kick();else void sync.retry().catch(err);}});
 let requests:Record<string,JoinRequest>={},admissions:Record<string,Admission>={},members:Record<string,boolean>={};
 function err(e:unknown){if(scope.active)statusView.textContent=String(e);}
 function drawRoster(){
@@ -33,8 +56,8 @@ function drawRoster(){
     const li=document.createElement('li'),label=document.createElement('span');
     label.textContent=request.name+' — '+({pending:'in attesa',accepted:'autorizzato',rejected:'rifiutato',revoked:'revocato'}[st])+(d?.status==='accepted'?' — '+d.playerId:'');
     li.dataset.status=st;li.append(label);
-    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy||sync?.phase==='uncertain'||sync?.phase==='processing';b.addEventListener('click',async()=>{
-      if(!scope.active||busy||!transport||!code||sync?.phase==='uncertain'||sync?.phase==='processing')return;busy=true;drawRoster();
+    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy||sync?.phase==='uncertain'||sync?.phase==='processing'||!!session&&session.phase!=='waiting'&&title!=='Revoca';b.addEventListener('click',async()=>{
+      if(!scope.active||busy||!transport||!code||sync?.phase==='uncertain'||sync?.phase==='processing'||!!session&&session.phase!=='waiting'&&title!=='Revoca')return;busy=true;drawRoster();
       try{await fn();if(scope.active)statusView.textContent='Operazione confermata';}
       catch(e){err(e);}finally{busy=false;if(scope.active)drawRoster();}
     });li.append(b);};
@@ -48,24 +71,26 @@ create.addEventListener('click',async()=>{
   if(!scope.active||busy||code)return;busy=true;create.disabled=true;statusView.textContent='Creazione…';
   try{
     if(!transport)transport=await scope.open(()=>import('../network/firebase-sdk.mjs'),'tablet');
-    scope.ensure();const roomEpoch=crypto.randomUUID();const created=await createRoom(transport,roomEpoch);scope.ensure();
+    scope.ensure();const roomEpoch=crypto.randomUUID();const created=await (sessionView?createSessionRoom(transport,roomEpoch):createRoom(transport,roomEpoch));scope.ensure();
     code=created;roomCodeView.textContent=code;statusView.textContent='Stanza creata';
     const root=roomRoot(code);
     transport.subscribe(root+'/requests',v=>{requests=(v??{}) as Record<string,JoinRequest>;drawRoster();},err);
     transport.subscribe(root+'/admissions',v=>{admissions=(v??{}) as Record<string,Admission>;drawRoster();},err);
-    transport.subscribe(root+'/members',v=>{members=(v??{}) as Record<string,boolean>;drawRoster();},err);
+    transport.subscribe(root+'/members',v=>{members=(v??{}) as Record<string,boolean>;session?.observeMembers(v);drawRoster();},err);
     sync=new RoomSequencer(transport,code,roomEpoch,(s,status)=>{
       if(!scope.active)return;
       const rendered=JSON.stringify(project(s),null,2);if(syncView.textContent!==rendered)syncView.textContent=rendered;
       const label=({ready:'Sincronizzato',processing:'Elaborazione PING',uncertain:'Esito incerto: elaborazione bloccata',stopped:'Chiuso'}[status]);
       if(syncStatus.textContent!==label){syncStatus.textContent=label;drawRoster();}
-      retrySync.disabled=status!=='uncertain';
+      retrySync.disabled=status!=='uncertain';if(status==='uncertain')session?.syncUncertain();
     },()=>scope.active);
-    syncView.textContent=JSON.stringify(project(sync.snapshot),null,2);syncStatus.textContent='Sincronizzato';sync.start();
+    syncView.textContent=JSON.stringify(project(sync.snapshot),null,2);syncStatus.textContent='Sincronizzato';
+    if(sessionView){session=new SessionCoordinator(transport,code,roomEpoch,sync,(phase,remaining,detail)=>{drawSession(phase,remaining,detail);drawRoster();});session.observeMembers(members);session.startListening(true);presence=new ConnectionPresence(transport,root,id=>{session?.localConnection(id);if(begin)begin.disabled=!id||session?.phase!=='waiting';},e=>session?.connectionError(e));presence.start();drawSession('waiting',session.timer.remaining,'');}
+    sync.start();
   }catch(e){err(e);if(scope.active)create.disabled=!!code;}finally{busy=false;if(scope.active)drawRoster();}
 });
 function freezePage(){
-  sync?.close();void scope.close();syncView.textContent='';syncStatus.textContent='Chiuso';requests={};admissions={};members={};code=undefined;
+  session?.close();presence?.close();sync?.close();if(timer!==undefined)clearTimeout(timer);timer=undefined;void scope.close();if(sessionView)sessionView.textContent='Terminata localmente; recupero non disponibile';if(timerView)timerView.textContent='';syncView.textContent='';syncStatus.textContent='Chiuso';requests={};admissions={};members={};code=undefined;
   roster.replaceChildren();roomCodeView.textContent='';count.textContent='0';
   view.textContent='';document.querySelector<HTMLElement>('#json')!.textContent='';
   document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=true);

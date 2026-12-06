@@ -43,13 +43,14 @@ export class SessionCoordinator{
  private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
  private setPhase(phase:Phase){this.status={...this.status,phase};this.show();}
  tick(){if(this.phase==='active')this.timer.sample();this.show();}
- startListening(){
+ startListening(externalMembers=false){
   if(!this.live||this.offs.length)throw Error('Session closed or already listening');
   const error=(e:unknown)=>this.invalidate(String(e));
-  this.offs.push(this.t.subscribe(this.root+'/presence',v=>{this.present=(v??{}) as PresenceMap;this.observe();},error),
-   this.t.subscribe(this.root+'/members',v=>{this.members=(v??{}) as Record<string,boolean>;this.observe();},error),
-   this.t.subscribe(this.root+'/acks',()=>this.kick(),error));
+  this.offs.push(this.t.subscribe(this.root+'/presence',v=>{this.present=(v??{}) as PresenceMap;this.observe();},error),this.t.subscribe(this.root+'/acks',()=>this.kick(),error));
+  if(!externalMembers)this.offs.push(this.t.subscribe(this.root+'/members',v=>this.observeMembers(v),error));
  }
+ observeMembers(v:unknown){this.members=(v??{}) as Record<string,boolean>;this.observe();}
+ connectionError(e:unknown){this.invalidate(String(e));}
  localConnection(id:string|undefined){if(!this.live||id===this.connection)return;this.connection=id;this.observe();}
  private fingerprint(p=this.present,m=this.members){
   return JSON.stringify([this.connection,...this.expected.map(uid=>[uid,m[uid]===true,currentConnection(p,uid)??null])]);
@@ -82,9 +83,10 @@ export class SessionCoordinator{
    this.expected=uids;this.members=members;this.signature=this.fingerprint();this.setPhase('suspended');this.needsFence=true;this.kick();
   }finally{this.starting=false;}
  }
- private async publish(phase:Phase,generation:string,counter:number):Promise<SessionStatus>{
+ private async publish(phase:Phase,generation:string,counter:number,version?:number):Promise<SessionStatus>{
   const remote=await this.read('session') as SessionStatus|null;
   if(!this.live||!this.connection||!remote||remote.epoch!==this.status.epoch||remote.phase==='terminated')throw Error('Stato sessione non verificabile');
+  if(version!==undefined&&version!==this.localVersion)throw Error('Transizione obsoleta');
   const candidate:SessionStatus={phase,generation,epoch:remote.epoch,revision:uuid(),previous:remote.revision,counter,count:this.expected.length,ownerConnection:this.connection};
   try{await bounded(this.t.write(this.root+'/session',candidate),this.timeout,this.abort.signal);}
   catch(e){const actual=await this.read('session') as SessionStatus|null;if(actual?.revision!==candidate.revision)throw e;}
@@ -122,7 +124,7 @@ export class SessionCoordinator{
   const projection=pub as {epoch?:string;counter?:number}|null;
   if(projection?.epoch!==this.seq.snapshot.epoch||projection.counter!==this.seq.snapshot.counter||this.seq.inFlight)throw Error('Stato non riconciliato');
   if(this.phase!=='aligning'){
-   const aligning=await this.publish('aligning',uuid(),this.seq.snapshot.counter);
+   const aligning=await this.publish('aligning',uuid(),this.seq.snapshot.counter,version);
    if(!this.live)return;
    if(version!==this.localVersion){this.needsFence=true;return;}
    this.status=aligning;this.show();this.dirty=true;return;
@@ -134,7 +136,7 @@ export class SessionCoordinator{
    if((data?.notice??'')!==acks[uid]?.notice)return;
   }
   if(!this.live||version!==this.localVersion||connection!==this.connection)return;
-  const active=await this.publish('active',this.status.generation,this.seq.snapshot.counter);
+  const active=await this.publish('active',this.status.generation,this.seq.snapshot.counter,version);
   if(!this.live)return;
   if(version!==this.localVersion||connection!==this.connection){this.needsFence=true;return;}
   this.status=active;this.seq.resume(active.generation);this.timer.start();this.show();
@@ -143,7 +145,7 @@ export class SessionCoordinator{
   if(!this.live||this.phase==='terminated')return;
   this.seq.pause();this.timer.pause();this.localVersion++;
   if(!this.connection){this.setPhase('suspended');throw Error('Terminazione non confermata: tablet offline');}
-  if(this.running)throw Error('Transizione in corso');
+  if(this.running){this.invalidate('Transizione in corso: ripetere terminazione');throw Error('Transizione in corso');}
   this.running=true;
   try{this.status=await this.publish('terminated',uuid(),this.seq.snapshot.counter);await this.seq.settlePaused(true);this.show();this.seq.close();}
   finally{this.running=false;}

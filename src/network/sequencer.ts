@@ -131,7 +131,7 @@ export class RoomSequencer{
   private async publish(p:Pending){
     this.ensure();
     if(this.paused||this.blocked||this.listenerFailed)throw Error('Publication gate closed');
-    if(this.fence)p.patch.fence=this.fence;
+    if(this.fence)p.patch.fence={generation:this.fence,uid:p.entry.uid,id:p.entry.id};
     if(!this.sent.some(x=>sameReceipt(x.receipt,p.receipt)))this.sent.push(p);
     await bounded(this.t.update(this.root,p.patch),this.timeout,this.abort.signal);
     this.ensure();this.finish(p);
