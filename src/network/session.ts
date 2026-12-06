@@ -1,0 +1,152 @@
+import {roomRoot,roomCode,denied,type Transport,type Admission} from './rooms.js';
+import {bounded,readAuthoritative} from './receipts.js';
+import {currentConnection,type PresenceMap} from './presence.js';
+import type {RoomSequencer} from './sequencer.js';
+export type Phase='waiting'|'active'|'suspended'|'aligning'|'terminated';
+export type SessionStatus={phase:Phase;epoch:string;generation:string;revision:string;previous:string;counter:number;count:number;ownerConnection:string};
+export type ReadyAck={generation:string;epoch:string;counter:number;playerId:string;connection:string;notice:string};
+const uuid=()=>crypto.randomUUID();
+export function initialSession(epoch:string):SessionStatus{return {phase:'waiting',epoch,generation:uuid(),revision:uuid(),previous:'none',counter:0,count:0,ownerConnection:'none'};}
+export async function createSessionRoom(t:Transport,epoch:string):Promise<string>{
+ for(let i=0;i<8;i++){const code=roomCode();try{await t.write(roomRoot(code),{ownerUid:t.uid,public:{epoch,counter:0},session:initialSession(epoch)});return code;}catch(e){if(!denied(e))throw e;}}
+ throw Error('Creazione stanza F0-D non riuscita');
+}
+export function readyRoster(uids:string[],members:Record<string,boolean>,admissions:Record<string,Admission>,players:Record<string,string>,presence:PresenceMap,acks:Record<string,ReadyAck>,session:SessionStatus):boolean{
+ return uids.length>=3&&uids.length<=12&&new Set(uids).size===uids.length&&uids.every(uid=>{
+  const a=admissions[uid],ack=acks[uid],connection=currentConnection(presence,uid);
+  return members[uid]===true&&a?.status==='accepted'&&players[a.playerId]===uid&&!!connection&&ack?.connection===connection&&ack.generation===session.generation&&ack.epoch===session.epoch&&ack.counter===session.counter&&ack.playerId===a.playerId;
+ });
+}
+// Demo timer measures active sampled time. A late callback never adds more than
+// the interval that was scheduled; visibility/freeze explicitly closes the gate.
+export class ActiveTimer{
+ private left:number;private last:number|undefined;
+ constructor(duration=60000,private readonly now=()=>performance.now(),private readonly quantum=1000){this.left=duration;}
+ get remaining(){return this.left;}
+ start(){if(this.last===undefined)this.last=this.now();}
+ sample(){if(this.last!==undefined){const t=this.now();this.left=Math.max(0,this.left-Math.max(0,Math.min(this.quantum,t-this.last)));this.last=t;}return this.left;}
+ pause(){this.sample();this.last=undefined;}
+}
+export class SessionCoordinator{
+ private readonly root:string;private status:SessionStatus;
+ private expected:string[]=[];private present:PresenceMap={};private members:Record<string,boolean>={};
+ private connection:string|undefined;private signature='';private localVersion=0;
+ private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;
+ private offs:(()=>void)[]=[];private readonly abort=new AbortController();
+ readonly timer=new ActiveTimer();
+ constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000){
+  this.root=roomRoot(code);this.status=initialSession(epoch);seq.pause();
+ }
+ get phase(){return this.status.phase;}
+ get roster(){return [...this.expected];}
+ private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);}
+ private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
+ private setPhase(phase:Phase){this.status={...this.status,phase};this.show();}
+ tick(){if(this.phase==='active')this.timer.sample();this.show();}
+ startListening(){
+  if(!this.live||this.offs.length)throw Error('Session closed or already listening');
+  const error=(e:unknown)=>this.invalidate(String(e));
+  this.offs.push(this.t.subscribe(this.root+'/presence',v=>{this.present=(v??{}) as PresenceMap;this.observe();},error),
+   this.t.subscribe(this.root+'/members',v=>{this.members=(v??{}) as Record<string,boolean>;this.observe();},error),
+   this.t.subscribe(this.root+'/acks',()=>this.kick(),error));
+ }
+ localConnection(id:string|undefined){if(!this.live||id===this.connection)return;this.connection=id;this.observe();}
+ private fingerprint(p=this.present,m=this.members){
+  return JSON.stringify([this.connection,...this.expected.map(uid=>[uid,m[uid]===true,currentConnection(p,uid)??null])]);
+ }
+ private observe(){
+  const signature=this.fingerprint();
+  if(signature!==this.signature){this.signature=signature;this.localVersion++;
+   if(this.phase==='active'||this.phase==='aligning')this.invalidate('Connessione o appartenenza cambiata');}
+  this.kick();
+ }
+ private invalidate(detail:string){
+  if(!this.live||this.phase==='terminated')return;
+  this.seq.pause();this.timer.pause();this.localVersion++;this.needsFence=true;
+  if(this.phase!=='waiting')this.setPhase('suspended');this.show(detail);this.kick();
+ }
+ syncUncertain(){if(this.phase==='active'||this.phase==='aligning')this.invalidate('Comando o listener incerto');}
+ async begin(absent:ReadonlySet<string>=new Set()){
+  if(!this.live||this.phase!=='waiting'||this.starting||!this.connection)throw Error('Avvio non disponibile');
+  this.starting=true;
+  try{
+   const members=(await this.read('members')??{}) as Record<string,boolean>;
+   const uids=Object.keys(members).filter(u=>members[u]===true&&!absent.has(u)).sort();
+   if(uids.length<3||uids.length>12)throw Error('Servono da 3 a 12 partecipanti attesi');
+   const expected=Object.fromEntries(uids.map((u,i)=>['s'+i,u]));
+   if(!this.live)throw Error('Session closed');
+   const existing=await this.read('expected');
+   if(existing===null){try{await bounded(this.t.write(this.root+'/expected',expected),this.timeout,this.abort.signal);}catch(e){const remote=await this.read('expected');if(JSON.stringify(remote)!==JSON.stringify(expected))throw e;}}
+   else if(JSON.stringify(existing)!==JSON.stringify(expected))throw Error('Roster già fissato');
+   if(!this.live)throw Error('Session closed');
+   this.expected=uids;this.members=members;this.signature=this.fingerprint();this.setPhase('suspended');this.needsFence=true;this.kick();
+  }finally{this.starting=false;}
+ }
+ private async publish(phase:Phase,generation:string,counter:number):Promise<SessionStatus>{
+  const remote=await this.read('session') as SessionStatus|null;
+  if(!this.live||!this.connection||!remote||remote.epoch!==this.status.epoch||remote.phase==='terminated')throw Error('Stato sessione non verificabile');
+  const candidate:SessionStatus={phase,generation,epoch:remote.epoch,revision:uuid(),previous:remote.revision,counter,count:this.expected.length,ownerConnection:this.connection};
+  try{await bounded(this.t.write(this.root+'/session',candidate),this.timeout,this.abort.signal);}
+  catch(e){const actual=await this.read('session') as SessionStatus|null;if(actual?.revision!==candidate.revision)throw e;}
+  const actual=await this.read('session') as SessionStatus|null;
+  if(!this.live||actual?.revision!==candidate.revision)throw Error('Transizione non confermata');
+  return candidate;
+ }
+ kick(){
+  if(!this.live||this.phase==='waiting'||this.phase==='terminated')return;
+  this.dirty=true;if(this.running)return;
+  this.running=true;void this.loop();
+ }
+ private async loop(){
+  try{while(this.live&&this.dirty){this.dirty=false;await this.step();}}
+  catch(e){if(this.live){this.seq.pause();this.timer.pause();this.needsFence=true;this.setPhase('suspended');this.show(String(e));}this.dirty=false;}
+  finally{this.running=false;}
+ }
+ private async step(){
+  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length)return;
+  if(this.needsFence){
+   const version=this.localVersion;
+   const paused=await this.publish('suspended',uuid(),this.seq.snapshot.counter);
+   if(!this.live)return;this.status=paused;
+   // All D-room effects carry the old generation in their atomic fence path.
+   // Confirmed suspended status with a new generation fences out any delayed old batch.
+   if(!await this.seq.settlePaused(true))throw Error('Pubblicazione ancora incerta');
+   if(version!==this.localVersion){this.needsFence=true;return;}
+   this.needsFence=false;this.show();
+  }
+  const version=this.localVersion,connection=this.connection;
+  const [presence,members,admissions,players,pub]=await Promise.all(['presence','members','admissions','players','public'].map(p=>this.read(p)));
+  if(!this.live||version!==this.localVersion||!connection||connection!==this.connection)return;
+  const p=(presence??{}) as PresenceMap,m=(members??{}) as Record<string,boolean>,a=(admissions??{}) as Record<string,Admission>,pl=(players??{}) as Record<string,string>;
+  if(currentConnection(p,this.t.uid)!==connection||!this.expected.every(uid=>m[uid]===true&&currentConnection(p,uid)))return;
+  const projection=pub as {epoch?:string;counter?:number}|null;
+  if(projection?.epoch!==this.seq.snapshot.epoch||projection.counter!==this.seq.snapshot.counter||this.seq.inFlight)throw Error('Stato non riconciliato');
+  if(this.phase!=='aligning'){
+   const aligning=await this.publish('aligning',uuid(),this.seq.snapshot.counter);
+   if(!this.live)return;
+   if(version!==this.localVersion){this.needsFence=true;return;}
+   this.status=aligning;this.show();this.dirty=true;return;
+  }
+  const acks=(await this.read('acks')??{}) as Record<string,ReadyAck>;
+  if(!readyRoster(this.expected,m,a,pl,p,acks,this.status))return;
+  for(const uid of this.expected){
+   const data=await this.read('private/'+uid) as {notice?:string}|null;
+   if((data?.notice??'')!==acks[uid]?.notice)return;
+  }
+  if(!this.live||version!==this.localVersion||connection!==this.connection)return;
+  const active=await this.publish('active',this.status.generation,this.seq.snapshot.counter);
+  if(!this.live)return;
+  if(version!==this.localVersion||connection!==this.connection){this.needsFence=true;return;}
+  this.status=active;this.seq.resume(active.generation);this.timer.start();this.show();
+ }
+ async terminate(){
+  if(!this.live||this.phase==='terminated')return;
+  this.seq.pause();this.timer.pause();this.localVersion++;
+  if(!this.connection){this.setPhase('suspended');throw Error('Terminazione non confermata: tablet offline');}
+  if(this.running)throw Error('Transizione in corso');
+  this.running=true;
+  try{this.status=await this.publish('terminated',uuid(),this.seq.snapshot.counter);await this.seq.settlePaused(true);this.show();this.seq.close();}
+  finally{this.running=false;}
+ }
+ close(){if(!this.live)return;this.live=false;this.seq.pause();this.timer.pause();this.abort.abort();this.offs.splice(0).forEach(f=>f());this.seq.close();}
+}
