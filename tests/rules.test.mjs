@@ -221,16 +221,61 @@ test('F0-B room-scoped requests, same names and independent stable player IDs',a
   await assertSucceeds(set(roomRef(oa,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'public')));await assertSucceeds(get(roomRef(p,b,'public')));
 });
 
-test('F0BT-E01 diagnostic original Rules accept names rejected or normalized by client',async()=>{
- const room='diagnose-name',owner='diag-owner';await seed(room,owner,[]);
+test('F0BT-E01 differential JS trim and direct RTDB name validation',async()=>{
+ const room='names-c',owner='names-owner';await seed(room,owner,[]);
  const {playerName}=await import('../dist/network/rooms.js');
- const names=['   ','\u00a0\u3000',' Alex ','\uFEFFAlex\u2028'];
- const result=[];
- for(let i=0;i<names.length;i++){
-   const name=names[i],uid='diag-'+i;let client;try{client=playerName(name)}catch{client='REJECTED'}
-   await assertSucceeds(set(roomRef(uid,room,'requests/'+uid),{name}));
-   const stored=(await value(owner,room,'requests/'+uid)).name;
-   assert.equal(stored,name);assert.notEqual(client,stored);result.push({name,client,stored});
+ const spaces=[9,10,11,12,13,32,160,5760,...Array.from({length:11},(_,i)=>8192+i),8232,8233,8239,8287,12288,65279].map(n=>String.fromCodePoint(n));
+ const cases=['','Alex','A B','Alex','a'.repeat(60),'a'.repeat(61),'😀'.repeat(30),'😀'.repeat(31),'\u0085','\u180e','\u200b','A\nB','A\rB','A\u2028B',...spaces.flatMap(w=>[w,w+'Alex','Alex'+w,'A'+w+'B']),spaces.join(''), '  '+ 'a'.repeat(60)+'  '];
+ let accepted=0,rejected=0;
+ for(let i=0;i<cases.length;i++){
+   const name=cases[i],uid='names-'+i,path=roomRef(uid,room,'requests/'+uid);
+   let normalized;try{normalized=playerName(name)}catch{}
+   const expected=normalized!==undefined&&normalized===name;
+   try{
+     if(expected){await assertSucceeds(set(path,{name}));assert.deepEqual(await value(owner,room,'requests/'+uid),{name});accepted++;}
+     else {await assertFails(set(path,{name}));assert.equal(await value(owner,room,'requests/'+uid),null);rejected++;}
+   }catch(e){throw Error('Name mismatch '+JSON.stringify({name,codepoints:[...name].map(x=>x.codePointAt(0)),length:name.length,expected,normalized})+' '+e);}
  }
- console.log('F0BT-E01 ORIGINAL '+JSON.stringify(result));
+ // Non-string direct writes do not acquire a request.
+ for(const [i,name] of [1,true,{},['Alex'],null].entries())await assertFails(set(roomRef('bad-type-'+i,room,'requests/bad-type-'+i),{name}));
+ const n=playerName('\u00a0Alex\u3000');await assertSucceeds(set(roomRef('normalized',room,'requests/normalized'),{name:n}));
+ assert.equal(n,'Alex');console.log('F0BT-E01 '+JSON.stringify({cases:cases.length,accepted,rejected,whitespace:spaces.length,normalized:n}));
+});
+test('F0BT-L02 complete and incomplete multi-location creations, mixed writes and rollback',async()=>{
+ const uid='multipath-owner',rival='multipath-rival';
+ const raw=async room=>env.withSecurityRulesDisabled(async c=>(await get(ref(c.database(),'rooms/'+fixtureCode(room)))).val());
+ const path=room=>'rooms/'+fixtureCode(room);
+ const rootRef=ref(db(uid));
+ const payload={ownerUid:uid,public:{epoch:'e1',counter:0}};
+ const complete='multi-complete',leaf='multi-leaf';
+ await assertSucceeds(update(rootRef,{[path(complete)]:payload}));
+ assert.deepEqual(await raw(complete),payload);
+ // Deep update syntax may be denied by Rules evaluation; both outcomes require a consistent final state.
+ let deepAccepted=true;try{await update(rootRef,{[path(leaf)+'/ownerUid']:uid,[path(leaf)+'/public/epoch']:'e1',[path(leaf)+'/public/counter']:0});}
+ catch(e){if(!/permission.denied|permission_denied/i.test(String(e)))throw e;deepAccepted=false;}
+ assert.deepEqual(await raw(leaf),deepAccepted?payload:null);
+ for(const [name,extra] of [
+   ['multi-owner-only',{ownerUid:uid}],
+   ['multi-public-only',{public:payload.public}],
+   ['multi-incomplete',{ownerUid:uid,public:{epoch:'e1'}}],
+   ['multi-members',{...payload,members:{other:true}}],
+   ['multi-requests',{...payload,requests:{other:{name:'Alex'}}}],
+   ['multi-extra',{...payload,other:true}]
+ ]){
+   await assertFails(update(rootRef,{[path(name)]:extra}));assert.equal(await raw(name),null);
+ }
+ for(const [name,extra] of [['deep-member',{'members/other':true}],['deep-request',{'requests/other/name':'Alex'}]]){
+   const parts={ownerUid:uid,'public/epoch':'e1','public/counter':0,...extra};
+   await assertFails(update(rootRef,Object.fromEntries(Object.entries(parts).map(([k,v])=>[path(name)+'/'+k,v]))));
+   assert.equal(await raw(name),null);
+ }
+ await seed('multi-existing',rival,[]);
+ const before=await raw('multi-existing');
+ await assertFails(update(rootRef,{[path('multi-new')]:payload,[path('multi-existing')+'/public/counter']:9}));
+ assert.equal(await raw('multi-new'),null);assert.deepEqual(await raw('multi-existing'),before);
+ await assertFails(update(rootRef,{[path('multi-new')]:payload,[path('multi-existing')]:payload}));
+ assert.equal(await raw('multi-new'),null);assert.deepEqual(await raw('multi-existing'),before);
+ await assertFails(update(rootRef,{[path(complete)+'/ownerUid']:rival,[path('multi-new')]:payload}));
+ assert.deepEqual(await raw(complete),payload);assert.equal(await raw('multi-new'),null);
+ console.log('F0BT-L02 '+JSON.stringify({wholeNodeUpdate:true,deepUpdate:deepAccepted,invalidAndMixedAtomic:true}));
 });

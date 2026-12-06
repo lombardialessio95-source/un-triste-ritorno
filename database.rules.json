@@ -77,7 +77,7 @@
             ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists() && root.child('rooms').child($room).child('ownerUid').val() !== auth.uid && !data.exists() && newData.exists()",
             ".validate": "newData.hasChildren(['name'])",
             "name": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60 && newData.val().matches(/^[^\\t-\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]([\\s\\S]*[^\\t-\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF])?$/)"
             },
             "$other": {
               ".validate": false
