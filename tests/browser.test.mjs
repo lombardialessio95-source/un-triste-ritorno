@@ -60,10 +60,9 @@ test('real browser SDK adapter: auth, isolation, reads, writes, listener, revoca
       try{
         const tablet=await open(),p1=await open(),p2=await open(),stranger=await open();
         if(new Set(opened.map(x=>x.uid)).size!==4)throw Error('UIDs not distinct');
-        const room='rooms/browser-'+crypto.randomUUID();
-        await tablet.write(room+'/ownerUid',tablet.uid);
-        await tablet.write(room+'/public',{epoch:'e1',counter:0});
-        for(const p of [p1,p2])await tablet.write(room+'/members/'+p.uid,true);
+        const {createRoom,requestJoin,decide}=await import('/network/rooms.js');
+        const code=await createRoom(tablet,'e1'),room='rooms/'+code;
+        for(const p of [p1,p2]){await requestJoin(p,code,'Phone');await decide(tablet,code,p.uid,true);}
         await tablet.write(room+'/private/'+p1.uid,{notice:'one'});
         await tablet.write(room+'/private/'+p2.uid,{notice:'two'});
         if((await p1.read(room+'/public')).counter!==0)throw Error('Public read failed');
@@ -106,11 +105,11 @@ test('F0AT-L01 active public/private listeners at revocation, positive control a
       const seen=(label,key,v)=>events[label].some(x=>x?.[key]===v);
       try{
         const tablet=await open(),revoked=await open(),allowed=await open();
-        const room='rooms/revoke-'+crypto.randomUUID();
-        await tablet.write(room+'/ownerUid',tablet.uid);
-        await tablet.write(room+'/public',{epoch:'e1',counter:101});
+        const {createRoom,requestJoin,decide}=await import('/network/rooms.js');
+        const code=await createRoom(tablet,'e1'),room='rooms/'+code;
+        await tablet.write(room+'/public/counter',101);
         for(const [client,notice] of [[revoked,'rev-initial'],[allowed,'ok-initial']]){
-          await tablet.write(room+'/members/'+client.uid,true);
+          await requestJoin(client,code,'Phone');await decide(tablet,code,client.uid,true);
           await tablet.write(room+'/private/'+client.uid,{notice});
         }
         listen(revoked,room+'/public','revPublic');listen(revoked,room+'/private/'+revoked.uid,'revPrivate');
@@ -150,4 +149,320 @@ test('F0AT-L01 active public/private listeners at revocation, positive control a
     console.log('F0AT-L01 '+JSON.stringify(evidence));
     assert.equal(evidence.snapshot.leaked,false);assert.equal(evidence.cleanup,true);
   }finally{await ctx.close();}
+});
+
+test('F0-B browser tablet and phone: admission, same-tab repeat, rejection, revocation',{timeout:90000},async()=>{
+  const contexts=await Promise.all([browser.newContext({viewport:{width:1280,height:800}}),browser.newContext({viewport:{width:360,height:740}}),browser.newContext({viewport:{width:360,height:740}})]);
+  const [tablet,p1,p2]=await Promise.all(contexts.map(c=>c.newPage()));const errors=[];
+  for(const p of [tablet,p1,p2])p.on('pageerror',e=>errors.push(e.message));
+  try{
+    await tablet.goto(origin+'/tablet.html');await tablet.locator('#create-room').click();
+    await tablet.waitForFunction(()=>/^[0-9A-F]{16}$/.test(document.querySelector('#room-code').textContent));
+    const code=await tablet.locator('#room-code').textContent();
+    async function join(page){await page.goto(origin+'/phone.html');await page.locator('#join-code').fill(code);await page.locator('#player-name').fill('Alex');await page.locator('#join-room').click();}
+    await join(p1);await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+    assert.equal(await p1.locator('#room-public').textContent(),'');assert.equal(await p1.locator('#room-private').textContent(),'');
+    await tablet.getByRole('button',{name:'Accetta',exact:true}).click();
+    await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato'&&document.querySelector('#room-public').textContent.includes('counter'));
+    const playerId=await p1.locator('#player-id').textContent();assert.match(playerId,/^[0-9a-f-]{36}$/);
+    // New load in the same browser tab reuses the technical session UID and the existing request.
+    await join(p1);await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+    assert.equal(await p1.locator('#player-id').textContent(),playerId);
+    assert.equal(await tablet.locator('#player-count').textContent(),'1');
+    await join(p2);await p2.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+    await tablet.getByRole('button',{name:'Rifiuta',exact:true}).click();
+    await p2.waitForFunction(()=>document.querySelector('#join-status').textContent==='Richiesta rifiutata');
+    assert.equal(await p2.locator('#room-public').textContent(),'');assert.equal(await p2.locator('#player-id').textContent(),'');
+    await tablet.getByRole('button',{name:'Revoca',exact:true}).click();
+    await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Accesso revocato'&&document.querySelector('#room-public').textContent==='');
+    assert.equal(await p1.locator('#room-private').textContent(),'');assert.equal(await p1.locator('#player-id').textContent(),'');
+    await tablet.waitForFunction(()=>document.querySelector('#player-count').textContent==='0');
+    for(const p of [tablet,p1,p2])assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
+    assert.deepEqual(errors,[]);
+  }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+for(const size of [3,12])test('F0-B '+size+' concurrent anonymous SDK phone clients, duplicate requests and collision handling',{timeout:120000},async()=>{
+  const ctx=await browser.newContext(),page=await ctx.newPage();
+  try{
+    await page.goto(origin+'/index.html');
+    const result=await page.evaluate(async size=>{
+      const {openEmulator}=await import('/network/firebase-sdk.mjs');
+      const {createRoom,roomCode,requestJoin,decide,revoke}=await import('/network/rooms.js');
+      const opened=[];
+      const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+      const fail=async fn=>{try{await fn();}catch(e){if(!/permission.denied|permission_denied/i.test(String(e)))throw e;return;}throw Error('Unexpected authorization');};
+      const check=(v,msg)=>{if(!v)throw Error(msg);};
+      try{
+        const [tablet,rival]=await Promise.all([open(),open()]),collision=roomCode();
+        const codes=await Promise.all([tablet,rival].map(t=>{let first=true;return createRoom(t,'e1',()=>{if(first){first=false;return collision;}return roomCode();});}));
+        check(new Set(codes).size===2&&codes.includes(collision),'collision resolution');
+        const code=codes[0],root='rooms/'+code,other='rooms/'+codes[1];
+        check(await tablet.read(root+'/ownerUid')===tablet.uid,'tablet ownership');check(await rival.read(other+'/ownerUid')===rival.uid,'rival ownership');
+        await fail(()=>rival.write(root,{ownerUid:rival.uid,public:{epoch:'e1',counter:0}}));
+        await fail(()=>rival.read(root+'/requests'));await fail(()=>tablet.read(other+'/requests'));
+        const phones=await Promise.all(Array.from({length:size},()=>open()));
+        check(new Set(phones.map(p=>p.uid)).size===size,'distinct UID');
+        await Promise.all(phones.map(p=>Promise.all([requestJoin(p,code,'Alex'),requestJoin(p,code,'Alex')])));
+        const requests=await tablet.read(root+'/requests');check(Object.keys(requests).length===size,'request deduplication');
+        await Promise.all(phones.map(async p=>{await fail(()=>p.read(root+'/public'));await fail(()=>p.read(root+'/private/'+p.uid));await fail(()=>p.write(root+'/members/'+p.uid,true));}));
+        await fail(()=>phones[0].write(root+'/requests/'+phones[1].uid,{name:'Spoof'}));
+        const first=await decide(tablet,code,phones[0].uid,true);
+        // Force one player-ID collision; the service retries without changing the existing mapping.
+        let firstId=true;const second=await decide(tablet,code,phones[1].uid,true,()=>{if(firstId){firstId=false;return first.playerId;}return crypto.randomUUID();});
+        const rest=await Promise.all(phones.slice(2).map(p=>decide(tablet,code,p.uid,true)));
+        const ids=[first,second,...rest].map(d=>d.playerId);check(new Set(ids).size===size,'unique player IDs');
+        check(ids.every((id,i)=>id!==phones[i].uid&&id!=='Alex'),'separate identity');
+        const duplicate=await Promise.all([decide(tablet,code,phones[0].uid,true),requestJoin(phones[0],code,'Alex')]);
+        check(duplicate[0].playerId===ids[0],'stable repeated decision');
+        await Promise.all(phones.map(async(p,i)=>{check((await p.read(root+'/public')).counter===0,'public access');check((await p.read(root+'/admissions/'+p.uid)).playerId===ids[i],'own ID');await tablet.write(root+'/private/'+p.uid,{notice:'private-'+i});check((await p.read(root+'/private/'+p.uid)).notice==='private-'+i,'private read');await fail(()=>p.read(root+'/private/'+phones[(i+1)%size].uid));await fail(()=>p.read(root+'/admissions/'+phones[(i+1)%size].uid));await fail(()=>p.write(root+'/public/counter',9));}));
+        await requestJoin(phones[0],codes[1],'Alex');await decide(rival,codes[1],phones[0].uid,true);
+        await revoke(tablet,code,phones[0].uid);await fail(()=>phones[0].read(root+'/public'));await fail(()=>phones[0].read(root+'/private/'+phones[0].uid));
+        check((await phones[0].read(other+'/public')).counter===0,'other room still authorized');
+        check((await phones[1].read(root+'/public')).counter===0,'remaining member authorized');
+        check(Object.keys(await tablet.read(root+'/players')).length===size,'retained stable IDs');
+        check(Object.keys(await tablet.read(root+'/members')).length===size-1,'one revocation');
+        return {phones:size,distinctIds:new Set(ids).size,requests:Object.keys(requests).length,collisionResolved:true,revoked:1,authorized:size-1};
+      }finally{await Promise.all(opened.map(t=>t.close()));}
+    },size);
+    console.log('F0-B clients '+JSON.stringify(result));assert.deepEqual(result,{phones:size,distinctIds:size,requests:size,collisionResolved:true,revoked:1,authorized:size-1});
+  }finally{await ctx.close();}
+});
+
+test('F0BT-L01 genuinely concurrent decisions on pending UID, concurrent ID collisions and revoked retry',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{
+  await page.goto(origin+'/index.html');
+  const evidence=await page.evaluate(async()=>{
+   const {openEmulator}=await import('/network/firebase-sdk.mjs');
+   const {createRoom,requestJoin,decide,revoke}=await import('/network/rooms.js');
+   const opened=[],out=[];
+   const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+   const check=(v,m)=>{if(!v)throw Error(m);};
+   function raceTransport(t,path){
+     let count=0,release;const barrier=new Promise(ok=>release=ok);
+     let inFlight=0,peak=0,writes=0,initial=[];
+     const write=async(fn)=>{writes++;inFlight++;peak=Math.max(peak,inFlight);try{return await fn();}finally{inFlight--;}};
+     return {t:{...t,read:async p=>{const v=await t.read(p);if(p.startsWith(path)&&count<2){count++;initial.push(v);if(count===2)release();await barrier;}return v;},write:(p,v)=>write(()=>t.write(p,v)),update:(p,v)=>write(()=>t.update(p,v))},stats:()=>({count,initial,peak,writes})};
+   }
+   try{
+     const tablet=await open();
+     for(const [name,choices] of [['AA',[true,true]],['AR',[true,false]],['RR',[false,false]]]){
+       const phone=await open(),code=await createRoom(tablet,'e1'),root='rooms/'+code;
+       await requestJoin(phone,code,'Alex');
+       const race=raceTransport(tablet,root+'/admissions/');
+       const rs=await Promise.allSettled(choices.map(a=>decide(race.t,code,phone.uid,a)));
+       const stats=race.stats();check(stats.count===2&&stats.initial.every(v=>v===null)&&stats.peak===2,'not concurrent '+JSON.stringify(stats));
+       const d=await tablet.read(root+'/admissions/'+phone.uid),m=await tablet.read(root+'/members/'+phone.uid),p=await tablet.read(root+'/players');
+       check(d&&['accepted','rejected'].includes(d.status),'missing decision');
+       if(d.status==='accepted'){check(m===true&&Object.keys(p).length===1&&p[d.playerId]===phone.uid,'inconsistent accepted');}
+       else check(m===null&&p===null&&!('playerId' in d),'inconsistent rejected');
+       if(name==='AA')check(d.status==='accepted'&&rs.every(r=>r.status==='fulfilled'&&r.value.playerId===d.playerId),'AA mismatch');
+       if(name==='RR')check(d.status==='rejected'&&rs.every(r=>r.status==='fulfilled'&&r.value.status==='rejected'),'RR mismatch');
+       if(name==='AR')check(rs.filter(r=>r.status==='fulfilled').length===1&&rs.find(r=>r.status==='fulfilled').value.status===d.status,'AR mismatch');
+       if(d.status==='accepted'){
+        await revoke(tablet,code,phone.uid);const retry=await decide(tablet,code,phone.uid,true);
+        check(retry.playerId===d.playerId&&await tablet.read(root+'/members/'+phone.uid)===null,'reactivated');
+        check(JSON.stringify(await tablet.read(root+'/players'))===JSON.stringify(p),'registry changed');
+       }
+       out.push({scenario:name,decision:d.status,peak:stats.peak,pendingReads:stats.count,outcomes:rs.map(r=>r.status),revokedRetry:d.status==='accepted'});
+     }
+     const code=await createRoom(tablet,'e1'),root='rooms/'+code,[a,b]=await Promise.all([open(),open()]);
+     await Promise.all([requestJoin(a,code,'Alex'),requestJoin(b,code,'Alex')]);
+     const shared=crypto.randomUUID(),race=raceTransport(tablet,root+'/admissions/');
+     const choices=[a,b].map(p=>{let first=true;return decide(race.t,code,p.uid,true,()=>{if(first){first=false;return shared;}return crypto.randomUUID();});});
+     const result=await Promise.all(choices),stats=race.stats(),players=await tablet.read(root+'/players'),members=await tablet.read(root+'/members');
+     check(stats.peak===2&&stats.initial.every(x=>x===null)&&stats.writes===3,'collision was not concurrent '+JSON.stringify(stats));
+     check(new Set(result.map(d=>d.playerId)).size===2&&result.some(d=>d.playerId===shared),'collision ID failure');
+     check(Object.keys(players).length===2&&Object.keys(members).length===2,'partial collision effects');
+     for(const [i,p] of [a,b].entries())check(players[result[i].playerId]===p.uid&&members[p.uid]===true&&(await tablet.read(root+'/admissions/'+p.uid)).playerId===result[i].playerId,'bad mapping');
+     out.push({scenario:'ID collision',peak:stats.peak,writes:stats.writes,players:Object.keys(players).length});
+     return out;
+   }finally{await Promise.all(opened.map(t=>t.close()));}
+  });
+  console.log('F0BT-L01 '+JSON.stringify(evidence));assert.equal(evidence.length,4);
+ }finally{await ctx.close();}
+});
+
+// Controlled transport, intentionally not a Firebase network test. The browser executes the actual built UI.
+const delayedModule=`
+ const h=globalThis.harness;
+ h.loaded=true;
+ async function step(op,path='',value){
+   h.calls.push({op,path,value});
+   if(h.hold===op){h.hold=null;await new Promise((ok,fail)=>{h.release=kind=>kind==='deny'?fail(Error('permission_denied')):ok();});}
+ }
+ export async function openEmulator(role,active){
+   await step('open',role);
+   return {
+     uid:'mock-uid',
+     read:async p=>{await step('read',p);return null;},
+     write:async(p,v)=>step('write',p,v),
+     update:async(p,v)=>step('update',p,v),
+     subscribe:(p,next,error)=>{
+       h.calls.push({op:'subscribe',path:p});const s={path:p,next,error,active:true};h.subs.push(s);
+       const key=p.split('/').pop();
+       const v=key==='requests'?{'mock-phone':{name:'Alex'}}:key==='admissions'?(h.admitted?{'mock-phone':{status:'accepted',playerId:'12345678-1234-1234-1234-123456789abc'}}:null):key==='members'?(h.admitted?{'mock-phone':true}:null):null;
+       queueMicrotask(()=>{if(s.active)next(v);});
+       return ()=>{h.calls.push({op:'unsubscribe',path:p});s.active=false;};
+     },
+     close:async()=>{h.calls.push({op:'close'});if(h.closeError)throw Error('controlled cleanup failure');}
+   };
+ }
+`;
+async function mockPage(role,{hold=null,admitted=false,delayImport=false,closeError=false}={}){
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ let releaseImport,importSeen;
+ const imported=new Promise(ok=>importSeen=ok);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(({hold,admitted,closeError})=>{globalThis.harness={calls:[],subs:[],hold,admitted,closeError};},{hold,admitted,closeError});
+ await page.route('**/network/firebase-sdk.mjs',async route=>{
+   if(delayImport){await new Promise(ok=>{releaseImport=ok;importSeen();});}
+   await route.fulfill({contentType:'text/javascript',body:delayedModule});
+ });
+ await page.goto(origin+'/'+role+'.html');
+ if(role==='phone'){await page.locator('#join-code').fill('0123456789ABCDEF');await page.locator('#player-name').fill('Alex');}
+ return {ctx,page,errors,imported,releaseImport:()=>releaseImport?.()};
+}
+async function startMock(p,role){await p.locator(role==='tablet'?'#create-room':'#join-room').click();}
+async function freezeMock(p){await p.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));});}
+async function frozenSnapshot(p){return p.evaluate(()=>({body:document.body.innerText,buttons:[...document.querySelectorAll('button')].map(b=>b.disabled)}));}
+async function finishMock(p,kind='ok'){
+ await p.evaluate(kind=>{globalThis.harness.release(kind);},kind);
+ await p.waitForFunction(()=>globalThis.harness.calls.filter(x=>x.op==='close').length===1);
+ await p.waitForTimeout(100);
+}
+async function assertFrozen(p,snapshot,errors){
+ assert.deepEqual(await frozenSnapshot(p),snapshot);
+ await p.evaluate(()=>{for(const s of globalThis.harness.subs){s.next({counter:999,notice:'STALE'});s.error(Error('permission_denied'));}window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ assert.deepEqual(await frozenSnapshot(p),snapshot);
+ assert.deepEqual(errors,[]);
+}
+test('F0BT-E02 delayed import and late transport on tablet and phone, idempotent close',{timeout:60000},async()=>{
+ const evidence=[];
+ for(const role of ['tablet','phone']){
+   const m=await mockPage(role,{delayImport:true});
+   try{
+    await startMock(m.page,role);await m.imported;await freezeMock(m.page);const snap=await frozenSnapshot(m.page);m.releaseImport();
+    await m.page.waitForFunction(()=>globalThis.harness.loaded);await m.page.waitForTimeout(100);
+    assert.deepEqual(await m.page.evaluate(()=>globalThis.harness.calls),[]);await assertFrozen(m.page,snap,m.errors);
+    evidence.push({role,stage:'import',operations:0});
+   }finally{await m.ctx.close();}
+   const n=await mockPage(role,{hold:'open',closeError:role==='phone'});
+   try{
+    await startMock(n.page,role);await n.page.waitForFunction(()=>typeof globalThis.harness.release==='function');
+    await freezeMock(n.page);const snap=await frozenSnapshot(n.page);await finishMock(n.page);
+    const calls=await n.page.evaluate(()=>globalThis.harness.calls.map(c=>c.op));assert.deepEqual(calls,['open','close']);
+    await assertFrozen(n.page,snap,n.errors);evidence.push({role,stage:'open',calls});
+   }finally{await n.ctx.close();}
+ }
+ console.log('F0BT-E02 open '+JSON.stringify(evidence));
+});
+test('F0BT-E02 pagehide during create/request already sent, confirmed or denied without retries',{timeout:60000},async()=>{
+ const evidence=[];
+ for(const role of ['tablet','phone'])for(const kind of ['ok','deny']){
+  const m=await mockPage(role,{hold:'write'});
+  try{
+   await startMock(m.page,role);await m.page.waitForFunction(()=>typeof globalThis.harness.release==='function');
+   await freezeMock(m.page);const snap=await frozenSnapshot(m.page);await finishMock(m.page,kind);
+   const calls=await m.page.evaluate(()=>globalThis.harness.calls.map(c=>c.op));assert.deepEqual(calls,['open','write','close']);
+   await assertFrozen(m.page,snap,m.errors);evidence.push({role,outcome:kind,calls});
+  }finally{await m.ctx.close();}
+ }
+ console.log('F0BT-E02 pending '+JSON.stringify(evidence));
+});
+test('F0BT-E02 close during accept/reject/revoke, no subsequent operations or stale callbacks',{timeout:90000},async()=>{
+ const evidence=[];
+ for(const [action,hold,kind] of [['Accetta','read','ok'],['Rifiuta','read','ok'],['Accetta','update','deny'],['Rifiuta','write','deny'],['Revoca','write','ok']]){
+  const m=await mockPage('tablet',{admitted:action==='Revoca'});
+  try{
+   await startMock(m.page,'tablet');const button=m.page.getByRole('button',{name:action,exact:true});await button.waitFor();
+   await m.page.evaluate(hold=>{globalThis.harness.hold=hold;},hold);await button.click();
+   await m.page.waitForFunction(()=>typeof globalThis.harness.release==='function');
+   const before=await m.page.evaluate(()=>globalThis.harness.calls.filter(x=>['read','write','update'].includes(x.op)).length);
+   await freezeMock(m.page);const snap=await frozenSnapshot(m.page);await finishMock(m.page,kind);
+   const info=await m.page.evaluate(()=>({ops:globalThis.harness.calls.filter(x=>['read','write','update'].includes(x.op)).length,subscriptions:globalThis.harness.subs.length,active:globalThis.harness.subs.filter(x=>x.active).length,unsub:globalThis.harness.calls.filter(x=>x.op==='unsubscribe').length,close:globalThis.harness.calls.filter(x=>x.op==='close').length}));
+   assert.deepEqual(info,{ops:before,subscriptions:3,active:0,unsub:3,close:1});await assertFrozen(m.page,snap,m.errors);
+   evidence.push({action,hold,outcome:kind,...info});
+  }finally{await m.ctx.close();}
+ }
+ console.log('F0BT-E02 roster '+JSON.stringify(evidence));
+});
+test('F0BT-E02 actual navigation back/forward and persisted pageshow fail closed',{timeout:60000},async()=>{
+ const m=await mockPage('tablet');
+ try{
+  await m.page.addInitScript(()=>{window.addEventListener('pageshow',e=>sessionStorage.setItem('test-pageshow',String(e.persisted)));});
+  await startMock(m.page,'tablet');await m.page.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  await m.page.getByRole('link',{name:'Menu'}).click();await m.page.waitForURL('**/index.html');
+  await m.page.goBack();await m.page.waitForURL('**/tablet.html');
+  const back=await m.page.evaluate(()=>({code:document.querySelector('#room-code').textContent,opens:globalThis.harness.calls.filter(c=>c.op==='open').length,disabled:document.querySelector('#create-room').disabled,persisted:sessionStorage.getItem('test-pageshow')}));
+  assert.equal(back.code,'');assert.ok(back.opens===0||(back.opens===1&&back.disabled));
+  await m.page.goForward();await m.page.waitForURL('**/index.html');await m.page.goBack();await m.page.waitForURL('**/tablet.html');
+  const code=await m.page.locator('#room-code').textContent();assert.equal(code,'');
+  await freezeMock(m.page);const snap=await frozenSnapshot(m.page);await assertFrozen(m.page,snap,m.errors);
+  console.log('F0BT-E02 navigation '+JSON.stringify(back));
+ }finally{await m.ctx.close();}
+});
+test('F0BT-L03 real UI distinctive public/private data, revocation, positive control, listener cleanup',{timeout:90000},async()=>{
+ const contexts=await Promise.all([browser.newContext(),browser.newContext(),browser.newContext()]);
+ const [tablet,p1,p2]=await Promise.all(contexts.map(c=>c.newPage()));const errors=[];
+ const wrapper=`
+ import {openEmulator as real} from '/network/firebase-sdk.mjs?real';
+ export async function openEmulator(...args){
+   const raw=await real(...args);globalThis.audit={raw,subs:[],closes:0};
+   return {...raw,subscribe:(path,next,error)=>{
+     const s={path,active:true,events:[],errors:[],stops:0};globalThis.audit.subs.push(s);
+     const stop=raw.subscribe(path,v=>{s.events.push(v);next(v);},e=>{s.errors.push(String(e));error(e);});
+     return ()=>{s.active=false;s.stops++;stop();};
+   },close:async()=>{globalThis.audit.closes++;await raw.close();}};
+ }
+ `;
+ try{
+  for(const p of [tablet,p1,p2]){p.on('pageerror',e=>errors.push(e.message));await p.route('**/network/firebase-sdk.mjs',route=>route.fulfill({contentType:'text/javascript',body:wrapper}));}
+  await tablet.goto(origin+'/tablet.html');await tablet.locator('#create-room').click();await tablet.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  const code=await tablet.locator('#room-code').textContent();
+  for(const [p,name] of [[p1,'Revoked'],[p2,'Allowed']]){
+   await p.goto(origin+'/phone.html');await p.locator('#join-code').fill(code);await p.locator('#player-name').fill(name);await p.locator('#join-room').click();
+   await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+   await tablet.getByRole('button',{name:'Accetta',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+  }
+  const uids=await Promise.all([p1,p2].map(p=>p.evaluate(()=>globalThis.audit.raw.uid)));
+  const write=async(n)=>tablet.evaluate(async({code,uids,n})=>{
+   const t=globalThis.audit.raw,root='rooms/'+code;await t.write(root+'/public/counter',n);
+   await t.write(root+'/private/'+uids[0],{notice:'rev-'+n});await t.write(root+'/private/'+uids[1],{notice:'ok-'+n});
+  },{code,uids,n});
+  await write(701);
+  for(const [p,notice] of [[p1,'rev-701'],[p2,'ok-701']]){
+   await p.waitForFunction(notice=>document.querySelector('#room-public').textContent.includes('701')&&document.querySelector('#room-private').textContent.includes(notice)&&document.querySelector('#player-id').textContent.length===36,notice);
+  }
+  await tablet.locator('#roster li').filter({hasText:'Revoked'}).getByRole('button',{name:'Revoca'}).click();
+  await p1.waitForFunction(()=>document.querySelector('#join-status').textContent==='Accesso revocato'&&['#room-public','#room-private','#player-id'].every(s=>document.querySelector(s).textContent===''));
+  await write(702);
+  await p2.waitForFunction(()=>document.querySelector('#room-public').textContent.includes('702')&&document.querySelector('#room-private').textContent.includes('ok-702'));
+  await p1.waitForTimeout(1000);
+  const audit=await p1.evaluate(()=>globalThis.audit.subs.filter(s=>s.path.includes('/public')||s.path.includes('/private/')).map(s=>({active:s.active,events:s.events,errors:s.errors,stops:s.stops})));
+  assert.equal(audit.length,2);assert.ok(audit.every(s=>!s.active&&s.stops===1));assert.ok(audit.every(s=>!s.events.some(v=>v?.counter===702||v?.notice==='rev-702')));
+  assert.ok(audit.flatMap(s=>s.errors).every(e=>/permission.denied|permission_denied/i.test(e)));
+  for(const selector of ['#room-public','#room-private','#player-id'])assert.equal(await p1.locator(selector).textContent(),'');
+  await freezeMock(p1);await freezeMock(p2);
+  for(const p of [p1,p2]){await p.waitForFunction(()=>globalThis.audit.closes===1);assert.ok(await p.evaluate(()=>globalThis.audit.subs.every(s=>!s.active&&s.stops===1)));}
+  assert.deepEqual(errors,[]);console.log('F0BT-L03 '+JSON.stringify({revoked:audit,authorizedReceived:true,cleanup:true}));
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+test('F0BT-L03 controlled listener error clears both projections and identity, rejects stale callbacks',{timeout:30000},async()=>{
+ const m=await mockPage('phone');
+ try{
+  await startMock(m.page,'phone');await m.page.waitForFunction(()=>globalThis.harness.subs.length===2);
+  await m.page.evaluate(()=>{const h=globalThis.harness;h.subs.find(s=>s.path.includes('/admissions/')).next({status:'accepted',playerId:'12345678-1234-1234-1234-123456789abc'});h.subs.find(s=>s.path.includes('/members/')).next(true);});
+  await m.page.waitForFunction(()=>globalThis.harness.subs.length===4);
+  await m.page.evaluate(()=>{const h=globalThis.harness;h.subs.find(s=>s.path.endsWith('/public')).next({counter:701});h.subs.find(s=>s.path.includes('/private/')).next({notice:'private-701'});});
+  assert.match(await m.page.locator('#room-public').textContent(),/701/);assert.match(await m.page.locator('#room-private').textContent(),/private-701/);
+  await m.page.evaluate(()=>{const h=globalThis.harness;h.subs.find(s=>s.path.endsWith('/public')).error(Error('permission_denied'));for(const s of h.subs.filter(s=>!s.active))s.next({notice:'STALE',counter:999});h.subs.find(s=>s.path.includes('/members/')).next(true);});
+  for(const sel of ['#room-public','#room-private','#player-id'])assert.equal(await m.page.locator(sel).textContent(),'');
+  assert.match(await m.page.locator('#join-status').textContent(),/permission_denied/);
+  assert.equal(await m.page.evaluate(()=>globalThis.harness.subs.length),4);assert.equal(await m.page.evaluate(()=>globalThis.harness.subs.filter(s=>s.active).length),2);
+  await m.page.evaluate(()=>globalThis.harness.subs.find(s=>s.path.includes('/members/')).next(null));
+  assert.equal(await m.page.locator('#join-status').textContent(),'Accesso revocato');
+  await freezeMock(m.page);await m.page.waitForFunction(()=>globalThis.harness.calls.filter(c=>c.op==='close').length===1);
+  assert.ok(await m.page.evaluate(()=>globalThis.harness.subs.every(s=>!s.active)));assert.deepEqual(m.errors,[]);
+ }finally{await m.ctx.close();}
 });
