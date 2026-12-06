@@ -2,6 +2,34 @@ import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInAnonymously, inMemoryPersistence, browserSessionPersistence, setPersistence } from 'firebase/auth';
 import { getDatabase, connectDatabaseEmulator, ref, get, set, update, onValue } from 'firebase/database';
 
+// Single deadline from before token acquisition through body decoding. A timed-out
+// token promise cannot be cancelled by Auth, but its eventual result cannot launch fetch.
+export async function readServerDeadline(path,getToken,request,active=()=>true,timeout=10000,externalSignal){
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  if(externalSignal?.aborted)abort();else externalSignal?.addEventListener('abort',abort,{once:true});
+  let timer,stop;
+  const ensure=()=>{if(!active()||controller.signal.aborted)throw Error('Server read uncertain or closed');};
+  try{
+    const cutoff=new Promise((_,reject)=>{
+      stop=()=>reject(Error('Server read uncertain or closed'));
+      if(controller.signal.aborted)stop();else controller.signal.addEventListener('abort',stop,{once:true});
+      timer=setTimeout(abort,timeout);
+    });
+    const operation=(async()=>{
+      ensure();const idToken=await getToken();ensure();
+      const url=new URL('http://127.0.0.1:9000/'+path.split('/').map(encodeURIComponent).join('/')+'.json');
+      url.searchParams.set('ns','demo-un-triste-ritorno-default-rtdb');
+      url.searchParams.set('auth',idToken);
+      const response=await request(url,{cache:'no-store',signal:controller.signal});
+      ensure();
+      if(!response.ok)throw Error(response.status===401||response.status===403?'permission_denied':'Server read failed: '+response.status);
+      const value=await response.json();ensure();return value;
+    })();
+    return await Promise.race([operation,cutoff]);
+  }finally{clearTimeout(timer);if(stop)controller.signal.removeEventListener('abort',stop);externalSignal?.removeEventListener('abort',abort);controller.abort();}
+}
+
 // Deliberately emulator-only. No production project or external host can be selected.
 export async function openEmulator(role, active = () => true) {
   const ensureActive = () => { if (!active()) throw new Error('Page closed'); };
@@ -11,7 +39,8 @@ export async function openEmulator(role, active = () => true) {
   const projectId = 'demo-un-triste-ritorno';
   const app = initializeApp({ projectId, apiKey: 'demo-key', databaseURL: `https://${projectId}-default-rtdb.firebaseio.com` }, role ? 'f0b-'+role : crypto.randomUUID());
   let closing;
-  const close = () => closing ??= deleteApp(app);
+  const reads=new AbortController();
+  const close = () => {reads.abort();return closing ??= deleteApp(app);};
   try {
     const auth = getAuth(app);
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
@@ -27,6 +56,9 @@ export async function openEmulator(role, active = () => true) {
     return {
       uid: user.uid,
       read: async path => (await get(ref(db, path))).val(),
+      // A server-only read for reconciliation: SDK get() can fall back to local cache.
+      // Host and namespace remain fixed to the demo emulator; no token is logged.
+      readServer: (path,signal) => readServerDeadline(path,()=>user.getIdToken(),fetch,()=>active()&&!reads.signal.aborted,10000,signal?AbortSignal.any([signal,reads.signal]):reads.signal),
       write: (path, value) => set(ref(db, path), value),
       update: (path, values) => update(ref(db, path), values),
       subscribe: (path, next, error) => onValue(ref(db, path), s => next(s.val()), error),

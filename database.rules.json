@@ -65,7 +65,7 @@
             }
           }
         },
-        ".write": "auth != null && $room.matches(/^[0-9A-F]{16}$/) && !data.exists() && newData.hasChildren(['ownerUid','public']) && newData.child('ownerUid').val() === auth.uid && newData.child('public').child('counter').val() === 0 && !newData.child('members').exists() && !newData.child('private').exists() && !newData.child('commands').exists() && !newData.child('requests').exists() && !newData.child('admissions').exists() && !newData.child('players').exists()",
+        ".write": "auth != null && $room.matches(/^[0-9A-F]{16}$/) && !data.exists() && newData.hasChildren(['ownerUid','public']) && newData.child('ownerUid').val() === auth.uid && newData.child('public').child('counter').val() === 0 && !newData.child('members').exists() && !newData.child('private').exists() && !newData.child('commands').exists() && !newData.child('requests').exists() && !newData.child('admissions').exists() && !newData.child('players').exists() && !newData.child('receipts').exists()",
         ".validate": "newData.hasChildren(['ownerUid','public'])",
         "$other": {
           ".validate": false
@@ -106,6 +106,37 @@
           "$id": {
             ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && $id.matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && !data.exists() && newData.isString() && root.child('rooms').child($room).child('requests').child(newData.val()).exists() && !root.child('rooms').child($room).child('admissions').child(newData.val()).exists() && newData.parent().parent().child('admissions').child(newData.val()).child('status').val() === 'accepted' && newData.parent().parent().child('admissions').child(newData.val()).child('playerId').val() === $id && newData.parent().parent().child('members').child(newData.val()).val() === true",
             ".validate": "newData.isString()"
+          }
+        },
+        "receipts": {
+          ".read": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).val() === true",
+            "$id": {
+              ".write": "auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid && !data.exists() && newData.exists() && root.child('rooms').child($room).child('commands').child($uid).child($id).exists() && newData.child('id').val() === $id && newData.child('epoch').val() === root.child('rooms').child($room).child('commands').child($uid).child($id).child('epoch').val() && ((newData.child('status').val() === 'accepted' && root.child('rooms').child($room).child('members').child($uid).val() === true && root.child('rooms').child($room).child('admissions').child($uid).child('status').val() === 'accepted' && root.child('rooms').child($room).child('players').child(root.child('rooms').child($room).child('admissions').child($uid).child('playerId').val()).val() === $uid && root.child('rooms').child($room).child('commands').child($uid).child($id).child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && newData.child('reason').val() === 'ok' && newData.parent().parent().parent().child('members').child($uid).val() === true && newData.parent().parent().parent().child('public').child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && newData.child('counter').val() === root.child('rooms').child($room).child('public').child('counter').val() + 1 && newData.parent().parent().parent().child('public').child('counter').val() === newData.child('counter').val() && newData.parent().parent().parent().child('private').child($uid).child('notice').val() === newData.child('notice').val()) || (newData.child('status').val() === 'rejected' && newData.child('reason').val() !== 'ok' && newData.child('counter').val() === root.child('rooms').child($room).child('public').child('counter').val() && newData.parent().parent().parent().child('public').child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && newData.parent().parent().parent().child('public').child('counter').val() === root.child('rooms').child($room).child('public').child('counter').val()))",
+              ".validate": "newData.hasChildren(['id','epoch','status','reason','counter','notice'])",
+              "id": {
+                ".validate": "newData.isString() && newData.val() === $id && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+              },
+              "epoch": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+              },
+              "status": {
+                ".validate": "newData.val() === 'accepted' || newData.val() === 'rejected'"
+              },
+              "reason": {
+                ".validate": "newData.val() === 'ok' || newData.val() === 'revoked' || newData.val() === 'stale' || newData.val() === 'invalid'"
+              },
+              "counter": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+              },
+              "notice": {
+                ".validate": "newData.isString() && newData.val().length <= 256"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
           }
         }
       }

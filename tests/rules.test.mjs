@@ -279,3 +279,46 @@ test('F0BT-L02 complete and incomplete multi-location creations, mixed writes an
  assert.deepEqual(await raw(complete),payload);assert.equal(await raw('multi-new'),null);
  console.log('F0BT-L02 '+JSON.stringify({wholeNodeUpdate:true,deepUpdate:deepAccepted,invalidAndMixedAtomic:true}));
 });
+
+test('F0-C immutable personal receipts, atomic accepted publication, revoked rejection and replay denial',async()=>{
+ const room='sync-rules',owner='sync-owner',p='sync-phone',q='sync-other';await seed(room,owner,[p,q]);
+ const c={id:'sync1',epoch:'e1',kind:'PING'},rp='receipts/'+p+'/sync1',cp='commands/'+p+'/sync1';
+ const accepted={id:c.id,epoch:c.epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: sync1'};
+ const rootRef=roomRef(owner,room),patch={[rp]:accepted,public:{epoch:'e1',counter:1},['private/'+p]:{notice:accepted.notice}};
+ await assertSucceeds(set(roomRef(p,room,cp),c));
+ await assertFails(set(roomRef(p,room,rp),accepted));
+ await assertFails(set(roomRef(owner,room,rp),accepted));
+ await assertFails(update(rootRef,{...patch,['private/'+p]:{notice:'wrong'}}));
+ assert.equal((await value(owner,room,'public')).counter,0);assert.equal(await value(owner,room,rp),null);
+ await assertFails(update(roomRef(p,room),patch));assert.equal((await value(owner,room,'public')).counter,0);
+ await assertSucceeds(update(rootRef,patch));
+ assert.deepEqual(await value(p,room,rp),accepted);assert.equal((await value(p,room,'public')).counter,1);
+ await assertFails(get(roomRef(q,room,rp)));await assertFails(get(roomRef(p,room,'receipts')));await assertFails(get(roomRef('stranger',room,rp)));
+ await assertFails(update(rootRef,{...patch,public:{epoch:'e1',counter:2}}));
+ await assertFails(set(roomRef(owner,room,rp),null));assert.equal((await value(owner,room,'public')).counter,1);
+ const c2={...c,id:'sync2'},rp2='receipts/'+p+'/sync2';await assertSucceeds(set(roomRef(p,room,'commands/'+p+'/sync2'),c2));
+ await assertSucceeds(set(roomRef(owner,room,'members/'+p),null));
+ const r2={...accepted,id:'sync2',counter:2,notice:'PING accettato: sync2'};
+ await assertFails(update(rootRef,{[rp2]:r2,public:{epoch:'e1',counter:2},['private/'+p]:{notice:r2.notice}}));
+ assert.equal(await value(owner,room,rp2),null);assert.equal((await value(owner,room,'public')).counter,1);
+ const rejected={...r2,status:'rejected',reason:'revoked',counter:1,notice:'PING rifiutato: revoked'};
+ await assertSucceeds(set(roomRef(owner,room,rp2),rejected));assert.deepEqual(await value(owner,room,rp2),rejected);
+ await assertFails(get(roomRef(p,room,rp)));await assertFails(get(roomRef(p,room,rp2)));
+ await assertFails(set(roomRef(owner,room,rp2),rejected));await assertFails(set(roomRef(p,room,'commands/'+p+'/sync3'),{...c,id:'sync3'}));
+});
+
+test('F0CT-L03 receipt injection on creation denied and nonmember/multi-room receipt isolation',async()=>{
+ const room='receipt-inject',o='receipt-owner',p='receipt-shared',q='receipt-other';
+ const r={id:'same',epoch:'e1',status:'accepted',reason:'ok',counter:1,notice:'PING accettato: same'};
+ await assertFails(set(roomRef(o,room),{ownerUid:o,public:{epoch:'e1',counter:0},receipts:{[p]:{same:r}}}));
+ let snapshot;await env.withSecurityRulesDisabled(async c=>{snapshot=(await get(ref(c.database(),'rooms/'+fixtureCode(room)))).val();});assert.equal(snapshot,null);
+ const a='receipt-room-a',b='receipt-room-b',other='receipt-owner-b';await seed(a,o,[p,q]);await seed(b,other,[p]);
+ const pending='receipt-pending';await assertSucceeds(set(roomRef(pending,a,'requests/'+pending),{name:'Pending'}));
+ for(const [code,owner] of [[a,o],[b,other]]){
+   await assertSucceeds(set(roomRef(p,code,'commands/'+p+'/same'),{id:'same',epoch:'e1',kind:'PING'}));
+   await assertSucceeds(update(roomRef(owner,code),{['receipts/'+p+'/same']:r,public:{epoch:'e1',counter:1},['private/'+p]:{notice:r.notice}}));
+   assert.deepEqual(await value(p,code,'receipts/'+p+'/same'),r);
+ }
+ await assertFails(get(roomRef(pending,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(q,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(o,b,'receipts/'+p+'/same')));
+ await assertSucceeds(set(roomRef(o,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'receipts/'+p+'/same')));assert.deepEqual(await value(p,b,'receipts/'+p+'/same'),r);
+});
