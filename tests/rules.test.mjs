@@ -243,7 +243,7 @@ test('F0BT-E01 differential JS trim and direct RTDB name validation',async()=>{
 });
 test('F0BT-L02 complete and incomplete multi-location creations, mixed writes and rollback',async()=>{
  const uid='multipath-owner',rival='multipath-rival';
- const raw=async room=>env.withSecurityRulesDisabled(async c=>(await get(ref(c.database(),'rooms/'+fixtureCode(room)))).val());
+ const raw=async room=>{let result;await env.withSecurityRulesDisabled(async c=>{result=(await get(ref(c.database(),'rooms/'+fixtureCode(room)))).val();});return result;};
  const path=room=>'rooms/'+fixtureCode(room);
  const rootRef=ref(db(uid));
  const payload={ownerUid:uid,public:{epoch:'e1',counter:0}};
