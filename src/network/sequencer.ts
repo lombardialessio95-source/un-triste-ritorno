@@ -101,7 +101,7 @@ export class RoomSequencer{
       while(this.current()&&!this.blocked&&this.queue.length){
         this.notify('processing');
         if(!this.pending){
-          const e=this.queue[0];
+          const e=this.queue[0];if(!e)break;
           const prior=await this.server(this.path(e));
           // Existing receipt on a new owner instance is not permission to reconstruct state.
           if(prior!==null)throw Error('Unexpected existing receipt; recovery not implemented');
