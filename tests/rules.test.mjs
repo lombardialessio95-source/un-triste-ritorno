@@ -220,3 +220,17 @@ test('F0-B room-scoped requests, same names and independent stable player IDs',a
   await assertFails(get(roomRef(q,b,'requests/'+p)));await assertFails(get(roomRef(q,b,'admissions/'+p)));
   await assertSucceeds(set(roomRef(oa,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'public')));await assertSucceeds(get(roomRef(p,b,'public')));
 });
+
+test('F0BT-E01 diagnostic original Rules accept names rejected or normalized by client',async()=>{
+ const room='diagnose-name',owner='diag-owner';await seed(room,owner,[]);
+ const {playerName}=await import('../dist/network/rooms.js');
+ const names=['   ','\u00a0\u3000',' Alex ','\uFEFFAlex\u2028'];
+ const result=[];
+ for(let i=0;i<names.length;i++){
+   const name=names[i],uid='diag-'+i;let client;try{client=playerName(name)}catch{client='REJECTED'}
+   await assertSucceeds(set(roomRef(uid,room,'requests/'+uid),{name}));
+   const stored=(await value(owner,room,'requests/'+uid)).name;
+   assert.equal(stored,name);assert.notEqual(client,stored);result.push({name,client,stored});
+ }
+ console.log('F0BT-E01 ORIGINAL '+JSON.stringify(result));
+});

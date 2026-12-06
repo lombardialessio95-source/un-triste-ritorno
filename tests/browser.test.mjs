@@ -227,3 +227,27 @@ for(const size of [3,12])test('F0-B '+size+' concurrent anonymous SDK phone clie
     console.log('F0-B clients '+JSON.stringify(result));assert.deepEqual(result,{phones:size,distinctIds:size,requests:size,collisionResolved:true,revoked:1,authorized:size-1});
   }finally{await ctx.close();}
 });
+
+test('F0BT-E02 diagnostic original UI resumes after delayed transport and pagehide',{timeout:30000},async()=>{
+ for(const role of ['tablet','phone']){
+  const ctx=await browser.newContext(),page=await ctx.newPage();
+  try{
+   await page.route('**/network/firebase-sdk.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
+     export async function openEmulator(){
+       const h=globalThis.diag;h.calls.push('open');
+       await new Promise(resolve=>h.release=resolve);
+       return {uid:'diag-uid',write:async()=>{h.calls.push('write')},read:async()=>null,update:async()=>{},subscribe:()=>{h.calls.push('subscribe');return ()=>h.calls.push('unsubscribe')},close:async()=>{h.calls.push('close')}};
+     }`}));
+   await page.goto(origin+'/'+role+'.html');
+   await page.evaluate(()=>{globalThis.diag={calls:[]}});
+   if(role==='phone'){await page.locator('#join-code').fill('0123456789ABCDEF');await page.locator('#player-name').fill('Alex');}
+   await page.locator(role==='tablet'?'#create-room':'#join-room').click();
+   await page.waitForFunction(()=>typeof globalThis.diag.release==='function');
+   await page.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));globalThis.diag.release()});
+   await page.waitForFunction(()=>globalThis.diag.calls.includes('subscribe'));
+   const calls=await page.evaluate(()=>globalThis.diag.calls);
+   assert.ok(calls.includes('write'));assert.ok(!calls.includes('close'));
+   console.log('F0BT-E02 ORIGINAL '+JSON.stringify({role,calls}));
+  }finally{await ctx.close();}
+ }
+});
