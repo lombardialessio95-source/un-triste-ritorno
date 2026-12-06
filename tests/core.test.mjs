@@ -304,3 +304,13 @@ test('F0-D timed-out old publication is fenced before replanning; delayed origin
  assert.equal(deniedOld,true);assert.equal(f.data.public.counter,0);newRelease.resolve();await s.idle();
  assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(attempts,2);assert.equal(s.stats.resolved,1);s.close();
 });
+
+test('F0-D stale timer generation and unavailable terminal ignore queued callbacks after resume',async()=>{
+ let now=0;const timer=new ActiveTimer(2000,()=>now,1000);timer.start();const old=timer.generation;
+ now=400;timer.pause();assert.equal(timer.remaining,1600);now=10000;timer.start();const fresh=timer.generation;
+ now=10400;assert.equal(timer.sample(old),1600);assert.equal(timer.sample(fresh),1200);now=11400;assert.equal(timer.sample(fresh),200);now=11600;assert.equal(timer.sample(fresh),0);assert.equal(timer.sample(old),0);
+ let callback,arms=0,updates=0;const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>{};},armDisconnect:async()=>{arms++;},update:async()=>{updates++;},connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,()=>{},()=>{},100);p.start();p.availability(false);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,0);assert.equal(updates,0);
+ p.availability(true);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);
+ p.availability(false);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);assert.equal(p.current,undefined);p.close();
+});

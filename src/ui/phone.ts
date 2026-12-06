@@ -140,7 +140,7 @@ function renderJoin(){
         sessionView.textContent=(s?({waiting:'Attesa iniziale',active:canSend?'Attiva':'Attesa riallineamento',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[s.phase]):'Sessione non verificata')+(detail?' — '+detail:'');
         refreshSend();
       });
-      readiness.start();
+      readiness.start();if(document.visibilityState!=='visible')readiness.availability(false);
     }
   }catch(e){failed(e);}finally{attaching=false;}
 }

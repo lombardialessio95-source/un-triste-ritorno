@@ -20,12 +20,13 @@ export function readyRoster(uids:string[],members:Record<string,boolean>,admissi
 // Demo timer measures active sampled time. A late callback never adds more than
 // the interval that was scheduled; visibility/freeze explicitly closes the gate.
 export class ActiveTimer{
- private left:number;private last:number|undefined;
+ private left:number;private last:number|undefined;private run=0;
  constructor(duration=60000,private readonly now=()=>performance.now(),private readonly quantum=1000){this.left=duration;}
  get remaining(){return this.left;}
- start(){if(this.last===undefined)this.last=this.now();}
- sample(){if(this.last!==undefined){const t=this.now();this.left=Math.max(0,this.left-Math.max(0,Math.min(this.quantum,t-this.last)));this.last=t;}return this.left;}
- pause(){this.sample();this.last=undefined;}
+ get generation(){return this.run;}
+ start(){if(this.last===undefined){this.last=this.now();this.run++;}}
+ sample(generation=this.run){if(generation!==this.run)return this.left;if(this.last!==undefined){const t=this.now();this.left=Math.max(0,this.left-Math.max(0,Math.min(this.quantum,t-this.last)));this.last=t;}return this.left;}
+ pause(){if(this.last!==undefined){this.sample();this.last=undefined;this.run++;}}
 }
 export class SessionCoordinator{
  private readonly root:string;private status:SessionStatus;
@@ -42,7 +43,7 @@ export class SessionCoordinator{
  private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);}
  private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
  private setPhase(phase:Phase){this.status={...this.status,phase};this.show();}
- tick(){if(this.phase==='active')this.timer.sample();this.show();}
+ tick(generation=this.timer.generation){if(this.phase==='active'&&generation===this.timer.generation){this.timer.sample(generation);this.show();}}
  startListening(){
   if(!this.live||this.offs.length)throw Error('Session closed or already listening');
   this.attachListeners();

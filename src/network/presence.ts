@@ -8,7 +8,7 @@ export function currentConnection(p:PresenceMap|null,uid:string):string|undefine
 // A tombstone is deliberately permanent for this connection ID. If an SDK write
 // is buffered across disconnect, it cannot resurrect an already retired marker.
 export class ConnectionPresence{
- private online=false;private live=true;private generation=0;private stop?:()=>void;
+ private online=false;private live=true;private available=true;private generation=0;private stop?:()=>void;
  private marker:string|undefined;
  constructor(private readonly t:Transport,private readonly root:string,private readonly changed:(id:string|undefined)=>void,private readonly failed:(e:unknown)=>void=()=>{},private readonly timeout=5000,private readonly tablet=false){}
  get current(){return this.marker;}
@@ -19,7 +19,7 @@ export class ConnectionPresence{
   this.stop=this.t.subscribe('.info/connected',v=>this.event(v===true),e=>{this.event(false);this.failed(e);});
  }
  private event(online:boolean){
-  if(!this.live||this.online===online)return;
+  if(!this.live||(online&&!this.available)||this.online===online)return;
   this.online=online;const g=++this.generation;
   this.marker=undefined;this.changed(undefined);
   if(online)void this.register(g);
@@ -38,7 +38,7 @@ export class ConnectionPresence{
  }
  availability(available:boolean){
   if(!this.live)return;
-  if(!available)this.event(false);
+  this.available=available;if(!available)this.event(false);
   this.t.connection!(available);
  }
  close(){

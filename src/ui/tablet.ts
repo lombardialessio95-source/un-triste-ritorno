@@ -37,7 +37,7 @@ function drawSession(phase:Phase,remaining:number,detail:string){
  if(begin)begin.disabled=phase!=='waiting'||!presence?.current;
  if(end)end.disabled=phase==='waiting'||phase==='terminated';
  if(retrySession)retrySession.disabled=phase==='waiting'||phase==='active'||phase==='terminated';
- if(phase==='active'&&remaining>0&&timer===undefined)timer=setTimeout(()=>{timer=undefined;session?.tick();},1000);
+ if(phase==='active'&&remaining>0&&timer===undefined&&session){const generation=session.timer.generation;const handle=setTimeout(()=>{if(timer!==handle||!scope.active||session?.timer.generation!==generation)return;timer=undefined;session.tick(generation);},1000);timer=handle;}
  else if(phase!=='active'&&timer!==undefined){clearTimeout(timer);timer=undefined;}
 }
 begin?.addEventListener('click',()=>{if(scope.active)void session?.begin().catch(err);});
@@ -86,7 +86,7 @@ create.addEventListener('click',async()=>{
       retrySync.disabled=status!=='uncertain';if(status==='uncertain')session?.syncUncertain();
     },()=>scope.active);
     syncView.textContent=JSON.stringify(project(sync.snapshot),null,2);syncStatus.textContent='Sincronizzato';
-    if(sessionView){session=new SessionCoordinator(transport,code,roomEpoch,sync,drawSession,5000,m=>{members=m;drawRoster();});session.startListening();presence=new ConnectionPresence(transport,root,id=>{session?.localConnection(id);if(begin)begin.disabled=!id||session?.phase!=='waiting';},e=>session?.connectionError(e),5000,true);presence.start();drawSession('waiting',session.timer.remaining,'');}
+    if(sessionView){session=new SessionCoordinator(transport,code,roomEpoch,sync,drawSession,5000,m=>{members=m;drawRoster();});session.startListening();presence=new ConnectionPresence(transport,root,id=>{session?.localConnection(id);if(begin)begin.disabled=!id||session?.phase!=='waiting';},e=>session?.connectionError(e),5000,true);presence.start();if(document.visibilityState!=='visible')presence.availability(false);drawSession('waiting',session.timer.remaining,'');}
     sync.start();
   }catch(e){err(e);if(scope.active)create.disabled=!!code;}finally{busy=false;if(scope.active)drawRoster();}
 });
