@@ -10,7 +10,7 @@ export function currentConnection(p:PresenceMap|null,uid:string):string|undefine
 export class ConnectionPresence{
  private online=false;private live=true;private generation=0;private stop?:()=>void;
  private marker:string|undefined;
- constructor(private readonly t:Transport,private readonly root:string,private readonly changed:(id:string|undefined)=>void,private readonly failed:(e:unknown)=>void=()=>{},private readonly timeout=5000){}
+ constructor(private readonly t:Transport,private readonly root:string,private readonly changed:(id:string|undefined)=>void,private readonly failed:(e:unknown)=>void=()=>{},private readonly timeout=5000,private readonly tablet=false){}
  get current(){return this.marker;}
  get connected(){return this.online;}
  start(){
@@ -25,7 +25,7 @@ export class ConnectionPresence{
   if(online)void this.register(g);
  }
  private async register(g:number){
-  const id=crypto.randomUUID(),base=this.root+'/presence/'+this.t.uid;
+  const id=crypto.randomUUID(),base=this.tablet?this.root+'/tabletPresence':this.root+'/presence/'+this.t.uid;
   const valid=()=>this.live&&this.online&&g===this.generation;
   try{
    // Confirmation of the server-side onDisconnect registration precedes publication.

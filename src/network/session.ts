@@ -1,6 +1,6 @@
 import {roomRoot,roomCode,denied,type Transport,type Admission} from './rooms.js';
 import {bounded,readAuthoritative} from './receipts.js';
-import {currentConnection,type PresenceMap} from './presence.js';
+import {currentConnection,type PresenceMap,type PresenceRecord} from './presence.js';
 import type {RoomSequencer} from './sequencer.js';
 export type Phase='waiting'|'active'|'suspended'|'aligning'|'terminated';
 export type SessionStatus={phase:Phase;epoch:string;generation:string;revision:string;previous:string;counter:number;count:number;ownerConnection:string};
@@ -125,7 +125,7 @@ export class SessionCoordinator{
   finally{this.running=false;}
  }
  private async step(){
-  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length||this.listenerFault||this.observed.size!==3)return;
+  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length)return;
   if(this.needsFence){
    const version=this.localVersion;
    const paused=await this.publish('suspended',uuid(),this.seq.snapshot.counter);
@@ -136,11 +136,12 @@ export class SessionCoordinator{
    if(version!==this.localVersion){this.needsFence=true;return;}
    this.needsFence=false;this.show();
   }
+  if(this.listenerFault||this.observed.size!==3)return;
   const version=this.localVersion,connection=this.connection;
-  const [presence,members,admissions,players,pub]=await Promise.all(['presence','members','admissions','players','public'].map(p=>this.read(p)));
+  const [presence,members,admissions,players,pub,tablet]=await Promise.all(['presence','members','admissions','players','public','tabletPresence'].map(p=>this.read(p)));
   if(!this.live||version!==this.localVersion||!connection||connection!==this.connection)return;
   const p=(presence??{}) as PresenceMap,m=(members??{}) as Record<string,boolean>,a=(admissions??{}) as Record<string,Admission>,pl=(players??{}) as Record<string,string>;
-  if(currentConnection(p,this.t.uid)!==connection||!this.expected.every(uid=>m[uid]===true&&currentConnection(p,uid)))return;
+  if(currentConnection({tablet:(tablet??{}) as PresenceRecord},'tablet')!==connection||!this.expected.every(uid=>m[uid]===true&&currentConnection(p,uid)))return;
   const projection=pub as {epoch?:string;counter?:number}|null;
   if(projection?.epoch!==this.seq.snapshot.epoch||projection.counter!==this.seq.snapshot.counter||this.seq.inFlight)throw Error('Stato non riconciliato');
   if(this.phase!=='aligning'){
