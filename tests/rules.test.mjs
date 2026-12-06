@@ -306,3 +306,19 @@ test('F0-C immutable personal receipts, atomic accepted publication, revoked rej
  await assertFails(get(roomRef(p,room,rp)));await assertFails(get(roomRef(p,room,rp2)));
  await assertFails(set(roomRef(owner,room,rp2),rejected));await assertFails(set(roomRef(p,room,'commands/'+p+'/sync3'),{...c,id:'sync3'}));
 });
+
+test('F0CT-L03 receipt injection on creation denied and nonmember/multi-room receipt isolation',async()=>{
+ const room='receipt-inject',o='receipt-owner',p='receipt-shared',q='receipt-other';
+ const r={id:'same',epoch:'e1',status:'accepted',reason:'ok',counter:1,notice:'PING accettato: same'};
+ await assertFails(set(roomRef(o,room),{ownerUid:o,public:{epoch:'e1',counter:0},receipts:{[p]:{same:r}}}));
+ let snapshot;await env.withSecurityRulesDisabled(async c=>{snapshot=(await get(ref(c.database(),'rooms/'+fixtureCode(room)))).val();});assert.equal(snapshot,null);
+ const a='receipt-room-a',b='receipt-room-b',other='receipt-owner-b';await seed(a,o,[p,q]);await seed(b,other,[p]);
+ const pending='receipt-pending';await assertSucceeds(set(roomRef(pending,a,'requests/'+pending),{name:'Pending'}));
+ for(const [code,owner] of [[a,o],[b,other]]){
+   await assertSucceeds(set(roomRef(p,code,'commands/'+p+'/same'),{id:'same',epoch:'e1',kind:'PING'}));
+   await assertSucceeds(update(roomRef(owner,code),{['receipts/'+p+'/same']:r,public:{epoch:'e1',counter:1},['private/'+p]:{notice:r.notice}}));
+   assert.deepEqual(await value(p,code,'receipts/'+p+'/same'),r);
+ }
+ await assertFails(get(roomRef(pending,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(q,a,'receipts/'+p+'/same')));await assertFails(get(roomRef(o,b,'receipts/'+p+'/same')));
+ await assertSucceeds(set(roomRef(o,a,'members/'+p),null));await assertFails(get(roomRef(p,a,'receipts/'+p+'/same')));assert.deepEqual(await value(p,b,'receipts/'+p+'/same'),r);
+});

@@ -58,7 +58,7 @@ export async function openEmulator(role, active = () => true) {
       read: async path => (await get(ref(db, path))).val(),
       // A server-only read for reconciliation: SDK get() can fall back to local cache.
       // Host and namespace remain fixed to the demo emulator; no token is logged.
-      readServer: path => readServerDeadline(path,()=>user.getIdToken(),fetch,()=>active()&&!reads.signal.aborted,10000,reads.signal),
+      readServer: (path,signal) => readServerDeadline(path,()=>user.getIdToken(),fetch,()=>active()&&!reads.signal.aborted,10000,signal?AbortSignal.any([signal,reads.signal]):reads.signal),
       write: (path, value) => set(ref(db, path), value),
       update: (path, values) => update(ref(db, path), values),
       subscribe: (path, next, error) => onValue(ref(db, path), s => next(s.val()), error),

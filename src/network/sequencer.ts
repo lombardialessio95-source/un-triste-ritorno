@@ -1,7 +1,7 @@
 import {initial,apply,project} from '../core/engine.js';
 import {isCommand,token,type State} from '../core/schema.js';
 import {roomRoot,isPlayerId,type Admission,type Transport} from './rooms.js';
-import {bounded,sameReceipt,type Receipt} from './receipts.js';
+import {bounded,readAuthoritative,sameReceipt,type Receipt} from './receipts.js';
 type Entry={uid:string;id:string;input:unknown};
 type Pending={entry:Entry;next:State;receipt:Receipt;patch:Record<string,unknown>};
 export type SyncStatus='ready'|'processing'|'uncertain'|'stopped';
@@ -66,7 +66,7 @@ export class RoomSequencer{
     this.working=this.run().finally(()=>{this.working=undefined;if(this.current()&&!this.blocked&&(this.queue.length||this.pending))void this.drain();});
     return this.working;
   }
-  private async server(path:string){this.ensure();const v=await bounded(this.t.readServer(this.root+'/'+path),this.timeout,this.abort.signal);this.ensure();return v;}
+  private async server(path:string){this.ensure();const v=await readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);this.ensure();return v;}
   private async authorized(uid:string):Promise<boolean>{
     const member=await this.server('members/'+uid);
     if(member!==true)return false;

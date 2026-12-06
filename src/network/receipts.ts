@@ -19,6 +19,16 @@ export async function bounded<T>(p:Promise<T>,ms=5000,signal?:AbortSignal):Promi
   })]);}
   finally{clearTimeout(timer);if(abort)signal?.removeEventListener('abort',abort);}
 }
+export async function readAuthoritative(t:Transport,path:string,ms=5000,signal?:AbortSignal):Promise<unknown>{
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,ms);
+  try{
+    if(controller.signal.aborted)throw new UncertainError();
+    return await bounded(t.readServer(path,controller.signal),ms,controller.signal);
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
+}
 export type SendResult='queued'|'repeat'|'denied'|'uncertain';
 export function newPing(epoch:string):Command{return command(epoch,crypto.randomUUID());}
 export function receiptPath(code:string,uid:string,id:string):string{
@@ -40,7 +50,7 @@ export async function sendPing(t:Transport,code:string,c:Command,timeout=5000,ac
   catch(e){
     if(!active()||signal?.aborted)return 'uncertain';
     try{
-      const prior=await bounded(t.readServer(path),timeout,signal);
+      const prior=await readAuthoritative(t,path,timeout,signal);
       if(!active()||signal?.aborted)return 'uncertain';
       if(isCommand(prior)&&prior.id===c.id&&prior.epoch===c.epoch&&prior.kind===c.kind)return 'repeat';
       // An absent/conflicting snapshot cannot disprove a previous operation still in flight.

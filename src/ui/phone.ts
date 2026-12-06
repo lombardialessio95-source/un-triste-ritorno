@@ -1,5 +1,5 @@
 import {PageLifetime} from './lifecycle.js';
-import {newPing,sendPing,receiptPath,isReceipt,bounded,type Receipt} from '../network/receipts.js';
+import {newPing,sendPing,receiptPath,isReceipt,readAuthoritative,type Receipt} from '../network/receipts.js';
 import {token,type Command} from '../core/schema.js';
 import {command} from '../core/schema.js';
 import {normalizeCode,playerName,roomRoot,requestJoin,entryStatus,type Admission,type Transport} from '../network/rooms.js';
@@ -62,7 +62,7 @@ send.addEventListener('click',async()=>{
     }
     if(!current())return;
     if(wasPending){
-      try{receive(await bounded(t.readServer(receiptPath(room,t.uid,c.id)),5000,scope.signal));}catch{/* absence/error cannot resolve an intention */}
+      try{receive(await readAuthoritative(t,receiptPath(room,t.uid,c.id),5000,scope.signal));}catch{/* absence/error cannot resolve an intention */}
       if(!current())return;
     }
     const result=await sendPing(t,room,c,5000,current,scope.signal);
