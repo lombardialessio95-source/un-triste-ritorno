@@ -28,16 +28,16 @@ function clearReceipt(){receiptOff?.();receiptOff=undefined;pending=undefined;li
 send.addEventListener('click',async()=>{
   if(send.disabled||!scope.active||!transport||!code||!liveEpoch)return;
   const generation=dataGeneration;
-  if(!pending){
-    pending=newPing(liveEpoch);const c=pending;
-    receiptView.textContent='In attesa di ricevuta';
+  if(!pending){pending=newPing(liveEpoch);receiptView.textContent='In attesa di ricevuta';}
+  if(!receiptOff){
+    const c=pending;
     receiptOff=transport.subscribe(receiptPath(code,transport.uid,c.id),v=>{
       if(!scope.active||generation!==dataGeneration||pending!==c)return;
       if(isReceipt(v)&&v.id===c.id&&v.epoch===c.epoch){
         receiptView.textContent=(v.status==='accepted'?'Accettato':'Rifiutato')+' — '+v.reason+' — '+v.id;
         pending=undefined;receiptOff?.();receiptOff=undefined;refreshSend();
       }
-    },e=>{if(scope.active&&generation===dataGeneration){receiptView.textContent='Esito incerto: '+String(e);}});
+    },e=>{if(scope.active&&generation===dataGeneration){receiptOff?.();receiptOff=undefined;receiptView.textContent='Esito incerto: '+String(e);}});
   }
   const c=pending;if(!c)return;
   sending=true;refreshSend();

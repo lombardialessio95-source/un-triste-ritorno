@@ -279,3 +279,30 @@ test('F0BT-L02 complete and incomplete multi-location creations, mixed writes an
  assert.deepEqual(await raw(complete),payload);assert.equal(await raw('multi-new'),null);
  console.log('F0BT-L02 '+JSON.stringify({wholeNodeUpdate:true,deepUpdate:deepAccepted,invalidAndMixedAtomic:true}));
 });
+
+test('F0-C immutable personal receipts, atomic accepted publication, revoked rejection and replay denial',async()=>{
+ const room='sync-rules',owner='sync-owner',p='sync-phone',q='sync-other';await seed(room,owner,[p,q]);
+ const c={id:'sync1',epoch:'e1',kind:'PING'},rp='receipts/'+p+'/sync1',cp='commands/'+p+'/sync1';
+ const accepted={id:c.id,epoch:c.epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: sync1'};
+ const rootRef=roomRef(owner,room),patch={[rp]:accepted,public:{epoch:'e1',counter:1},['private/'+p]:{notice:accepted.notice}};
+ await assertSucceeds(set(roomRef(p,room,cp),c));
+ await assertFails(set(roomRef(p,room,rp),accepted));
+ await assertFails(set(roomRef(owner,room,rp),accepted));
+ await assertFails(update(rootRef,{...patch,['private/'+p]:{notice:'wrong'}}));
+ assert.equal((await value(owner,room,'public')).counter,0);assert.equal(await value(owner,room,rp),null);
+ await assertFails(update(roomRef(p,room),patch));assert.equal((await value(owner,room,'public')).counter,0);
+ await assertSucceeds(update(rootRef,patch));
+ assert.deepEqual(await value(p,room,rp),accepted);assert.equal((await value(p,room,'public')).counter,1);
+ await assertFails(get(roomRef(q,room,rp)));await assertFails(get(roomRef(p,room,'receipts')));await assertFails(get(roomRef('stranger',room,rp)));
+ await assertFails(update(rootRef,{...patch,public:{epoch:'e1',counter:2}}));
+ await assertFails(set(roomRef(owner,room,rp),null));assert.equal((await value(owner,room,'public')).counter,1);
+ const c2={...c,id:'sync2'},rp2='receipts/'+p+'/sync2';await assertSucceeds(set(roomRef(p,room,'commands/'+p+'/sync2'),c2));
+ await assertSucceeds(set(roomRef(owner,room,'members/'+p),null));
+ const r2={...accepted,id:'sync2',counter:2,notice:'PING accettato: sync2'};
+ await assertFails(update(rootRef,{[rp2]:r2,public:{epoch:'e1',counter:2},['private/'+p]:{notice:r2.notice}}));
+ assert.equal(await value(owner,room,rp2),null);assert.equal((await value(owner,room,'public')).counter,1);
+ const rejected={...r2,status:'rejected',reason:'revoked',counter:1,notice:'PING rifiutato: revoked'};
+ await assertSucceeds(set(roomRef(owner,room,rp2),rejected));assert.deepEqual(await value(owner,room,rp2),rejected);
+ await assertFails(get(roomRef(p,room,rp)));await assertFails(get(roomRef(p,room,rp2)));
+ await assertFails(set(roomRef(owner,room,rp2),rejected));await assertFails(set(roomRef(p,room,'commands/'+p+'/sync3'),{...c,id:'sync3'}));
+});

@@ -16,6 +16,7 @@ export class RoomSequencer{
   private working:Promise<void>|undefined;
   private live=true;
   private blocked=false;
+  private listenerFailed=false;
   private stopListener:(()=>void)|undefined;
   private status:SyncStatus='ready';
   constructor(private readonly t:Transport,code:string,epoch:string,private readonly changed:(s:State,status:SyncStatus)=>void=()=>{},private readonly active:()=>boolean=()=>true,private readonly timeout=5000){
@@ -31,7 +32,7 @@ export class RoomSequencer{
   private key(e:Entry){return e.uid+':'+e.id;}
   start(){
     this.ensure();if(this.stopListener)throw Error('Already started');
-    this.stopListener=this.t.subscribe(this.root+'/commands',v=>{if(this.current())this.ingest(v);},()=>{if(this.current()){this.blocked=true;this.notify('uncertain');}});
+    this.stopListener=this.t.subscribe(this.root+'/commands',v=>{if(this.current())this.ingest(v);},()=>{if(this.current()){this.listenerFailed=true;this.blocked=true;this.notify('uncertain');}});
   }
   ingest(value:unknown){
     if(!this.current()||!value||typeof value!=='object')return;
@@ -50,7 +51,7 @@ export class RoomSequencer{
   async retry(){
     this.ensure();
     if(this.working)await this.working;
-    this.ensure();this.blocked=false;await this.drain();
+    this.ensure();this.blocked=false;if(this.listenerFailed){this.stopListener?.();this.stopListener=undefined;this.listenerFailed=false;this.start();}await this.drain();
   }
   close(){if(!this.live)return;this.live=false;this.stopListener?.();this.stopListener=undefined;this.status='stopped';}
   private drain():Promise<void>{
@@ -85,7 +86,7 @@ export class RoomSequencer{
     return {entry:e,next,receipt,patch};
   }
   private finish(p:Pending){
-    this.ensure();this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.queue.shift();this.notify('ready');
+    this.ensure();this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.queue.shift();this.notify(this.blocked?'uncertain':'processing');
   }
   private async reconcile(p:Pending):Promise<boolean>{
     const r=await this.server(this.path(p.entry));

@@ -466,3 +466,99 @@ test('F0BT-L03 controlled listener error clears both projections and identity, r
   assert.ok(await m.page.evaluate(()=>globalThis.harness.subs.every(s=>!s.active)));assert.deepEqual(m.errors,[]);
  }finally{await m.ctx.close();}
 });
+
+for(const size of [3,12])test('F0-C '+size+' real SDK clients concurrent PING, durable terminal receipts and exact final state',{timeout:120000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{
+  await page.goto(origin+'/index.html');
+  const result=await page.evaluate(async size=>{
+   const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createRoom,requestJoin,decide}=await import('/network/rooms.js');
+   const {RoomSequencer}=await import('/network/sequencer.js'),{sendPing}=await import('/network/receipts.js');
+   const opened=[];const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+   const check=(v,m)=>{if(!v)throw Error(m);};
+   const until=async(fn,label)=>{const end=Date.now()+90000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label);await new Promise(ok=>setTimeout(ok,25));}};
+   let s;
+   try{
+    const tablet=await open(),code=await createRoom(tablet,'e1'),root='rooms/'+code;
+    const phones=await Promise.all(Array.from({length:size},()=>open()));
+    await Promise.all(phones.map(p=>requestJoin(p,code,'Alex')));await Promise.all(phones.map(p=>decide(tablet,code,p.uid,true)));
+    check((await tablet.readServer(root+'/public')).counter===0,'server-only initial read');
+    s=new RoomSequencer(tablet,code,'e1');s.start();
+    const commands=phones.flatMap(p=>['same','second'].map(id=>({p,c:{id,epoch:'e1',kind:'PING'}})));
+    const sends=await Promise.all(commands.map(({p,c})=>sendPing(p,code,c)));
+    check(sends.every(x=>x==='queued'),'first sends '+JSON.stringify(sends));
+    await until(()=>s.snapshot.counter===size*2||s.phase==='uncertain','resolution');
+    check(s.phase!=='uncertain','sequencer blocked '+JSON.stringify(s.stats));await s.idle();
+    const receipt=await tablet.readServer(root+'/receipts'),remote=await tablet.readServer(root+'/public'),privateData=await tablet.readServer(root+'/private/'+phones[0].uid);
+    check(remote.counter===size*2&&s.snapshot.counter===size*2,'counter');
+    check(s.snapshot.accepted.length===size*2&&new Set(s.snapshot.accepted).size===size*2,'registry');
+    for(const {p,c} of commands){const r=receipt[p.uid][c.id];check(r.status==='accepted'&&r.id===c.id&&r.epoch===c.epoch,'receipt');check((await p.readServer(root+'/receipts/'+p.uid+'/'+c.id)).counter===r.counter,'personal receipt');}
+    check(Object.values(receipt).flatMap(Object.values).length===size*2,'receipt count');
+    const before=JSON.stringify(s.snapshot);
+    const retry=await Promise.all(commands.map(({p,c})=>sendPing(p,code,c)));check(retry.every(x=>x==='repeat'),'retry '+JSON.stringify(retry));
+    s.ingest(await tablet.readServer(root+'/commands'));await s.idle();
+    check(JSON.stringify(s.snapshot)===before&&(await tablet.readServer(root+'/public')).counter===size*2,'replay');
+    check(privateData.notice.startsWith('PING accettato:'),'private projection');
+    return {clients:size,commands:size*2,accepted:s.snapshot.counter,receipts:Object.values(receipt).flatMap(Object.values).length,registry:s.snapshot.accepted.length,repeats:retry.length};
+   }finally{s?.close();await Promise.all(opened.map(t=>t.close()));}
+  },size);
+  console.log('F0-C concurrent '+JSON.stringify(result));assert.deepEqual(result,{clients:size,commands:size*2,accepted:size*2,receipts:size*2,registry:size*2,repeats:size*2});
+ }finally{await ctx.close();}
+});
+test('F0-C actual UI PING and receipt, public/private sync and close',{timeout:60000},async()=>{
+ const contexts=await Promise.all([browser.newContext(),browser.newContext()]);const [tablet,phone]=await Promise.all(contexts.map(c=>c.newPage()));const errors=[];
+ try{
+  for(const p of [tablet,phone])p.on('pageerror',e=>errors.push(e.message));
+  await tablet.goto(origin+'/tablet.html');await tablet.locator('#create-room').click();await tablet.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  const code=await tablet.locator('#room-code').textContent();
+  await phone.goto(origin+'/phone.html');await phone.locator('#join-code').fill(code);await phone.locator('#player-name').fill('Alex');await phone.locator('#join-room').click();
+  await phone.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+  assert.equal(await phone.locator('#send-ping').isDisabled(),true);
+  await tablet.getByRole('button',{name:'Accetta',exact:true}).click();
+  await phone.waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  await phone.locator('#send-ping').click();
+  await phone.waitForFunction(()=>document.querySelector('#receipt-status').textContent.startsWith('Accettato')&&JSON.parse(document.querySelector('#room-public').textContent).counter===1&&document.querySelector('#room-private').textContent.includes('PING accettato'));
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===1);
+  assert.equal(JSON.parse(await tablet.locator('#state').textContent()).counter,0);
+  await phone.locator('#send-ping').click();await phone.waitForFunction(()=>document.querySelector('#receipt-status').textContent.startsWith('Accettato')&&JSON.parse(document.querySelector('#room-public').textContent).counter===2);
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
+  await tablet.getByRole('button',{name:'Revoca',exact:true}).click();
+  await phone.waitForFunction(()=>document.querySelector('#join-status').textContent==='Accesso revocato'&&document.querySelector('#send-ping').disabled&&document.querySelector('#receipt-status').textContent==='');
+  await freezeMock(phone);await freezeMock(tablet);assert.deepEqual(errors,[]);
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+test('F0-C emulator publication lost response and revocation immediately before commit',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{
+  await page.goto(origin+'/index.html');
+  const result=await page.evaluate(async()=>{
+   const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createRoom,requestJoin,decide,revoke}=await import('/network/rooms.js'),{RoomSequencer}=await import('/network/sequencer.js'),{sendPing}=await import('/network/receipts.js');
+   const opened=[];const open=async()=>{const t=await openEmulator();opened.push(t);return t;};const check=(v,m)=>{if(!v)throw Error(m);};
+   let s;
+   try{
+    const tablet=await open(),a=await open(),b=await open(),code=await createRoom(tablet,'e1'),root='rooms/'+code;
+    for(const p of [a,b]){await requestJoin(p,code,'Alex');await decide(tablet,code,p.uid,true);}
+    const one={id:'one',epoch:'e1',kind:'PING'},two={id:'two',epoch:'e1',kind:'PING'};
+    await sendPing(a,code,one);await sendPing(b,code,two);
+    let loss=true,offline=false,revokeOnce=true,updates=0;
+    const guarded={...tablet,readServer:async p=>{if(offline)throw Error('controlled server offline');return tablet.readServer(p);},update:async(p,patch)=>{
+     updates++;
+     const key=Object.keys(patch).find(k=>k.startsWith('receipts/'));
+     if(key.includes('/'+b.uid+'/')&&patch[key].status==='accepted'&&revokeOnce){revokeOnce=false;await revoke(tablet,code,b.uid);}
+     await tablet.update(p,patch);
+     if(key.includes('/'+a.uid+'/')&&loss){loss=false;offline=true;throw Error('controlled response lost after server ack');}
+    }};
+    s=new RoomSequencer(guarded,code,'e1'); // force a as first batch; b queued before a completes
+    s.ingest({[a.uid]:{one}});s.ingest({[b.uid]:{two}});await s.idle();
+    check(s.phase==='uncertain'&&s.snapshot.counter===0&&s.stats.queued===2,'uncertain block');
+    check((await tablet.readServer(root+'/public')).counter===1,'server committed');
+    offline=false;await s.retry();check(s.snapshot.counter===1&&s.phase==='ready','reconciled');
+    const r=await tablet.readServer(root+'/receipts'),remote=await tablet.readServer(root+'/public');
+    check(r[a.uid].one.status==='accepted'&&r[b.uid].two.reason==='revoked'&&remote.counter===1,'terminal state');
+    check(s.snapshot.accepted.length===1&&s.stats.resolved===2&&updates===3,'no duplicate');
+    return {counter:remote.counter,updates,accepted:s.snapshot.accepted.length,rejected:r[b.uid].two.reason};
+   }finally{s?.close();await Promise.all(opened.map(t=>t.close()));}
+  });
+  console.log('F0-C uncertain '+JSON.stringify(result));assert.deepEqual(result,{counter:1,updates:3,accepted:1,rejected:'revoked'});
+ }finally{await ctx.close();}
+});

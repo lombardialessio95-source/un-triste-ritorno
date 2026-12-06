@@ -80,3 +80,68 @@ test('F0-B code and name validation and distinct status contract',async()=>{
   assert.equal(playerName(' Alex '),'Alex');assert.throws(()=>playerName(' '));assert.throws(()=>playerName('x'.repeat(61)));
   const d={status:'accepted',playerId:crypto.randomUUID()};assert.ok(isPlayerId(d.playerId));assert.equal(entryStatus(null,false),'pending');assert.equal(entryStatus(d,true),'accepted');assert.equal(entryStatus(d,false),'revoked');assert.equal(entryStatus({status:'rejected'},false),'rejected');
 });
+
+import {RoomSequencer} from '../dist/network/sequencer.js';
+import {sendPing} from '../dist/network/receipts.js';
+const syncCode='1234567890ABCDEF',syncRoot='rooms/'+syncCode,epoch='sync-e1';
+function fakeTransport(){
+ const data={public:{epoch,counter:0},members:{a:true,b:true},admissions:{a:{status:'accepted',playerId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'},b:{status:'accepted',playerId:'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'}},players:{'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa':'a','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb':'b'},receipts:{},private:{},commands:{}};
+ const read=p=>{const parts=p.slice(syncRoot.length+1).split('/');return structuredClone(parts.reduce((v,k)=>v?.[k],data)??null);};
+ const write=(p,v)=>{const parts=p.split('/');const key=parts.pop();const parent=parts.reduce((o,k)=>o[k]??={},data);parent[key]=structuredClone(v);};
+ let mode='normal',updates=0,reads=0,hook;
+ const t={uid:'owner',read:async p=>read(p),readServer:async p=>{reads++;if(mode==='offline')throw Error('offline');return read(p);},write:async()=>{},update:async(_p,patch)=>{
+   updates++;if(hook)await hook(patch);
+   if(mode==='deny')throw Error('permission_denied');
+   if(mode==='before')throw Error('network before commit');
+   const receiptKey=Object.keys(patch).find(k=>k.startsWith('receipts/')),r=patch[receiptKey],uid=receiptKey.split('/')[1];
+   if(read(syncRoot+'/'+receiptKey)!==null||(r.status==='accepted'&&!data.members[uid]))throw Error('permission_denied');
+   for(const [k,v] of Object.entries(patch))write(k,v);
+   if(mode==='lost')throw Error('response lost');
+   if(mode==='lost-offline'){mode='offline';throw Error('response lost and offline');}
+   if(mode==='hang')return new Promise(()=>{});
+ },subscribe:()=>()=>{},close:async()=>{}};
+ return {t,data,mode:v=>mode=v,hook:v=>hook=v,counts:()=>({updates,reads})};
+}
+const pingAt=(id,e=epoch)=>({id,epoch:e,kind:'PING'});
+test('F0-C sequential queue, duplicate snapshots, same ID across UID, malformed and stale',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch);
+ const snapshot={b:{same:pingAt('same')},a:{same:pingAt('same'),second:pingAt('second'),bad:{...pingAt('bad'),extra:true},old:pingAt('old','prior')}};
+ s.ingest(snapshot);s.ingest(snapshot);await s.idle();s.ingest(snapshot);await s.idle();
+ assert.equal(s.snapshot.counter,3);assert.equal(f.data.public.counter,3);
+ assert.deepEqual(s.stats,{seen:5,resolved:5,accepted:3,queued:0,pending:false});
+ assert.equal(f.data.receipts.a.bad.reason,'invalid');assert.equal(f.data.receipts.a.old.reason,'stale');
+ assert.equal(f.data.receipts.a.same.status,'accepted');assert.equal(f.data.receipts.b.same.status,'accepted');
+ assert.equal(f.counts().updates,5);assert.equal(new Set(s.snapshot.accepted).size,3);
+ assert.deepEqual(decode(encode(s.snapshot)),s.snapshot);s.close();
+});
+test('F0-C publication rejection and lost ack: hold RAM and reconcile once',async()=>{
+ for(const mode of ['deny','before','lost-offline','lost','hang']){
+  const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,25);
+  f.mode(mode);s.ingest({a:{one:pingAt('one'),two:pingAt('two')}});await s.idle();
+  if(mode==='lost'||mode==='hang'){assert.equal(s.snapshot.counter,2);assert.equal(f.data.public.counter,2);}
+  else{
+   assert.equal(s.phase,'uncertain');assert.equal(s.snapshot.counter,0);assert.equal(s.stats.queued,2);
+   assert.equal(f.data.public.counter,mode==='lost-offline'?1:0);
+   f.mode('normal');await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.data.public.counter,2);
+  }
+  assert.equal(Object.keys(f.data.receipts.a).length,2);assert.equal(s.snapshot.accepted.length,2);
+  s.close();
+ }
+});
+test('F0-C revoke while accepted publication pending and close before next operation',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch);
+ let first=true;f.hook(async patch=>{if(first){first=false;delete f.data.members.a;}});
+ s.ingest({a:{one:pingAt('one')},b:{two:pingAt('two')}});await s.idle();
+ assert.equal(f.data.receipts.a.one.reason,'revoked');assert.equal(f.data.receipts.b.two.status,'accepted');assert.equal(s.snapshot.counter,1);
+ let release;const f2=fakeTransport(),s2=new RoomSequencer(f2.t,syncCode,epoch);
+ f2.t.readServer=()=>new Promise(ok=>release=ok);
+ s2.ingest({a:{one:pingAt('one')}});s2.close();release(null);await s2.idle();
+ assert.equal(f2.counts().updates,0);assert.equal(s2.snapshot.counter,0);
+});
+test('F0-C phone retry preserves identity and distinguishes uncertain, repeat and denied',async()=>{
+ const c=pingAt('one'),writes=[];let prior=null,mode='before';
+ const t={uid:'a',write:async(p,v)=>{writes.push([p,v]);if(mode==='before')throw Error('offline');if(mode==='deny')throw Error('permission_denied');prior=v;throw Error('response lost');},readServer:async()=>prior};
+ assert.equal(await sendPing(t,syncCode,c),'uncertain');mode='lost';assert.equal(await sendPing(t,syncCode,c),'repeat');
+ mode='deny';assert.equal(await sendPing(t,syncCode,c),'repeat');assert.ok(writes.every(([p,v])=>p.endsWith('/a/one')&&v===c));
+ prior=null;assert.equal(await sendPing(t,syncCode,c),'denied');
+});
