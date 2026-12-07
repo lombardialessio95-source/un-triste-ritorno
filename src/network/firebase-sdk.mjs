@@ -1,6 +1,6 @@
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInAnonymously, inMemoryPersistence, browserSessionPersistence, setPersistence } from 'firebase/auth';
-import { getDatabase, connectDatabaseEmulator, ref, get, set, update, onValue } from 'firebase/database';
+import { getDatabase, connectDatabaseEmulator, ref, get, set, update, onValue, onDisconnect, goOffline, goOnline } from 'firebase/database';
 
 // Single deadline from before token acquisition through body decoding. A timed-out
 // token promise cannot be cancelled by Auth, but its eventual result cannot launch fetch.
@@ -38,13 +38,13 @@ export async function openEmulator(role, active = () => true) {
   if (role !== undefined && role !== 'tablet' && role !== 'phone') throw new Error('Invalid role');
   const projectId = 'demo-un-triste-ritorno';
   const app = initializeApp({ projectId, apiKey: 'demo-key', databaseURL: `https://${projectId}-default-rtdb.firebaseio.com` }, role ? 'f0b-'+role : crypto.randomUUID());
-  let closing;
+  let closing,db;
   const reads=new AbortController();
-  const close = () => {reads.abort();return closing ??= deleteApp(app);};
+  const close = () => {reads.abort();if(db)goOffline(db);return closing ??= deleteApp(app);};
   try {
     const auth = getAuth(app);
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    const db = getDatabase(app);
+    db = getDatabase(app);
     connectDatabaseEmulator(db, '127.0.0.1', 9000);
     await setPersistence(auth, role ? browserSessionPersistence : inMemoryPersistence);
     ensureActive();
@@ -62,6 +62,8 @@ export async function openEmulator(role, active = () => true) {
       write: (path, value) => set(ref(db, path), value),
       update: (path, values) => update(ref(db, path), values),
       subscribe: (path, next, error) => onValue(ref(db, path), s => next(s.val()), error),
+      armDisconnect: (path,value) => {ensureActive();return onDisconnect(ref(db,path)).set(value);},
+      connection: online => {ensureActive();if(online)goOnline(db);else goOffline(db);},
       close
     };
   } catch (error) { try { await close(); } catch (cleanupError) { console.warn('Firebase cleanup failed', cleanupError); } throw error; }

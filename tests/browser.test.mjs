@@ -29,7 +29,7 @@ for(const viewport of [{width:1280,height:800},{width:360,height:740}]){
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     try{
       const nav=await page.goto(origin+'/index.html'); assert.equal(nav.status(),200);
-      await page.getByRole('link',{name:'Tablet'}).click();
+      await page.getByRole('link',{name:'Tablet',exact:true}).click();
       await page.waitForFunction(()=>document.querySelector('#state').textContent.includes('counter'));
       const before=JSON.parse(await page.locator('#state').textContent());assert.equal(before.counter,0);
       await page.locator('#ping').click();
@@ -38,7 +38,7 @@ for(const viewport of [{width:1280,height:800},{width:360,height:740}]){
       const save=JSON.parse(await page.locator('#json').textContent());assert.equal(save.counter,1);assert.equal(save.epoch,state.epoch);assert.equal(save.schema,1);assert.equal(save.accepted.length,1);
       const checkLayout=async()=>{const v=await page.evaluate(()=>({bg:getComputedStyle(document.documentElement).backgroundColor,width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.equal(v.bg,'rgb(0, 0, 0)');assert.ok(v.width<=v.viewport);};
       await checkLayout();
-      await page.getByRole('link',{name:'Menu'}).click();await page.getByRole('link',{name:'Telefono'}).click();
+      await page.getByRole('link',{name:'Menu'}).click();await page.getByRole('link',{name:'Telefono',exact:true}).click();
       await page.locator('#epoch').fill(state.epoch);await page.locator('#prepare').click();
       const cmd=JSON.parse(await page.locator('#output').textContent());assert.equal(cmd.kind,'PING');assert.equal(cmd.epoch,state.epoch);assert.ok(cmd.id);
       await page.locator('#epoch').fill('bad/path');await page.locator('#prepare').click();assert.equal(await page.locator('#output').textContent(),'Epoca non valida.');
@@ -681,4 +681,516 @@ test('F0CT-L03 SDK/REST receipt permissions, active listener revocation and shar
   }finally{stops.forEach(off=>off());seqs.forEach(s=>s.close());await Promise.all(opened.map(t=>t.close()));}
  });console.log('F0CT-L03 '+JSON.stringify(evidence));assert.deepEqual(evidence,{revokedInitial:true,revokedNew:false,allowedNew:true,sharedUID:true,sdkAndREST:true,cancellations:1});}
  finally{await ctx.close();}
+});
+
+for(const size of [3,12])test('F0-D '+size+' real SDK clients presence, readiness, native disconnect/reconnect, no replay',{timeout:150000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{
+  await page.goto(origin+'/index.html');
+  const result=await page.evaluate(async size=>{
+   const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide,revoke}=await import('/network/rooms.js');
+   const opened=[],readiness=[],phoneStates=[],measurements=[],ops={reads:0,writes:0,updates:0,arms:0,subs:0,stops:0};let controller,tabletPresence,s;
+   const check=(v,m)=>{if(!v)throw Error(m);};
+   const deny=async fn=>{try{await fn();}catch(e){if(/permission.denied|permission_denied/i.test(String(e)))return;throw e;}throw Error('Unexpected permission');};
+   const open=async()=>{const raw=await openEmulator();opened.push(raw);return {...raw,
+     readServer:(p,a)=>{ops.reads++;return raw.readServer(p,a);},write:(p,v)=>{ops.writes++;return raw.write(p,v);},update:(p,v)=>{ops.updates++;return raw.update(p,v);},
+     armDisconnect:(p,v)=>{ops.arms++;return raw.armDisconnect(p,v);},subscribe:(p,n,e)=>{ops.subs++;const off=raw.subscribe(p,n,e);let live=true;return()=>{if(live){live=false;ops.stops++;off();}};}};};
+   const until=async(fn,label,ms=20000)=>{const deadline=Date.now()+ms;while(!fn()){if(Date.now()>deadline)throw Error('Timeout '+label+' phase='+controller?.phase+' states='+JSON.stringify(phoneStates.map(x=>({phase:x.phase,can:x.can,detail:x.detail})))+' owner='+JSON.stringify(ownerLog.slice(-5)));await new Promise(ok=>setTimeout(ok,20));}};
+   const ownerLog=[],hold=new Set();let finalResult;
+   try{
+    const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code;
+    const phones=await Promise.all(Array.from({length:size},()=>open()));
+    await Promise.all(phones.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(phones.map(p=>decide(owner,code,p.uid,true)));
+    s=new RoomSequencer(owner,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();});
+    controller=new SessionCoordinator(owner,code,'e1',s,(phase,remaining,detail)=>{ownerLog.push({phase,remaining,detail});});
+    controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+    for(let i=0;i<size;i++){
+     const p=phones[i];phoneStates.push({phase:'waiting',can:false,detail:''});
+     const ready=new PhoneReadiness(p,code,admissions[i].playerId,async()=>!hold.has(i),()=>{},(status,can,detail)=>{phoneStates[i]={phase:status?.phase,can,detail};});
+     readiness.push(ready);ready.start();
+    }
+    await until(()=>!!tabletPresence.current,'tablet presence');
+    // No action or forced active transition before the actual barrier.
+    await deny(()=>phones[0].write(root+'/commands/'+phones[0].uid+'/before',{id:'before',epoch:'e1',kind:'PING'}));
+    await controller.begin();await until(()=>controller.phase==='active'&&readiness.every(p=>p.canSend),'initial barrier');
+    const before=await owner.readServer(root+'/session'),presenceBefore=await owner.readServer(root+'/presence');
+    const send=(i,id,gen=readiness[i].generation)=>{const p=phones[i],c={id,epoch:'e1',kind:'PING'};return p.update(root,{['commands/'+p.uid+'/'+id]:c,['submissionFences/'+p.uid+'/'+id]:gen});};
+    await Promise.all(phones.map((_p,i)=>send(i,'one')));await until(()=>s.snapshot.counter===size,'first concurrent PING');
+    const pauseAt=performance.now();readiness[0].availability(false);await until(()=>controller.phase==='suspended','single disconnect');measurements.push({event:'single',ms:Math.round(performance.now()-pauseAt)});
+    const prior=presenceBefore[phones[0].uid].current;
+    await until(()=>!readiness.every(p=>p.canSend),'remote pause gate');
+    await deny(()=>send(1,'paused',before.generation));
+    check(s.snapshot.counter===size,'RAM after disconnect');
+    const marker=await owner.readServer(root+'/presence/'+phones[0].uid+'/links/'+prior);check(marker==='gone','native tombstone');
+    // Reconnect same UID, deliberately delay one readiness acknowledgement.
+    hold.add(0);readiness[0].availability(true);await until(()=>controller.phase==='aligning','alignment without readiness');
+    check(!readiness[0].canSend,'not ready must not send');const align1=await owner.readServer(root+'/session');
+    const stale=await owner.readServer(root+'/acks/'+phones[1].uid);
+    const multiAt=performance.now();readiness[1].availability(false);readiness[2].availability(false);await until(()=>controller.phase==='suspended','multi disconnect during alignment');measurements.push({event:'multiple during alignment',ms:Math.round(performance.now()-multiAt)});
+    hold.delete(0);readiness[1].availability(true);readiness[2].availability(true);await until(()=>controller.phase==='active'&&readiness.every(p=>p.canSend),'second barrier');
+    const after=await owner.readServer(root+'/session'),presenceAfter=await owner.readServer(root+'/presence');
+    check(after.generation!==before.generation&&after.generation!==align1.generation,'fresh generation');
+    check(presenceAfter[phones[0].uid].current!==prior&&presenceAfter[phones[0].uid].links[prior]==='gone','same UID fresh conn');
+    await deny(()=>phones[0].write(root+'/presence/'+phones[0].uid+'/links/'+prior,'live'));
+    await deny(()=>send(1,'old-fence',before.generation));
+    if(stale)await deny(()=>phones[1].write(root+'/acks/'+phones[1].uid,stale));
+    // Tablet disconnects while RAM process survives; all phones observe its tombstone.
+    const tabletAt=performance.now(),ownerConn=tabletPresence.current;tabletPresence.availability(false);
+    check(controller.phase==='suspended','local tablet gate immediate');measurements.push({event:'tablet local',ms:Math.round(performance.now()-tabletAt)});
+    await until(()=>readiness.every(p=>!p.canSend),'tablet tombstone observed on phones');
+    measurements.push({event:'tablet phones',ms:Math.round(performance.now()-tabletAt)});
+    check(s.snapshot.counter===size,'tablet RAM conserved');
+    tabletPresence.availability(true);await until(()=>controller.phase==='active'&&readiness.every(p=>p.canSend),'tablet reconnect barrier');
+    check(tabletPresence.current!==ownerConn,'new tablet conn');
+    await Promise.all(phones.map((_p,i)=>send(i,'two')));await until(()=>s.snapshot.counter===size*2,'second concurrent PING');
+    await deny(()=>send(0,'one')); // old command/receipt cannot be replayed
+    const remote=await owner.readServer(root+'/public'),receipts=await owner.readServer(root+'/receipts');
+    check(remote.counter===size*2&&Object.values(receipts).flatMap(Object.values).length===size*2,'counter and receipts');
+    // Direct owner publication without receipt is denied in D rooms.
+    await deny(()=>owner.write(root+'/public/counter',size*2+1));
+    await revoke(owner,code,phones[0].uid);await until(()=>controller.phase==='suspended','expected member revoked');
+    await deny(()=>phones[0].readServer(root+'/session'));await deny(()=>phones[0].readServer(root+'/receipts/'+phones[0].uid+'/one'));
+    check((await owner.readServer(root+'/members/'+phones[0].uid))===null,'revocation only explicit');
+    check((await owner.readServer(root+'/public')).counter===size*2,'revoked no rollback');
+    finalResult={clients:size,accepted:s.snapshot.counter,receipts:Object.values(receipts).flatMap(Object.values).length,measurements,ops:{...ops},sameUID:true,staleRejected:true};
+    return finalResult;
+   }finally{controller?.close();tabletPresence?.close();readiness.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));if(finalResult)finalResult.cleanup={subs:ops.subs,stops:ops.stops,residual:ops.subs-ops.stops};if(ops.subs!==ops.stops)throw Error('Residual D subscriptions');}
+  },size);
+  console.log('F0-D SDK '+JSON.stringify(result));assert.equal(result.clients,size);assert.equal(result.accepted,size*2);assert.equal(result.receipts,size*2);assert.equal(result.sameUID,true);assert.equal(result.staleRejected,true);
+ }finally{await ctx.close();}
+});
+test('F0-D actual UI three phones, initial gate, freeze/resume event, timer and same player identity',{timeout:90000},async()=>{
+ const contexts=await Promise.all(Array.from({length:4},()=>browser.newContext()));const [tablet,...phones]=await Promise.all(contexts.map(c=>c.newPage()));const errors=[];
+ try{
+  for(const p of [tablet,...phones])p.on('pageerror',e=>errors.push(e.message));
+  await tablet.goto(origin+'/tablet-presence.html');await tablet.locator('#create-room').click();await tablet.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  const code=await tablet.locator('#room-code').textContent();
+  for(let i=0;i<phones.length;i++){
+   const p=phones[i];await p.goto(origin+'/phone-presence.html');await p.locator('#join-code').fill(code);await p.locator('#player-name').fill('P'+i);await p.locator('#join-room').click();
+   await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');await tablet.getByRole('button',{name:'Accetta',exact:true}).click();
+   await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+   assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  }
+  await tablet.waitForFunction(()=>!document.querySelector('#begin-session').disabled);await tablet.locator('#begin-session').click();
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');
+  await Promise.all(phones.map(p=>p.waitForFunction(()=>!document.querySelector('#send-ping').disabled)));
+  const id=await phones[0].locator('#player-id').textContent();
+  await phones[0].locator('#send-ping').click();
+  await phones[0].waitForFunction(()=>document.querySelector('#receipt-status').textContent.startsWith('Accettato'));
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===1);
+  await tablet.waitForFunction(()=>parseInt(document.querySelector('#active-timer').textContent)<60);
+  await phones[0].evaluate(()=>document.dispatchEvent(new Event('freeze')));
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent.startsWith('Sospesa'));
+  const residual=await tablet.locator('#active-timer').textContent();await tablet.waitForTimeout(1200);assert.equal(await tablet.locator('#active-timer').textContent(),residual);
+  assert.equal(await phones[0].locator('#send-ping').isDisabled(),true);
+  await phones[0].evaluate(()=>document.dispatchEvent(new Event('resume')));
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');await phones[0].waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  assert.equal(await phones[0].locator('#player-id').textContent(),id);assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,1);
+  await phones[1].locator('#send-ping').click();await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
+  const lastId=await phones[2].locator('#player-id').textContent();
+  await freezeMock(phones[2]);await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent.startsWith('Sospesa'));
+  assert.equal(await tablet.locator('#player-count').textContent(),'3');assert.equal(await phones[2].locator('#send-ping').isDisabled(),true);
+  await phones[2].reload();await phones[2].locator('#join-code').fill(code);await phones[2].locator('#player-name').fill('P2');await phones[2].locator('#join-room').click();
+  await phones[2].waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');
+  assert.equal(await phones[2].locator('#player-id').textContent(),lastId);assert.equal(await tablet.locator('#player-count').textContent(),'3');
+  await tablet.locator('#end-session').click();await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Terminata');
+  await Promise.all(phones.map(p=>p.waitForFunction(()=>document.querySelector('#send-ping').disabled)));
+  assert.deepEqual(errors,[]);console.log('F0-D UI '+JSON.stringify({phones:3,initialGate:true,freezeEvent:true,residual,resumed:true,samePlayer:true,pagehide:true,sameTabReload:true,finalCounter:2,terminated:true}));
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+
+test('F0-D real emulator publication ACK lost, pause fencing and voluntary absent fixture',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],states=[],logs=[];let s,controller,tabletPresence;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code;
+   const clients=await Promise.all(Array.from({length:4},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   let first=true,committed=false,release,delayedPatch,updates=0;
+   const wrapped={...owner,update:async(p,patch)=>{
+    if(!patch.fence)return owner.update(p,patch);
+    updates++;
+    if(first){first=false;await owner.update(p,patch);committed=true;return new Promise((_ok,fail)=>release=()=>fail(Error('controlled ACK loss')));}
+    return owner.update(p,patch);
+   }};
+   s=new RoomSequencer(wrapped,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();},()=>true,3000);
+   controller=new SessionCoordinator(owner,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},(status,can)=>states[i]={phase:status?.phase,can});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin(new Set([clients[3].uid]));
+   await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const gen=phones[0].generation,uid=clients[0].uid;
+   const send=id=>clients[0].update(root,{['commands/'+uid+'/'+id]:{id,epoch:'e1',kind:'PING'},['submissionFences/'+uid+'/'+id]:gen});
+   await send('one');await until(()=>committed,'server commit');check(s.snapshot.counter===0,'RAM not advanced before ACK');
+   await send('two');phones[1].availability(false);await until(()=>controller.phase==='suspended','pause');
+   release();await until(()=>s.snapshot.counter===1,'original receipt reconciled');check(s.snapshot.counter===1,'original committed effect');
+   const remote=await owner.readServer(root+'/public');check(remote.counter===1,'remote still 1');
+   const oldReceipt={id:'two',epoch:'e1',status:'accepted',reason:'ok',counter:2,notice:'PING accettato: two'};
+   delayedPatch={public:{epoch:'e1',counter:2},['private/'+uid]:{notice:oldReceipt.notice},['receipts/'+uid+'/two']:oldReceipt,fence:{generation:gen,uid,id:'two'}};
+   // Resume with a new generation. The old plan cannot be replayed after its fence.
+   phones[1].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'resume');
+   await until(()=>s.snapshot.counter===2,'queued command resumes');
+   let denied=false;try{await owner.update(root,delayedPatch);}catch(e){denied=/permission.denied|permission_denied/i.test(String(e));}check(denied,'stale publication not denied');
+   check((await owner.readServer(root+'/public')).counter===2,'no duplicate');
+   check((await owner.readServer(root+'/members/'+clients[3].uid))===true,'absent fixture remains member');
+   check(controller.roster.length===3&&s.snapshot.accepted.length===2,'roster/registry');
+   return {committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates,absentMembershipPreserved:true,stalePublicationDenied:true};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0-D ACK '+JSON.stringify(evidence));assert.deepEqual(evidence,{committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates:2,absentMembershipPreserved:true,stalePublicationDenied:true});}
+ finally{await ctx.close();}
+});
+
+test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean subscriptions',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],states=[],logs=[],subs=[];let s,controller,tabletPresence,markerFault,infoFault,hold=false,failRead=false,failAck=false;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   s=new RoomSequencer(owner,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();});
+   controller=new SessionCoordinator(owner,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const raw=clients[i],t={...raw,readServer:(p,signal)=>{if(i===0&&failRead&&p.endsWith('/public'))throw Error('controlled projection read fault');return raw.readServer(p,signal);},write:(p,v)=>{if(i===0&&failAck&&p.includes('/acks/'))throw Error('controlled ACK write fault');return raw.write(p,v);},subscribe:(p,next,error)=>{
+    const row={p,active:true};subs.push(row);const off=raw.subscribe(p,next,error);
+    if(i===0&&p.includes('/tabletPresence/links/'))markerFault=()=>error(Error('controlled tablet marker fault'));
+    if(i===0&&p==='.info/connected')infoFault=()=>error(Error('controlled info fault'));
+    return()=>{if(row.active){row.active=false;off();}};
+   }};const ready=new PhoneReadiness(t,code,admissions[i].playerId,async()=>i!==0||!hold,()=>{},(status,can)=>states[i]={phase:status?.phase,can});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const old=(await owner.readServer(root+'/presence/'+clients[0].uid)).current,g=phones[0].generation;
+   const stale=markerFault;markerFault();check(!phones[0].canSend,'gate');
+   await until(()=>controller.phase==='suspended','global pause');
+   check((await owner.readServer(root+'/presence/'+clients[0].uid+'/links/'+old))==='gone','native retired marker');
+   hold=true;phones[0].availability(true);await until(()=>controller.phase==='aligning','alignment');check(!phones[0].canSend,'hold');
+   stale();check(controller.phase==='aligning','obsolete marker callback');markerFault();
+   await until(()=>controller.phase==='suspended','second global pause');
+   hold=false;phones[0].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'recovered');
+   const now=await owner.readServer(root+'/presence/'+clients[0].uid);check(now.current!==old&&phones[0].generation!==g,'new barrier');
+   check((await owner.readServer(root+'/members/'+clients[0].uid))===true,'membership conserved');
+   check((await owner.readServer(root+'/admissions/'+clients[0].uid)).playerId===admissions[0].playerId,'identity');
+   infoFault();await until(()=>controller.phase==='suspended','info global pause');phones[0].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'info recovered');
+   for(const kind of ['read','ack']){
+    const prior=(await owner.readServer(root+'/presence/'+clients[0].uid)).current;
+    phones[0].availability(false);await until(()=>controller.phase==='suspended','pause before '+kind);
+    if(kind==='read')failRead=true;else failAck=true;
+    phones[0].availability(true);
+    await until(()=>!phones[0].presence.current&&controller.phase==='suspended','fault '+kind);
+    // Initial registration might still be pending; verify a fresh retired marker authoritatively.
+    const deadline=Date.now()+15000;let retired;
+    while(!retired){const value=await owner.readServer(root+'/presence/'+clients[0].uid);if(value.current!==prior&&value.links[value.current]==='gone')retired=value.current;else{if(Date.now()>deadline)throw Error('No retired marker '+kind);await new Promise(ok=>setTimeout(ok,20));}}
+    failRead=false;failAck=false;phones[0].availability(true);
+    await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'recovered '+kind);
+   }
+   await controller.terminate();check(controller.phase==='terminated','terminated');
+   return {activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true,infoFault:true,projectionFault:true,ackFault:true};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));check(subs.every(x=>!x.active),'residual listeners');}
+ });console.log('F0DT SDK FAULT '+JSON.stringify(evidence));assert.deepEqual(evidence,{activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true,infoFault:true,projectionFault:true,ackFault:true});}
+ finally{await ctx.close();}
+});
+
+test('F0DT L04 SDK and REST shared UID two D rooms, selective revocation, CAS and final cleanup',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom}=await import('/network/session.js'),{requestJoin,decide,revoke}=await import('/network/rooms.js');
+  const opened=[],subscriptions=[];const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const deny=async fn=>{try{await fn();}catch(e){if(/permission.denied|permission_denied/i.test(String(e)))return;throw e;}throw Error('Unexpected permission');};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label);await new Promise(ok=>setTimeout(ok,15));}};
+  const listen=(t,path)=>{const events=[],errors=[];const off=t.subscribe(path,v=>events.push(v),e=>errors.push(String(e)));const item={events,errors,active:true,off:()=>{if(item.active){item.active=false;off();}}};subscriptions.push(item);return item;};
+  try{
+   const [owner,other,p,q,r]=await Promise.all(Array.from({length:5},open));
+   const a=await createSessionRoom(owner,'e1'),b=await createSessionRoom(other,'e1'),ar='rooms/'+a,br='rooms/'+b;
+   for(const [t,code,root] of [[owner,a,ar],[other,b,br]]){
+    for(const u of [p,q,r]){await requestJoin(u,code,'Alex');await decide(t,code,u.uid,true);}
+    await t.update(root+'/tabletPresence',{'links/t':'live',current:'t'});
+    await p.update(root+'/presence/'+p.uid,{'links/c':'live',current:'c'});
+    await t.write(root+'/expected',{s0:p.uid,s1:q.uid,s2:r.uid});
+    const old=await t.readServer(root+'/session');
+    await t.write(root+'/session',{...old,phase:'suspended',count:3,ownerConnection:'t',generation:'g1',revision:'r1',previous:old.revision});
+   }
+   const first=await owner.readServer(ar+'/session'),base={...first,phase:'aligning',previous:first.revision};
+   const race=await Promise.allSettled([owner.write(ar+'/session',{...base,generation:'ga',revision:'ra'}),owner.write(ar+'/session',{...base,generation:'gb',revision:'rb'})]);
+   check(race.filter(x=>x.status==='fulfilled').length===1,'CAS winner');const winner=await owner.readServer(ar+'/session');
+   check(['ra','rb'].includes(winner.revision),'CAS remote winner');
+   const as=listen(p,ar+'/session'),at=listen(p,ar+'/tabletPresence/links/t'),bs=listen(p,br+'/session'),bt=listen(p,br+'/tabletPresence/links/t');
+   await until(()=>as.events.length&&at.events.includes('live')&&bs.events.length&&bt.events.includes('live'),'initial listeners');
+   for(const method of ['read','readServer'])for(const path of [ar,ar+'/presence',ar+'/acks',ar+'/expected',ar+'/tabletPresence',ar+'/presence/'+q.uid])await deny(()=>p[method](path));
+   await revoke(owner,a,p.uid);await until(()=>as.errors.length&&at.errors.length,'selective cancellation');
+   const oldB=await other.readServer(br+'/session');await other.write(br+'/session',{...oldB,phase:'aligning',generation:'g2',revision:'r2',previous:oldB.revision});
+   await other.write(br+'/tabletPresence/links/t','gone');await until(()=>bs.events.some(x=>x?.revision==='r2')&&bt.events.includes('gone'),'authorized updates');
+   for(const method of ['read','readServer']){await deny(()=>p[method](ar+'/session'));await deny(()=>p[method](ar+'/tabletPresence/links/t'));check((await p[method](br+'/session')).revision==='r2','other room preserved');}
+   check(!bs.errors.length&&!bt.errors.length,'unrelated cancellation');check((await other.readServer(br+'/members/'+p.uid))===true,'membership B');
+   subscriptions.forEach(x=>x.off());
+   return {sameUID:true,casWinners:1,revokedErrors:as.errors.length+at.errors.length,authorizedUpdated:true,residual:subscriptions.filter(x=>x.active).length};
+  }finally{subscriptions.forEach(x=>x.off());await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT ISOLATION '+JSON.stringify(evidence));assert.deepEqual(evidence,{sameUID:true,casWinners:1,revokedErrors:2,authorizedUpdated:true,residual:0});}
+ finally{await ctx.close();}
+});
+test('F0DT L01 emulator terminal commit lost response, pending PING and irreversible retry',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],logs=[];let s,controller,tabletPresence,held,committed=false,offline=false,terminalWrites=0,terminalRevision;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   const wrapped={...owner,readServer:async(p,signal)=>{if(offline)throw Error('controlled unavailable read');return owner.readServer(p,signal);},write:async(p,v)=>{
+    await owner.write(p,v);if(p.endsWith('/session')&&v.phase==='terminated'){terminalWrites++;terminalRevision=v.revision;offline=true;throw Error('controlled terminal ACK loss');}
+   },update:async(p,patch)=>{await owner.update(p,patch);if(patch.fence&&!committed){committed=true;return new Promise((_ok,fail)=>held=()=>fail(Error('controlled PING ACK loss')));}}};
+   s=new RoomSequencer(wrapped,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();},()=>true,3000);
+   controller=new SessionCoordinator(wrapped,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}),3000);
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},()=>{});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const uid=clients[0].uid,gen=phones[0].generation,c={id:'one',epoch:'e1',kind:'PING'};
+   await clients[0].update(root,{['commands/'+uid+'/one']:c,['submissionFences/'+uid+'/one']:gen});
+   await until(()=>committed,'commit');check(s.snapshot.counter===0,'RAM before ACK');
+   await controller.terminate();check(controller.termination==='uncertain'&&controller.phase==='suspended','uncertain termination');
+   const remote=await owner.readServer(root+'/session');check(remote.phase==='terminated'&&remote.revision===terminalRevision,'authoritative terminated');
+   held();offline=false;controller.retry();await until(()=>controller.phase==='terminated','terminal adoption');
+   check(s.snapshot.counter===1&&(await owner.readServer(root+'/public')).counter===1,'preserved effect');
+   await controller.terminate();check(terminalWrites===1,'duplicate terminal write');
+   let denied=false;try{await owner.write(root+'/session',{...remote,phase:'suspended',generation:'new',revision:'new',previous:remote.revision});}catch(e){denied=/permission.denied|permission_denied/i.test(String(e));}check(denied,'terminal irreversible');
+   return {terminalWrites,confirmed:controller.termination==='confirmed',counter:s.snapshot.counter,irreversible:denied};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT TERMINAL '+JSON.stringify(evidence));assert.deepEqual(evidence,{terminalWrites:1,confirmed:true,counter:1,irreversible:true});}
+ finally{await ctx.close();}
+});
+
+const pendingSdkModule=`
+import {openEmulator as original} from '/network/firebase-sdk.mjs?real=1';
+export async function openEmulator(role,active){
+ const raw=await original(role,active),h=globalThis.dPending={mode:'normal',writes:[],receipts:[],readReceipts:[],release:null,late:null,uid:raw.uid};
+ return {...raw,readServer:async(p,s)=>{const v=await raw.readServer(p,s);if(p.includes('/receipts/'))h.readReceipts.push(v);return v;},
+ subscribe:(p,next,error)=>raw.subscribe(p,v=>{if(p.includes('/receipts/')&&v){h.receipts.push(v);return;}next(v);},error),
+ update:async(p,patch)=>{
+  if(!Object.keys(patch).some(k=>k.startsWith('commands/')))return raw.update(p,patch);
+  const c=Object.values(patch).find(v=>v?.kind==='PING'),mode=h.mode;h.writes.push(c);
+  if(mode==='after'){await raw.update(p,patch);h.committed=true;return new Promise(ok=>h.release=()=>ok());}
+  if(mode==='before')return new Promise((ok,fail)=>{h.release=async()=>{try{await raw.update(p,patch);h.late='accepted';ok();}catch(e){h.late=String(e);fail(e);}};});
+  return raw.update(p,patch);
+ }};
+}
+`;
+test('F0DT L03 actual UI same-page pending PING, lost response, stale submission and reload RAM limit',{timeout:120000},async()=>{
+ const contexts=await Promise.all(Array.from({length:4},()=>browser.newContext()));const [tablet,...phones]=await Promise.all(contexts.map(c=>c.newPage()));const p=phones[0],errors=[];
+ try{
+  for(const page of [tablet,...phones])page.on('pageerror',e=>errors.push(e.message));
+  await p.route(url=>url.pathname.endsWith('/network/firebase-sdk.mjs')&&!url.search,route=>route.fulfill({contentType:'text/javascript',body:pendingSdkModule}));
+  await tablet.goto(origin+'/tablet-presence.html');await tablet.locator('#create-room').click();await tablet.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  const code=await tablet.locator('#room-code').textContent();
+  const join=async(i)=>{const x=phones[i];await x.locator('#join-code').fill(code);await x.locator('#player-name').fill('P'+i);await x.locator('#join-room').click();};
+  for(let i=0;i<3;i++){await phones[i].goto(origin+'/phone-presence.html');await join(i);await phones[i].waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');await tablet.getByRole('button',{name:'Accetta',exact:true}).click();await phones[i].waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');}
+  await tablet.waitForFunction(()=>!document.querySelector('#begin-session').disabled);await tablet.locator('#begin-session').click();
+  const active=async()=>{await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);};
+  const pause=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('freeze')));await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent.startsWith('Sospesa'));};
+  const resume=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('resume')));await active();};
+  await active();const id=await p.locator('#player-id').textContent(),uid=await p.evaluate(()=>dPending.uid);
+  await p.evaluate(()=>dPending.mode='after');await p.locator('#send-ping').click();
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.some(r=>r.id===dPending.writes[0]?.id));
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===1);
+  const first=await p.evaluate(()=>dPending.writes[0].id);assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  await pause();await p.evaluate(()=>dPending.release());await resume();
+  assert.match(await p.locator('#receipt-status').textContent(),new RegExp(first));assert.match(await p.locator('#receipt-status').textContent(),/^Accettato/);
+  assert.equal(await p.evaluate(()=>dPending.writes.length),1);assert.ok(await p.evaluate(()=>dPending.readReceipts.some(r=>r?.id===dPending.writes[0].id)));
+  await p.evaluate(()=>{dPending.mode='before';dPending.release=null;});await p.locator('#send-ping').click();await p.waitForFunction(()=>dPending.writes.length===2&&!!dPending.release);
+  const second=await p.evaluate(()=>dPending.writes[1].id);assert.notEqual(first,second);
+  await pause();await p.evaluate(()=>document.dispatchEvent(new Event('resume')));
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');
+  await p.waitForFunction(()=>document.querySelector('#receipt-status').textContent.includes('generazione chiusa'));
+  await p.evaluate(()=>{void dPending.release();});await p.waitForFunction(()=>dPending.late!==null);
+  assert.match(await p.evaluate(()=>dPending.late),/permission.denied|permission_denied/i);
+  await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,1);
+  // Third intention reaches the server, but the phone never consumes its receipt.
+  // Reload removes the local RAM intention, not the already consolidated effect.
+  await p.evaluate(()=>{dPending.mode='after';dPending.committed=false;dPending.release=null;});await p.locator('#send-ping').click();
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.some(r=>r.id===dPending.writes[2]?.id));
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
+  await p.reload();await join(0);await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');await active();
+  assert.equal(await p.locator('#player-id').textContent(),id);assert.equal(await p.evaluate(()=>dPending.uid),uid);
+  assert.equal(await p.locator('#receipt-status').textContent(),'');assert.equal(await p.evaluate(()=>dPending.writes.length),0);
+  assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,2);
+  assert.deepEqual(errors,[]);console.log('F0DT INTENT '+JSON.stringify({samePageReceipt:true,originalId:true,staleSubmissionDenied:true,reloadSameUID:true,reloadReceiptCorrelationLost:true,finalCounter:2}));
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+
+test('F0DT L01 actual activation publication in flight while termination is requested',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],phases=[];let s,controller,tabletPresence,release,activationWrites=0,terminalWrites=0,resumes=0;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(phases.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   const wrapped={...owner,write:async(p,v)=>{
+    if(p.endsWith('/session')&&v.phase==='active'){activationWrites++;await new Promise(ok=>release=ok);}
+    if(p.endsWith('/session')&&v.phase==='terminated')terminalWrites++;
+    await owner.write(p,v);
+   }};
+   s=new RoomSequencer(wrapped,code,'e1');const resume=s.resume.bind(s);s.resume=g=>{resumes++;resume(g);};
+   controller=new SessionCoordinator(wrapped,code,'e1',s,(phase,_remaining,detail)=>phases.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},()=>{});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>!!release,'activation held');
+   const done=controller.terminate();check(controller.phase==='suspended'&&s.isPaused,'immediate local gate');release();await done;
+   await until(()=>controller.phase==='terminated','terminal');const actual=await owner.readServer(root+'/session');
+   check(actual.phase==='terminated'&&resumes===0&&s.snapshot.counter===0,'no local activation or effect');check(!phases.some(x=>x.phase==='active'),'no active UI after intent');
+   return {activationWrites,terminalWrites,resumes,finalPhase:actual.phase,counter:s.snapshot.counter};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT ACTIVATION RACE '+JSON.stringify(evidence));assert.deepEqual(evidence,{activationWrites:1,terminalWrites:1,resumes:0,finalPhase:'terminated',counter:0});}
+ finally{await ctx.close();}
+});
+
+ // F0-D-C2: controlled transport using the actual compiled phone and readiness UI.
+ // No backend authorization is inferred from this fixture.
+const terminalReceiptMock=`
+export async function openEmulator(){
+ const h=globalThis.terminalHarness={subs:[],reads:0,closes:0,commands:[],terminalRead:false,released:false,connections:[],stops:0};
+ const epoch='e1',uid='mock-phone',playerId='12345678-1234-1234-1234-123456789abc';
+ const status=(phase,generation)=>({phase,epoch,generation,revision:'r-'+generation,previous:'r0',counter:0,count:3,ownerConnection:'tablet1'});
+ let session=status('aligning','g1');
+ const admission={status:'accepted',playerId};
+ function value(p){if(p.endsWith('/session'))return session;if(p.endsWith('/admissions/'+uid))return admission;if(p.endsWith('/members/'+uid))return true;if(p.endsWith('/public'))return {epoch,counter:0};if(p.includes('/private/'))return {notice:''};if(p.includes('/tabletPresence/links/'))return 'live';if(p==='.info/connected')return true;return null;}
+ h.emit=(suffix,v)=>{for(const s of h.subs.filter(x=>x.active&&x.path.endsWith(suffix)))s.next(v);};
+ h.error=suffix=>{for(const s of h.subs.filter(x=>x.active&&x.path.endsWith(suffix)))s.error(Error('controlled subscription error'));};
+ h.terminate=()=>{session=status('terminated','g2');h.emit('/session',session);};
+ return {uid,
+ read:async p=>value(p),readServer:async p=>{
+  if(p.includes('/receipts/')){h.reads++;h.terminalRead=true;return new Promise((ok,fail)=>{h.release=kind=>{h.released=true;if(kind==='error')fail(Error('controlled final read failed'));else if(kind==='absent')ok(null);else ok({id:h.commands[0].id,epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: '+h.commands[0].id});};});}
+  return value(p);
+ },
+ write:async(p,v)=>{if(p.includes('/acks/')){session=status('active','g1');queueMicrotask(()=>h.emit('/session',session));}},
+ update:async(p,patch)=>{const cmd=Object.values(patch).find(v=>v?.kind==='PING');if(cmd)h.commands.push(cmd);},
+ armDisconnect:async()=>{},connection:v=>h.connections.push(v),
+ subscribe:(path,next,error)=>{const s={path,next,error,active:true};h.subs.push(s);queueMicrotask(()=>{if(s.active)next(value(path));});return()=>{if(s.active){s.active=false;h.stops++;}};},
+ close:async()=>{h.closes++;}
+ };
+}
+`;
+const terminalCases=[
+ ['valid','none','valid',true],
+ ['revoked','revoke','valid',false],
+ ['subscription-error','error','valid',false],
+ ['pagehide','hide','valid',false],
+ ['data-invalidated','data','valid',false],
+ ['revoked-absent','revoke','absent',false],
+ ['revoked-read-error','revoke','error',false],
+ ['authorized-absent','none','absent',true],
+ ['authorized-read-error','none','error',true]
+];
+for(const [name,invalidation,result,authorized] of terminalCases)test('F0DCT E01 controlled final receipt '+name,{timeout:30000},async()=>{
+ const ctx=await browser.newContext(),p=await ctx.newPage(),errors=[];
+ try{
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/network/firebase-sdk.mjs',route=>route.fulfill({contentType:'text/javascript',body:terminalReceiptMock}));
+  await p.goto(origin+'/phone-presence.html');await p.locator('#join-code').fill('0123456789ABCDEF');await p.locator('#player-name').fill('Alex');await p.locator('#join-room').click();
+  await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  await p.locator('#send-ping').click();await p.waitForFunction(()=>terminalHarness.commands.length===1);
+  await p.evaluate(()=>terminalHarness.terminate());await p.waitForFunction(()=>terminalHarness.terminalRead);
+  const id=await p.evaluate(()=>terminalHarness.commands[0].id);
+  if(invalidation==='revoke')await p.evaluate(()=>terminalHarness.emit('/members/mock-phone',null));
+  if(invalidation==='error')await p.evaluate(()=>terminalHarness.error('/admissions/mock-phone'));
+  if(invalidation==='data')await p.evaluate(()=>terminalHarness.error('/public'));
+  if(invalidation==='hide')await freezeMock(p);
+  if(!authorized){
+   assert.equal(await p.locator('#receipt-status').textContent(),'');assert.equal(await p.locator('#projection-status').textContent(),'');assert.equal(await p.locator('#room-public').textContent(),'');assert.equal(await p.locator('#room-private').textContent(),'');assert.equal(await p.locator('#player-id').textContent(),'');
+  }
+  const before=await p.evaluate(()=>({subs:terminalHarness.subs.length,reads:terminalHarness.reads,commands:terminalHarness.commands.length}));
+  await p.evaluate(kind=>terminalHarness.release(kind),result);
+  await p.waitForFunction(()=>terminalHarness.closes===1);await p.waitForTimeout(30);
+  const receipt=await p.locator('#receipt-status').textContent(),alignment=await p.locator('#projection-status').textContent();
+  if(authorized&&result==='valid'){assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));}
+  else if(authorized)assert.equal(receipt,'Sessione terminata; intenzione senza ricevuta verificata');
+  else {assert.equal(receipt,'');assert.equal(alignment,'');}
+  assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  const after=await p.evaluate(()=>({subs:terminalHarness.subs.length,reads:terminalHarness.reads,commands:terminalHarness.commands.length,stops:terminalHarness.stops,residual:terminalHarness.subs.filter(s=>s.active).length,closes:terminalHarness.closes}));
+  assert.equal(after.subs,before.subs);assert.equal(after.reads,before.reads);assert.equal(after.commands,before.commands);assert.equal(after.residual,0);assert.equal(after.stops,after.subs);assert.equal(after.closes,1);
+  assert.deepEqual(errors,[]);
+  console.log('F0DCT FIXED '+JSON.stringify({name,authorized,result,receipt:receipt?result==='valid'?'accepted':'unverified':'empty',alignment:!!alignment,...after}));
+ }finally{await ctx.close();}
+});
+
+ // F0-D-C2: real SDK/REST authorization with a controlled delayed response.
+ // Delay goOffline on the final phone only so that revocation can be observed
+ // by its still-active membership listener before the held response is delivered.
+const terminalReceiptSdk=`
+import {openEmulator as original} from '/network/firebase-sdk.mjs?real=1';
+export async function openEmulator(role,active){
+ const raw=await original(role,active),h=globalThis.terminalSdk={uid:raw.uid,subs:0,stops:0,closes:0,reads:0,commands:[],terminal:false,offlineDeferred:0};
+ h.deniedRead=async()=>{try{await raw.readServer(h.path);return false;}catch(e){return /permission.denied|permission_denied/i.test(String(e));}};
+ return {...raw,
+ subscribe:(p,next,error)=>{
+  h.subs++;const off=raw.subscribe(p,v=>{if(p.endsWith('/session')&&v?.phase==='terminated')h.terminal=true;if(p.includes('/receipts/')&&v){h.receipt=v;return;}next(v);},error);
+  let live=true;return()=>{if(live){live=false;h.stops++;off();}};
+ },
+ readServer:async(p,signal)=>{
+  const v=await raw.readServer(p,signal);
+  if(p.includes('/receipts/')&&h.terminal){h.reads++;h.path=p;h.held=v;return new Promise(ok=>h.release=()=>ok(v));}
+  return v;
+ },
+ update:async(p,patch)=>{const cmd=Object.values(patch).find(v=>v?.kind==='PING');if(cmd)h.commands.push(cmd);return raw.update(p,patch);},
+ connection:v=>{if(!v&&h.terminal){h.offlineDeferred++;return;}raw.connection(v);},
+ close:async()=>{h.closes++;await raw.close();}
+ };
+}
+`;
+test('F0DCT E01 real SDK revocation during final receipt response already authorized and held',{timeout:90000},async()=>{
+ const ownerCtx=await browser.newContext(),phoneCtx=await browser.newContext(),ownerPage=await ownerCtx.newPage(),p=await phoneCtx.newPage(),errors=[];
+ try{
+  p.on('pageerror',e=>errors.push(e.message));
+  await ownerPage.goto(origin+'/index.html');
+  const code=await ownerPage.evaluate(async()=>{
+   const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide,revoke}=await import('/network/rooms.js');
+   const owner=await openEmulator(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,helpers=await Promise.all([openEmulator(),openEmulator()]),readies=[];
+   let coordinator;
+   const seq=new RoomSequencer(owner,code,'e1',(_s,phase)=>{if(phase==='uncertain')coordinator?.syncUncertain();});
+   coordinator=new SessionCoordinator(owner,code,'e1',seq);
+   coordinator.startListening();const presence=new ConnectionPresence(owner,root,id=>coordinator.localConnection(id),e=>coordinator.connectionError(e),5000,true);presence.start();seq.start();
+   for(const helper of helpers){await requestJoin(helper,code,'Helper');const a=await decide(owner,code,helper.uid,true);const r=new PhoneReadiness(helper,code,a.playerId,async()=>true,()=>{},()=>{});readies.push(r);r.start();}
+   globalThis.terminalOwner={owner,code,root,helpers,readies,seq,coordinator,presence,admit:uid=>decide(owner,code,uid,true),revoke:uid=>revoke(owner,code,uid),close:async()=>{coordinator.close();presence.close();readies.forEach(r=>r.close());seq.close();await Promise.all([owner,...helpers].map(t=>t.close()));}};
+   return code;
+  });
+  await p.route(url=>url.pathname.endsWith('/network/firebase-sdk.mjs')&&!url.search,route=>route.fulfill({contentType:'text/javascript',body:terminalReceiptSdk}));
+  await p.goto(origin+'/phone-presence.html');await p.locator('#join-code').fill(code);await p.locator('#player-name').fill('Alex');await p.locator('#join-room').click();
+  await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');
+  const uid=await p.evaluate(()=>terminalSdk.uid);await ownerPage.evaluate(uid=>terminalOwner.admit(uid),uid);
+  await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');
+  await ownerPage.waitForFunction(()=>!!terminalOwner.presence.current);await ownerPage.evaluate(()=>terminalOwner.coordinator.begin());
+  await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);await p.locator('#send-ping').click();
+  await p.waitForFunction(()=>terminalSdk.receipt?.status==='accepted');
+  const id=await p.evaluate(()=>terminalSdk.commands[0].id);
+  await ownerPage.waitForFunction(()=>terminalOwner.seq.snapshot.counter===1);
+  await ownerPage.evaluate(()=>terminalOwner.coordinator.terminate());await p.waitForFunction(()=>!!terminalSdk.release);
+  assert.equal(await p.evaluate(()=>terminalSdk.held.id),id);
+  await ownerPage.evaluate(uid=>terminalOwner.revoke(uid),uid);
+  await p.waitForFunction(()=>document.querySelector('#player-id').textContent===''&&document.querySelector('#room-public').textContent===''&&document.querySelector('#room-private').textContent===''&&document.querySelector('#receipt-status').textContent==='');
+  assert.equal(await p.evaluate(()=>terminalSdk.deniedRead()),true);
+  const before=await p.evaluate(()=>({subs:terminalSdk.subs,reads:terminalSdk.reads,commands:terminalSdk.commands.length}));
+  await p.evaluate(()=>terminalSdk.release());await p.waitForFunction(()=>terminalSdk.closes===1);await p.waitForTimeout(30);
+  const receipt=await p.locator('#receipt-status').textContent(),alignment=await p.locator('#projection-status').textContent();
+  assert.equal(receipt,'');assert.equal(alignment,'');
+  const after=await p.evaluate(()=>({subs:terminalSdk.subs,stops:terminalSdk.stops,reads:terminalSdk.reads,commands:terminalSdk.commands.length,closes:terminalSdk.closes,offlineDeferred:terminalSdk.offlineDeferred}));
+  assert.equal(after.subs,before.subs);assert.equal(after.reads,before.reads);assert.equal(after.commands,before.commands);assert.equal(after.subs,after.stops);assert.equal(after.closes,1);assert.ok(after.offlineDeferred>=1);
+  assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  const server=await ownerPage.evaluate(async({uid,id})=>({member:await terminalOwner.owner.readServer(terminalOwner.root+'/members/'+uid),receipt:await terminalOwner.owner.readServer(terminalOwner.root+'/receipts/'+uid+'/'+id),public:await terminalOwner.owner.readServer(terminalOwner.root+'/public')}),{uid,id});
+  assert.equal(server.member,null);assert.equal(server.receipt.id,id);assert.equal(server.public.counter,1);assert.deepEqual(errors,[]);
+  console.log('F0DCT SDK FIXED '+JSON.stringify({revoked:true,newReadDenied:true,heldAuthorized:true,receiptVisible:!!receipt,alignmentVisible:!!alignment,counter:server.public.counter,residual:after.subs-after.stops,...after}));
+ }finally{await ownerPage.evaluate(()=>globalThis.terminalOwner?.close()).catch(()=>{});await Promise.all([ownerCtx.close(),phoneCtx.close()]);}
 });

@@ -215,3 +215,214 @@ test('F0CT-C12 retention diagnostic increasing command counts and serialized che
  }
  console.log('F0CT-C12 '+JSON.stringify(evidence));
 });
+
+import {ActiveTimer,readyRoster,initialSession} from '../dist/network/session.js';
+import {ConnectionPresence,currentConnection} from '../dist/network/presence.js';
+test('F0-D TC authorization listener failure before first publication closes gate; retry once',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred(),read=f.t.readServer;let first=true;
+ f.t.readServer=async p=>{if(first&&p.endsWith('/members/a')){first=false;enter.resolve();await release.promise;}return read(p);};
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,0);assert.equal(f.counts().updates,0);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.data.public.counter,2);assert.equal(f.counts().updates,2);
+ s.close();assert.equal(stops,2);
+});
+test('F0-D TC commands listener fails while transmitted publication is pending; conserve confirmed effect',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred();let first=true;
+ f.hook(async()=>{if(first){first=false;enter.resolve();await release.promise;}});
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(f.counts().updates,1);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.counts().updates,2);s.close();assert.equal(stops,2);
+});
+test('F0-D TC commands listener failure during reconciliation after lost ACK; original receipt wins',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,100);
+ let listener,stops=0;f.t.subscribe=(_p,next,error)=>{listener={next,error};return()=>stops++;};
+ const enter=deferred(),release=deferred(),update=f.t.update,read=f.t.readServer;let sent=false,held=false;
+ f.t.update=async(p,v)=>{await update(p,v);if(!sent){sent=true;throw Error('lost ACK');}};
+ f.t.readServer=async p=>{if(sent&&!held&&p.includes('/receipts/')){held=true;enter.resolve();await release.promise;}return read(p);};
+ s.start();listener.next({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;listener.error(Error('commands lost'));release.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(f.counts().updates,1);assert.equal(s.phase,'uncertain');
+ await s.retry();assert.equal(s.snapshot.counter,2);assert.equal(f.counts().updates,2);s.close();assert.equal(stops,2);
+});
+test('F0-D preparation gate, pause after send and fence-proven absence; timer/queue conserved',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,20);
+ const enter=deferred(),release=deferred(),read=f.t.readServer;let first=true;
+ f.t.readServer=async p=>{if(first&&p.endsWith('/members/a')){first=false;enter.resolve();await release.promise;}return read(p);};
+ s.ingest({a:{one:pingAt('one'),two:pingAt('two')}});await enter.promise;s.pause();release.resolve();await s.idle();
+ assert.equal(f.counts().updates,0);assert.equal(s.snapshot.counter,0);assert.equal(s.stats.queued,2);
+ assert.equal(await s.settlePaused(),true);s.resume('fence-a');await s.idle();assert.equal(s.snapshot.counter,2);
+ s.pause();s.ingest({b:{three:pingAt('three')}});await s.idle();assert.equal(s.snapshot.counter,2);assert.equal(s.stats.queued,1);
+ s.resume('fence-b');await s.idle();assert.equal(s.snapshot.counter,3);s.close();
+});
+test('F0-D presence arms before publication, disconnect during arm, repeated fresh IDs, obsolete callbacks',async()=>{
+ const registrations=[],updates=[],changes=[];let callback,stop=0;const first=deferred();
+ const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>stop++;},armDisconnect:async(p,v)=>{registrations.push([p,v]);if(registrations.length===1)await first.promise;},update:async(p,v)=>updates.push([p,v]),connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,id=>changes.push(id),()=>{},100);
+ p.start();callback(true);assert.equal(registrations.length,1);callback(false);first.resolve();await new Promise(ok=>setTimeout(ok,0));assert.equal(updates.length,0);
+ callback(true);await new Promise(ok=>setTimeout(ok,0));const a=p.current;assert.ok(a);assert.equal(updates.length,1);assert.ok(registrations[1][0].endsWith(a));
+ callback(false);assert.equal(p.current,undefined);callback(true);await new Promise(ok=>setTimeout(ok,0));const b=p.current;assert.notEqual(a,b);assert.equal(updates.length,2);
+ p.close();callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(updates.length,2);assert.equal(stop,1);assert.equal(p.current,undefined);
+ assert.equal(currentConnection({a:{current:b,links:{[a]:'live',[b]:'gone'}}},'a'),undefined);
+});
+test('F0-D barrier rejects stale generation, obsolete connection, invalid binding, wrong epoch/counter, voluntary absent fixture',()=>{
+ const s={...initialSession(epoch),phase:'aligning',count:3,counter:7};
+ const members={a:true,b:true,c:true,d:true},uids=['a','b','c'],admissions={},players={},presence={},acks={};
+ for(const uid of [...uids,'d']){admissions[uid]={status:'accepted',playerId:'id-'+uid};players['id-'+uid]=uid;presence[uid]={current:'new-'+uid,links:{['new-'+uid]:'live',['old-'+uid]:'live'}};acks[uid]={generation:s.generation,epoch,counter:7,connection:'new-'+uid,playerId:'id-'+uid,notice:''};}
+ assert.ok(readyRoster(uids,members,admissions,players,presence,acks,s)); // d intentionally absent in fixture
+ for(const [key,value] of [['generation','old'],['connection','old-b'],['counter',6],['epoch','wrong'],['playerId','id-a']]){
+  assert.equal(readyRoster(uids,members,admissions,players,presence,{...acks,b:{...acks.b,[key]:value}},s),false);
+ }
+ assert.equal(readyRoster(uids,{...members,b:false},admissions,players,presence,acks,s),false);
+ assert.equal(readyRoster(uids,members,admissions,players,{...presence,b:{current:'new-b',links:{'new-b':'gone','old-b':'live'}}},acks,s),false);
+ assert.equal(readyRoster(['a','a','c'],members,admissions,players,presence,acks,s),false);
+ assert.equal(readyRoster(['a','b'],members,admissions,players,presence,acks,s),false);
+});
+test('F0-D active timer retains residual during pause, ignores stale/suspended elapsed time and clock rollback',()=>{
+ let now=0;const t=new ActiveTimer(10000,()=>now,1000);t.start();now=500;assert.equal(t.sample(),9500);
+ now=800;t.pause();assert.equal(t.remaining,9200);now=100800;assert.equal(t.sample(),9200);t.start();
+ now=101300;assert.equal(t.sample(),8700);now=151300;assert.equal(t.sample(),7700); // at most one scheduled tick after freeze
+ now=151100;assert.equal(t.sample(),7700);t.pause();now=999999;assert.equal(t.sample(),7700);
+});
+
+test('F0-D timed-out old publication is fenced before replanning; delayed original denied',async()=>{
+ const f=fakeTransport(),s=new RoomSequencer(f.t,syncCode,epoch,()=>{},()=>true,25),original=f.t.update;
+ const old=deferred(),entered=deferred(),newEntered=deferred(),newRelease=deferred();let generation='g-old',deniedOld=false,attempts=0;
+ f.t.update=async(p,patch)=>{
+  attempts++;
+  if(attempts===1){entered.resolve();await old.promise;if(patch.fence.generation!==generation){deniedOld=true;throw Error('permission_denied');}}
+  else{newEntered.resolve();await newRelease.promise;}
+  return original(p,patch);
+ };
+ s.resume('g-old');s.ingest({a:{one:pingAt('one')}});await entered.promise;s.pause();await s.idle();
+ assert.equal(s.inFlight,true);assert.equal(s.snapshot.counter,0);assert.equal(f.data.public.counter,0);
+ assert.equal(await s.settlePaused(false),false);
+ generation='g-new';assert.equal(await s.settlePaused(true),true);assert.equal(s.stats.queued,1);assert.equal(s.snapshot.counter,0);
+ s.resume('g-new');await newEntered.promise;old.resolve();await old.promise;await new Promise(ok=>setTimeout(ok,0));
+ assert.equal(deniedOld,true);assert.equal(f.data.public.counter,0);newRelease.resolve();await s.idle();
+ assert.equal(s.snapshot.counter,1);assert.equal(f.data.public.counter,1);assert.equal(attempts,2);assert.equal(s.stats.resolved,1);s.close();
+});
+
+test('F0-D stale timer generation and unavailable terminal ignore queued callbacks after resume',async()=>{
+ let now=0;const timer=new ActiveTimer(2000,()=>now,1000);timer.start();const old=timer.generation;
+ now=400;timer.pause();assert.equal(timer.remaining,1600);now=10000;timer.start();const fresh=timer.generation;
+ now=10400;assert.equal(timer.sample(old),1600);assert.equal(timer.sample(fresh),1200);now=11400;assert.equal(timer.sample(fresh),200);now=11600;assert.equal(timer.sample(fresh),0);assert.equal(timer.sample(old),0);
+ let callback,arms=0,updates=0;const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>{};},armDisconnect:async()=>{arms++;},update:async()=>{updates++;},connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,()=>{},()=>{},100);p.start();p.availability(false);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,0);assert.equal(updates,0);
+ p.availability(true);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);
+ p.availability(false);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);assert.equal(p.current,undefined);p.close();
+});
+
+import {SessionCoordinator} from '../dist/network/session.js';
+import {PhoneReadiness} from '../dist/network/readiness.js';
+const dWait=async(fn,label='condition')=>{const end=Date.now()+1500;while(!fn()){if(Date.now()>end)throw Error('timeout '+label);await new Promise(ok=>setTimeout(ok,1));}};
+function dPhone(){
+ const listeners=[],writes=[],connections=[];let reads=0,readHook;
+ const playerId='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ const session={phase:'aligning',epoch,generation:'g1',revision:'r1',previous:'r0',counter:0,count:3,ownerConnection:'tablet1'};
+ const t={uid:'a',subscribe:(p,next,error)=>{const l={p,next,error,active:true};listeners.push(l);return()=>l.active=false;},armDisconnect:async()=>{},connection:v=>connections.push(v),update:async()=>{},write:async(p,v)=>writes.push([p,v]),readServer:async p=>{reads++;if(readHook)await readHook(p);return p.endsWith('/public')?{epoch,counter:0}:p.endsWith('/members/a')?true:p.endsWith('/admissions/a')?{status:'accepted',playerId}:null;}};
+ let view={};const phone=new PhoneReadiness(t,syncCode,playerId,async()=>true,()=>{},(s,can,detail)=>view={phase:s?.phase,can,detail},100);
+ const listener=suffix=>listeners.filter(l=>l.active&&l.p.endsWith(suffix)).at(-1);
+ const connect=async()=>{phone.start();listener('.info/connected').next(true);await dWait(()=>!!phone.presence.current);};
+ const align=()=>{listener('/session').next(session);listener('/tabletPresence/links/tablet1').next('live');};
+ return {phone,t,session,listeners,writes,connections,listener,connect,align,view:()=>view,reads:()=>reads,hook:f=>readHook=f};
+}
+function dOwner(mode){
+ let remote={phase:'active',epoch,generation:'g1',revision:'r1',previous:'r0',counter:0,count:3,ownerConnection:'t'},offline=false,modeNow=mode,writes=0,closed=0,settled=0,resumes=0;
+ const seq={snapshot:{epoch,counter:0},pause(){this.isPaused=true;},resume(){this.isPaused=false;resumes++;},settlePaused:async()=>{settled++;return true;},close(){closed++;}};
+ const t={uid:'owner',readServer:async p=>{if(offline)throw Error('offline');return p.endsWith('/session')?structuredClone(remote):null;},write:async(p,v)=>{writes++;if(modeNow==='denied')throw Error('permission_denied');remote=structuredClone(v);if(modeNow==='lost'){offline=true;throw Error('lost ACK');}}};
+ const owner=new SessionCoordinator(t,syncCode,epoch,seq,()=>{},30);
+ // White-box fixture: set an already active coordinator without running F0-D admission.
+ owner.status=structuredClone(remote);owner.connection='t';owner.expected=['a','b','c'];seq.resume();
+ return {owner,seq,remote:()=>remote,counts:()=>({writes,closed,settled,resumes}),recover:()=>{offline=false;modeNow='ok';}};
+}
+test('F0DT E01 active marker error diagnostic',async()=>{
+ const h=dPhone();await h.connect();h.align();await dWait(()=>h.writes.length===1);h.listener('/session').next({...h.session,phase:'active'});await dWait(()=>h.phone.canSend);
+ h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));
+ assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);assert.deepEqual(h.connections,[false]);
+ console.log('F0DT FIXED E01-active '+JSON.stringify({canSend:h.phone.canSend,markerLive:!!h.phone.presence.current,disconnects:h.connections.length,acks:h.writes.length}));h.phone.close();
+});
+test('F0DT E01 aligning marker error diagnostic',async()=>{
+ const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;}});
+ await h.connect();h.align();await entered.promise;h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));release.resolve();await dWait(()=>!h.phone.busy);
+ assert.equal(h.writes.length,0);assert.equal(h.phone.presence.current,undefined);assert.deepEqual(h.connections,[false]);h.listener('/session').next({...h.session,phase:'active'});assert.equal(h.phone.canSend,false);
+ console.log('F0DT FIXED E01-aligning '+JSON.stringify({ackAfterError:h.writes.length,markerLive:!!h.phone.presence.current,disconnects:h.connections.length}));h.phone.close();
+});
+test('F0DT E02 denied termination diagnostic',async()=>{
+ const h=dOwner('denied');await h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.remote().phase,'active');assert.equal(h.seq.isPaused,true);assert.equal(h.owner.termination,'denied');
+ console.log('F0DT FIXED E02-denied '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,paused:h.seq.isPaused}));h.owner.close();
+});
+test('F0DT E02 committed termination with lost ACK and reads diagnostic',async()=>{
+ const h=dOwner('lost');await h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.owner.termination,'uncertain');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await dWait(()=>h.owner.phase==='terminated');assert.equal(h.owner.termination,'confirmed');assert.equal(h.counts().writes,1);assert.equal(h.counts().closed,1);
+ console.log('F0DT FIXED E02-lost '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,...h.counts()}));h.owner.close();
+});
+test('F0DT E03 lost concurrent reevaluation diagnostic',async()=>{
+ const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;throw Error('read error');}});
+ await h.connect();h.align();await entered.promise;h.phone.kick();release.resolve();await dWait(()=>!h.phone.busy);
+ assert.equal(h.reads(),8);assert.equal(h.writes.length,1);
+ console.log('F0DT FIXED E03 '+JSON.stringify({reads:h.reads(),acks:h.writes.length,explicitRetry:false}));h.phone.close();
+});
+
+import {reconcileIntent} from '../dist/network/intent.js';
+test('F0DT L02 marker subscription recovery, obsolete callback, fresh presence and alignment',async()=>{
+ const h=dPhone();await h.connect();h.align();await dWait(()=>h.writes.length===1);h.listener('/session').next({...h.session,phase:'active'});await dWait(()=>h.phone.canSend);
+ const oldMarker=h.listener('/tabletPresence/links/tablet1'),oldConnection=h.phone.presence.current;oldMarker.error(Error('marker lost'));
+ assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);oldMarker.next('live');assert.equal(h.phone.canSend,false);
+ h.phone.availability(true);h.listener('.info/connected').next(true);await dWait(()=>!!h.phone.presence.current);
+ assert.notEqual(h.phone.presence.current,oldConnection);assert.equal(h.phone.canSend,false);
+ const next={...h.session,generation:'g2',revision:'r2',previous:'r1'};h.listener('/session').next(next);h.listener('/tabletPresence/links/tablet1').next('live');
+ await dWait(()=>h.writes.length===2);assert.equal(h.writes[1][1].generation,'g2');assert.notEqual(h.writes[1][1].connection,oldConnection);
+ h.listener('/session').next({...next,phase:'active'});await dWait(()=>h.phone.canSend);oldMarker.error(Error('obsolete'));assert.equal(h.phone.canSend,true);
+ h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
+});
+test('F0DT L02 .info error, read failure and unconfirmed ACK failure close availability; explicit retry',async()=>{
+ for(const mode of ['info','read','ack']){
+  const h=dPhone();await h.connect();
+  let old;
+  if(mode==='info'){old=h.listener('.info/connected');old.error(Error('info fault'));assert.equal(h.phone.presence.current,undefined);}
+  else{
+   if(mode==='read')h.hook(async()=>{throw Error('projection fault');});
+   else h.t.write=async()=>{throw Error('ACK fault');};
+   h.align();await dWait(()=>h.connections.includes(false));
+  }
+  assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);
+  h.hook(undefined);h.t.write=async(p,v)=>h.writes.push([p,v]);h.phone.availability(true);
+  if(old){assert.notEqual(h.listener('.info/connected'),old);old.next(true);assert.equal(h.phone.presence.current,undefined);}
+  h.listener('.info/connected').next(true);await dWait(()=>!!h.phone.presence.current);
+  h.listener('/session').next({...h.session,generation:'g2'});h.listener('/tabletPresence/links/tablet1').next('live');await dWait(()=>h.writes.some(w=>w[1].generation==='g2'),'ACK g2 '+mode);
+  h.listener('/session').next({...h.session,generation:'g2',phase:'active'});await dWait(()=>h.phone.canSend,'canSend '+mode);h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
+ }
+});
+test('F0DT L01 denied termination retry, retained candidate, no automatic reopen',async()=>{
+ const h=dOwner('denied');await h.owner.terminate();assert.equal(h.owner.termination,'denied');const original=h.owner.terminalCandidate;
+ h.recover();await h.owner.terminate();assert.equal(h.owner.phase,'terminated');assert.equal(h.owner.termination,'confirmed');assert.equal(h.remote().revision,original.revision);
+ assert.equal(h.counts().writes,2);assert.equal(h.counts().resumes,1);await h.owner.terminate();assert.equal(h.counts().writes,2);h.owner.close();
+});
+test('F0DT L01 termination requested during activation await suppresses local resume',async()=>{
+ const h=dOwner('ok'),entered=deferred(),release=deferred();
+ // White-box race: activation is in flight, then the owner requests termination.
+ h.owner.status={...h.remote(),phase:'aligning'};h.owner.step=async()=>{entered.resolve();await release.promise;};
+ h.owner.kick();await entered.promise;const done=h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.seq.isPaused,true);
+ release.resolve();await done;assert.equal(h.owner.phase,'terminated');assert.equal(h.remote().phase,'terminated');assert.equal(h.counts().resumes,1);assert.equal(h.counts().closed,1);
+});
+test('F0DT L03 original intention retained, queued/receipt/old generation outcomes and late reads',async()=>{
+ const c=pingAt('pending'),status={...initialSession(epoch),phase:'aligning',generation:'new'};
+ let receipt=null,queued=null,remote=status,reads=[],online=true;const t={uid:'a',readServer:async p=>{reads.push(p);if(!online)throw Error('offline');return p.includes('/receipts/')?receipt:p.includes('/commands/')?queued:remote;}};
+ const resolve=(f='old')=>reconcileIntent(t,syncCode,c,f,status,()=>true,undefined,30);
+ online=false;assert.equal((await resolve()).kind,'uncertain');online=true;
+ queued=c;assert.equal((await resolve()).kind,'queued');
+ receipt={id:c.id,epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: pending'};assert.deepEqual(await resolve(),{kind:'terminal',receipt});
+ receipt=null;queued=null;assert.equal((await resolve('new')).kind,'uncertain');remote={...status,generation:'different'};assert.equal((await resolve()).kind,'uncertain');
+ remote=status;assert.equal((await resolve()).kind,'not-queued');assert.deepEqual(c,pingAt('pending'));
+ let active=true;const d=deferred();t.readServer=async p=>{reads.push(p);return d.promise;};const n=reads.length;
+ const r=reconcileIntent(t,syncCode,c,'old',status,()=>active,undefined,30);active=false;d.resolve(null);assert.equal((await r).kind,'uncertain');assert.equal(reads.length,n+1);
+});
+
+test('F0DT L04 late presence publication acknowledgement after disconnect does not reactivate marker',async()=>{
+ const release=deferred(),entered=deferred();let callback,updates=0,arms=0,stops=0;
+ const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>stops++;},armDisconnect:async()=>{arms++;},update:async()=>{updates++;if(updates===1){entered.resolve();await release.promise;}},connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,()=>{},()=>{},100);p.start();callback(true);await entered.promise;callback(false);release.resolve();await release.promise;await Promise.resolve();
+ assert.equal(p.current,undefined);callback(true);await dWait(()=>!!p.current);assert.equal(updates,2);assert.equal(arms,2);p.close();assert.equal(stops,1);assert.equal(p.current,undefined);
+});

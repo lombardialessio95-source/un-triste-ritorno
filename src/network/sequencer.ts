@@ -19,12 +19,33 @@ export class RoomSequencer{
   private working:Promise<void>|undefined;
   private live=true;
   private blocked=false;
+  private paused=false;
+  private fence:string|undefined;
   private listenerFailed=false;
   private stopListener:(()=>void)|undefined;
   private status:SyncStatus='ready';
   constructor(private readonly t:Transport,code:string,epoch:string,private readonly changed:(s:State,status:SyncStatus)=>void=()=>{},private readonly active:()=>boolean=()=>true,private readonly timeout=5000){
     this.root=roomRoot(code);this.state=initial(epoch);
   }
+  get inFlight(){return this.sent.length>0;}
+  get isPaused(){return this.paused;}
+  pause(){this.paused=true;}
+  // Caller must have confirmed the newer server fence; an old in-flight batch
+  // cannot commit after that transition. Never infer absence solely from timeout.
+  async settlePaused(fenced=false):Promise<boolean>{
+    this.pause();await this.working;this.ensure();
+    if(this.sent.length&&this.pending){
+      if(!await this.reconcile(this.pending.entry)){
+        if(!fenced)return false;
+        this.sent.length=0;this.pending=undefined;
+      }
+    }else this.pending=undefined;
+    if(this.listenerFailed){this.stopListener?.();this.stopListener=undefined;this.listenerFailed=false;this.start();}
+    this.blocked=this.listenerFailed;
+    if(!this.blocked){const observed=await this.server('commands');this.ingest(observed);this.notify('ready');}
+    return !this.blocked&&!this.sent.length;
+  }
+  resume(fence:string){this.ensure();if(this.sent.length||this.listenerFailed||this.blocked)throw Error('Unresolved publication');this.fence=fence;this.paused=false;void this.drain();}
   get snapshot():State{return this.state;}
   get phase():SyncStatus{return this.status;}
   get stats(){return {seen:this.seen.size,resolved:this.resolved.size,accepted:this.state.accepted.length,queued:this.queue.length,pending:!!this.pending};}
@@ -62,8 +83,8 @@ export class RoomSequencer{
   close(){if(!this.live)return;this.live=false;this.listenerGeneration++;this.abort.abort();this.stopListener?.();this.stopListener=undefined;this.status='stopped';}
   private drain():Promise<void>{
     if(this.working)return this.working;
-    if(!this.current()||this.blocked)return Promise.resolve();
-    this.working=this.run().finally(()=>{this.working=undefined;if(this.current()&&!this.blocked&&(this.queue.length||this.pending))void this.drain();});
+    if(!this.current()||this.blocked||this.paused)return Promise.resolve();
+    this.working=this.run().finally(()=>{this.working=undefined;if(this.current()&&!this.blocked&&!this.paused&&(this.queue.length||this.pending))void this.drain();});
     return this.working;
   }
   private async server(path:string){this.ensure();const v=await readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);this.ensure();return v;}
@@ -109,13 +130,15 @@ export class RoomSequencer{
   }
   private async publish(p:Pending){
     this.ensure();
+    if(this.paused||this.blocked||this.listenerFailed)throw Error('Publication gate closed');
+    if(this.fence)p.patch.fence={generation:this.fence,uid:p.entry.uid,id:p.entry.id};
     if(!this.sent.some(x=>sameReceipt(x.receipt,p.receipt)))this.sent.push(p);
     await bounded(this.t.update(this.root,p.patch),this.timeout,this.abort.signal);
     this.ensure();this.finish(p);
   }
   private async run(){
     try{
-      while(this.current()&&!this.blocked&&this.queue.length){
+      while(this.current()&&!this.blocked&&!this.paused&&this.queue.length){
         this.notify('processing');
         if(!this.pending){
           const e=this.queue[0];if(!e)break;
@@ -124,10 +147,12 @@ export class RoomSequencer{
           this.pending=await this.plan(e);
         }else if(await this.reconcile(this.pending.entry))continue;
         let p=this.pending;this.ensure();
+        if(this.paused||this.blocked){if(!this.sent.length)this.pending=undefined;break;}
         try{await this.publish(p);}
         catch(error){
           this.ensure();
-          if(await this.reconcile(p.entry))continue;
+          if(this.sent.length&&await this.reconcile(p.entry))continue;
+          if(this.paused||this.listenerFailed){if(!this.sent.length)this.pending=undefined;this.blocked=this.sent.length>0||this.listenerFailed;if(this.blocked)this.notify('uncertain');break;}
           if(p.receipt.status==='accepted'&&!await this.authorized(p.entry.uid)){
             // Revocation cannot erase an accepted receipt committed just before it.
             // Recheck AFTER the membership evidence; retain all transmitted candidates.
