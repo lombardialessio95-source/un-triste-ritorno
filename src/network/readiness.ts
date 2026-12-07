@@ -4,7 +4,7 @@ import {ConnectionPresence} from './presence.js';
 import type {SessionStatus,ReadyAck} from './session.js';
 export class PhoneReadiness{
  private readonly root:string;private readonly presence:ConnectionPresence;
- private session:SessionStatus|null=null;private tabletLive=false;private tabletFault=false;private readinessFault=false;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
+ private session:SessionStatus|null=null;private tabletLive=false;private tabletFault=false;private readinessFault=false;private faultGeneration:string|undefined;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
  private live=true;private serial=0;private sessionFault=false;private sessionGeneration=0;private busy=false;private dirty=false;
  private readonly abort=new AbortController();
  constructor(private readonly t:Transport,code:string,private readonly playerId:string,private readonly reconcile:(session:SessionStatus)=>Promise<boolean>,
@@ -22,11 +22,11 @@ export class PhoneReadiness{
    const s=v as SessionStatus|null;
    if(!this.live||g!==this.sessionGeneration||this.sessionFault)return;
    if(this.session?.generation!==s?.generation){this.ack=undefined;this.serial++;}
-   this.session=s;if(!this.tabletFault)this.watchTablet(s?.ownerConnection);this.show();this.kick();
+   this.session=s;if(!this.tabletFault)this.watchTablet(s?.ownerConnection);this.show();if(s?.phase==='terminated'){this.close();return;}this.kick();
   },e=>{if(this.live&&g===this.sessionGeneration){this.sessionFault=true;this.session=null;this.watchTablet(undefined);this.fault(e);}});
  }
  private fault(e:unknown){
-  if(!this.live)return;this.readinessFault=true;this.ack=undefined;this.serial++;this.presence.availability(false);this.show(String(e));
+  if(!this.live)return;this.faultGeneration=this.session?.generation??this.faultGeneration;this.readinessFault=true;this.ack=undefined;this.serial++;this.presence.availability(false);this.show(String(e));
  }
  private watchTablet(id:string|undefined){
   if(id===this.tabletId)return;
@@ -49,7 +49,7 @@ export class PhoneReadiness{
  }
  private async step(){
   const s=this.session,connection=this.presence.current,serial=this.serial;
-  if(!s||s.phase!=='aligning'||!connection||!this.tabletLive||this.tabletFault||this.readinessFault||this.sessionFault||this.ack?.generation===s.generation)return;
+  if(!s||s.phase!=='aligning'||!connection||s.generation===this.faultGeneration||!this.tabletLive||this.tabletFault||this.readinessFault||this.sessionFault||this.ack?.generation===s.generation)return;
   const sameBinding=()=>this.live&&this.tabletLive&&!this.tabletFault&&!this.readinessFault&&!this.sessionFault&&this.serial===serial&&this.session?.generation===s.generation&&this.presence.current===connection;
   const valid=()=>sameBinding()&&this.session?.phase==='aligning';
   if(!await this.reconcile(s)||!valid())return;

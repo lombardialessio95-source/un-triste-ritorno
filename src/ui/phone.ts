@@ -43,6 +43,13 @@ function renderAlignment(){
   const privateOK=privateNotice===terminal.notice;
   alignment.textContent=publicOK&&privateOK?'Proiezioni riallineate':'Azione confermata; proiezioni non ancora verificate o successive';
 }
+let endingPhone=false;
+async function finishPhone(){
+ if(endingPhone||!scope.active||!transport||!code)return;endingPhone=true;
+ const t=transport,c=pending,room=code;
+ if(c){try{acceptTerminal(await readAuthoritative(t,receiptPath(room,t.uid,c.id),5000,scope.signal),c);}catch{}if(scope.active&&pending===c)receiptView.textContent='Sessione terminata; intenzione senza ricevuta verificata';}
+ if(!scope.active)return;stopReceipt();dataOff.splice(0).forEach(f=>f());statusOff.splice(0).forEach(f=>f());void scope.close();refreshSend();if(retryPresence)retryPresence.disabled=true;
+}
 function stopReceipt(){listenerGeneration++;const stop=receiptOff;receiptOff=undefined;stop?.();}
 function clearReceipt(){
   stopReceipt();readiness?.close();readiness=undefined;sendTransport=undefined;if(!scope.active)pending=undefined;
@@ -134,7 +141,7 @@ function renderJoin(){
       },(pub,priv)=>{if(current()){show(publicView,pub);show(privateView,priv);}},(s,canSend,detail)=>{
         if(!current())return;
         sessionView.textContent=(s?({waiting:'Attesa iniziale',active:canSend?'Attiva':'Attesa riallineamento',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[s.phase]):'Sessione non verificata')+(detail?' — '+detail:'');
-        if(retryPresence)retryPresence.disabled=canSend||s?.phase==='terminated';
+        if(retryPresence)retryPresence.disabled=canSend||s?.phase==='terminated';if(s?.phase==='terminated')void finishPhone();
         refreshSend();
       });
       readiness.start();if(document.visibilityState!=='visible')readiness.availability(false);

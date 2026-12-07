@@ -391,8 +391,8 @@ test('F0DT L02 .info error, read failure and unconfirmed ACK failure close avail
   h.hook(undefined);h.t.write=async(p,v)=>h.writes.push([p,v]);h.phone.availability(true);
   if(old){assert.notEqual(h.listener('.info/connected'),old);old.next(true);assert.equal(h.phone.presence.current,undefined);}
   h.listener('.info/connected').next(true);await dWait(()=>!!h.phone.presence.current);
-  h.listener('/session').next({...h.session,generation:'g2'});h.listener('/tabletPresence/links/tablet1').next('live');await dWait(()=>h.writes.length===1);
-  h.listener('/session').next({...h.session,generation:'g2',phase:'active'});await dWait(()=>h.phone.canSend);h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
+  h.listener('/session').next({...h.session,generation:'g2'});h.listener('/tabletPresence/links/tablet1').next('live');await dWait(()=>h.writes.some(w=>w[1].generation==='g2'),'ACK g2 '+mode);
+  h.listener('/session').next({...h.session,generation:'g2',phase:'active'});await dWait(()=>h.phone.canSend,'canSend '+mode);h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
  }
 });
 test('F0DT L01 denied termination retry, retained candidate, no automatic reopen',async()=>{

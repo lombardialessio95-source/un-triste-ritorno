@@ -883,3 +883,75 @@ test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean 
  });console.log('F0DT SDK FAULT '+JSON.stringify(evidence));assert.deepEqual(evidence,{activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true});}
  finally{await ctx.close();}
 });
+
+test('F0DT L04 SDK and REST shared UID two D rooms, selective revocation, CAS and final cleanup',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom}=await import('/network/session.js'),{requestJoin,decide,revoke}=await import('/network/rooms.js');
+  const opened=[],subscriptions=[];const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const deny=async fn=>{try{await fn();}catch(e){if(/permission.denied|permission_denied/i.test(String(e)))return;throw e;}throw Error('Unexpected permission');};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label);await new Promise(ok=>setTimeout(ok,15));}};
+  const listen=(t,path)=>{const events=[],errors=[];const off=t.subscribe(path,v=>events.push(v),e=>errors.push(String(e)));const item={events,errors,active:true,off:()=>{if(item.active){item.active=false;off();}}};subscriptions.push(item);return item;};
+  try{
+   const [owner,other,p,q,r]=await Promise.all(Array.from({length:5},open));
+   const a=await createSessionRoom(owner,'e1'),b=await createSessionRoom(other,'e1'),ar='rooms/'+a,br='rooms/'+b;
+   for(const [t,code,root] of [[owner,a,ar],[other,b,br]]){
+    for(const u of [p,q,r]){await requestJoin(u,code,'Alex');await decide(t,code,u.uid,true);}
+    await t.update(root+'/tabletPresence',{'links/t':'live',current:'t'});
+    await p.update(root+'/presence/'+p.uid,{'links/c':'live',current:'c'});
+    await t.write(root+'/expected',{s0:p.uid,s1:q.uid,s2:r.uid});
+    const old=await t.readServer(root+'/session');
+    await t.write(root+'/session',{...old,phase:'suspended',count:3,ownerConnection:'t',generation:'g1',revision:'r1',previous:old.revision});
+   }
+   const first=await owner.readServer(ar+'/session'),base={...first,phase:'aligning',previous:first.revision};
+   const race=await Promise.allSettled([owner.write(ar+'/session',{...base,generation:'ga',revision:'ra'}),owner.write(ar+'/session',{...base,generation:'gb',revision:'rb'})]);
+   check(race.filter(x=>x.status==='fulfilled').length===1,'CAS winner');const winner=await owner.readServer(ar+'/session');
+   check(['ra','rb'].includes(winner.revision),'CAS remote winner');
+   const as=listen(p,ar+'/session'),at=listen(p,ar+'/tabletPresence/links/t'),bs=listen(p,br+'/session'),bt=listen(p,br+'/tabletPresence/links/t');
+   await until(()=>as.events.length&&at.events.includes('live')&&bs.events.length&&bt.events.includes('live'),'initial listeners');
+   for(const method of ['read','readServer'])for(const path of [ar,ar+'/presence',ar+'/acks',ar+'/expected',ar+'/tabletPresence',ar+'/presence/'+q.uid])await deny(()=>p[method](path));
+   await revoke(owner,a,p.uid);await until(()=>as.errors.length&&at.errors.length,'selective cancellation');
+   const oldB=await other.readServer(br+'/session');await other.write(br+'/session',{...oldB,phase:'aligning',generation:'g2',revision:'r2',previous:oldB.revision});
+   await other.write(br+'/tabletPresence/links/t','gone');await until(()=>bs.events.some(x=>x?.revision==='r2')&&bt.events.includes('gone'),'authorized updates');
+   for(const method of ['read','readServer']){await deny(()=>p[method](ar+'/session'));await deny(()=>p[method](ar+'/tabletPresence/links/t'));check((await p[method](br+'/session')).revision==='r2','other room preserved');}
+   check(!bs.errors.length&&!bt.errors.length,'unrelated cancellation');check((await other.readServer(br+'/members/'+p.uid))===true,'membership B');
+   subscriptions.forEach(x=>x.off());
+   return {sameUID:true,casWinners:1,revokedErrors:as.errors.length+at.errors.length,authorizedUpdated:true,residual:subscriptions.filter(x=>x.active).length};
+  }finally{subscriptions.forEach(x=>x.off());await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT ISOLATION '+JSON.stringify(evidence));assert.deepEqual(evidence,{sameUID:true,casWinners:1,revokedErrors:2,authorizedUpdated:true,residual:0});}
+ finally{await ctx.close();}
+});
+test('F0DT L01 emulator terminal commit lost response, pending PING and irreversible retry',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],logs=[];let s,controller,tabletPresence,held,committed=false,offline=false,terminalWrites=0,terminalRevision;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   const wrapped={...owner,readServer:async(p,signal)=>{if(offline)throw Error('controlled unavailable read');return owner.readServer(p,signal);},write:async(p,v)=>{
+    await owner.write(p,v);if(p.endsWith('/session')&&v.phase==='terminated'){terminalWrites++;terminalRevision=v.revision;offline=true;throw Error('controlled terminal ACK loss');}
+   },update:async(p,patch)=>{await owner.update(p,patch);if(patch.fence&&!committed){committed=true;return new Promise((_ok,fail)=>held=()=>fail(Error('controlled PING ACK loss')));}}};
+   s=new RoomSequencer(wrapped,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();},()=>true,3000);
+   controller=new SessionCoordinator(wrapped,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}),3000);
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},()=>{});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const uid=clients[0].uid,gen=phones[0].generation,c={id:'one',epoch:'e1',kind:'PING'};
+   await clients[0].update(root,{['commands/'+uid+'/one']:c,['submissionFences/'+uid+'/one']:gen});
+   await until(()=>committed,'commit');check(s.snapshot.counter===0,'RAM before ACK');
+   await controller.terminate();check(controller.termination==='uncertain'&&controller.phase==='suspended','uncertain termination');
+   const remote=await owner.readServer(root+'/session');check(remote.phase==='terminated'&&remote.revision===terminalRevision,'authoritative terminated');
+   held();offline=false;controller.retry();await until(()=>controller.phase==='terminated','terminal adoption');
+   check(s.snapshot.counter===1&&(await owner.readServer(root+'/public')).counter===1,'preserved effect');
+   await controller.terminate();check(terminalWrites===1,'duplicate terminal write');
+   let denied=false;try{await owner.write(root+'/session',{...remote,phase:'suspended',generation:'new',revision:'new',previous:remote.revision});}catch(e){denied=/permission.denied|permission_denied/i.test(String(e));}check(denied,'terminal irreversible');
+   return {terminalWrites,confirmed:controller.termination==='confirmed',counter:s.snapshot.counter,irreversible:denied};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT TERMINAL '+JSON.stringify(evidence));assert.deepEqual(evidence,{terminalWrites:1,confirmed:true,counter:1,irreversible:true});}
+ finally{await ctx.close();}
+});
