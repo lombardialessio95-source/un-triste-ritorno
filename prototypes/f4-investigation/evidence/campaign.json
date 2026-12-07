@@ -1,0 +1,6323 @@
+{
+  "grammar": "one initial room ± companion, three possible rooms, no recognized veracity markers",
+  "assumptions": "given site of theft and at least one initial lie by an innocent (stronger test); no confessions",
+  "totals": {
+    "ambigua": 423,
+    "univoca": 0,
+    "incoerente": 0,
+    "non-ammissibile": 207
+  },
+  "worldsEnumerated": 4782834,
+  "deployable": false,
+  "examples": [
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "regent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 3,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "Bruno": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 2,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 2
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 4,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 6,
+      "compatible": {
+        "Ada": 3,
+        "T1": 3
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "Bruno": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 8
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 5,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 9,
+        "T1": 9
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "Bruno": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 26,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 26
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 6,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 54,
+      "compatible": {
+        "Ada": 27,
+        "T1": 27
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "Bruno": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 80,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 80
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 7,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 162,
+      "compatible": {
+        "Ada": 81,
+        "T1": 81
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "Bruno": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 242
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 8,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 243,
+        "T1": 243
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "Bruno": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 728,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 728
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 9,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 1458,
+      "compatible": {
+        "Ada": 729,
+        "T1": 729
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "Bruno": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2186,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2186
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 10,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 4374,
+      "compatible": {
+        "Ada": 2187,
+        "T1": 2187
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "Bruno": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6560
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 11,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6561,
+        "T1": 6561
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regular",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59048,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59048
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "multi",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 118098,
+      "compatible": {
+        "Ada": 59049,
+        "Bruno": 59049
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "regent",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "Bruno": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 0,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 1,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 2,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 3,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 4,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 5,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 6,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 7,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "absent",
+      "family": 8,
+      "classification": "non-ammissibile",
+      "enumerated": 0,
+      "compatible": null
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "unavailable-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 0,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 1,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 2,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19682,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 3,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 4,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 5,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 6,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19682
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 7,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    },
+    {
+      "n": 12,
+      "mode": "absent-alt",
+      "family": 8,
+      "classification": "ambigua",
+      "enumerated": 39366,
+      "compatible": {
+        "Ada": 19683,
+        "T1": 19683
+      }
+    }
+  ]
+}

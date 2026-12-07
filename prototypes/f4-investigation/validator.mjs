@@ -2,16 +2,23 @@
 const lim={worlds:4096,observations:200000,confessions:12};
 const uniq=x=>[...new Set(x)].sort();
 const key=x=>JSON.stringify(uniq(x));
-const okay=(p, audience)=>p?.audience===audience && typeof p.id==='string' && p.id.length>0;
+const okay=(p,audience)=>{
+  if(p?.audience!==audience||typeof p.id!=='string'||p.id.length===0||p.id.length>4096)return false;
+  try{
+    const body=JSON.parse(p.id);
+    return Array.isArray(body)&&body.length===3&&id(body[0])&&body[1]===p.kind&&id(body[2])&&
+      JSON.stringify(body)===p.id;
+  }catch{return false;}
+};
 const id=x=>typeof x==='string'&&x.length>0;
 export function roster(people){
   if(!Array.isArray(people)||people.length>12||new Set(people.map(p=>p.id)).size!==people.length||
     people.some(p=>!id(p.id)||!Array.isArray(p.posts)||p.posts.some(s=>!id(s.id)))||
     new Set(people.flatMap(p=>p.posts.map(s=>s.id))).size!==people.flatMap(p=>p.posts).length) throw Error('roster invalid');
   const present=people.filter(p=>p.present===true&&p.posts.some(s=>s.available===true));
-  const command=present.filter(p=>p.posts.some(s=>s.available&&s.command===true));
+  const command=present.flatMap(p=>p.posts.filter(s=>s.available===true&&s.command===true).map(()=>p.id));
   if(command.length!==1) return {commander:null,eligible:[]};
-  const commander=command[0].id;
+  const commander=command[0];
   return {commander,eligible:uniq(present.filter(p=>p.id!==commander).map(p=>p.id))};
 }
 export function project(obtained,commander){

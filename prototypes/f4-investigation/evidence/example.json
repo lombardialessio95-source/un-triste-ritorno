@@ -1,0 +1,164 @@
+{
+  "ricostruzione": {
+    "deployable": false,
+    "eligible": [
+      "Ada",
+      "Bruno"
+    ],
+    "commander": "Lea",
+    "candidates": [
+      "Ada",
+      "Bruno"
+    ],
+    "domainComplete": true,
+    "classification": "ambigua",
+    "enumerated": 18,
+    "compatibleWorlds": {
+      "Ada": 9,
+      "Bruno": 9
+    },
+    "observations": 2,
+    "deviations": {
+      "givenKnownSite": false,
+      "truthfulReceivedConfessions": false,
+      "enforcedInnocentLie": false
+    }
+  },
+  "avviso": "Opzioni diagnostiche, non regole approvate. Le carte non sono materiale pubblico.",
+  "senzaConfessione": {
+    "deployable": false,
+    "eligible": [
+      "Ada",
+      "Bruno"
+    ],
+    "commander": "Lea",
+    "candidates": [
+      "Ada",
+      "Bruno"
+    ],
+    "domainComplete": true,
+    "classification": "ambigua",
+    "enumerated": 6,
+    "compatibleWorlds": {
+      "Ada": 3,
+      "Bruno": 2
+    },
+    "observations": 2,
+    "deviations": {
+      "givenKnownSite": true,
+      "truthfulReceivedConfessions": false,
+      "enforcedInnocentLie": true
+    },
+    "privateWitnesses": {
+      "Ada": {
+        "rooms": {
+          "Ada": "Sala motori",
+          "Bruno": "Infermeria"
+        },
+        "cards": [
+          {
+            "speaker": "Ada",
+            "initial": {
+              "room": "Sala motori",
+              "with": "Bruno"
+            },
+            "actual": {
+              "room": "Sala motori"
+            },
+            "mustLie": true
+          },
+          {
+            "speaker": "Bruno",
+            "initial": {
+              "room": "Ponte",
+              "with": "Ada"
+            },
+            "actual": {
+              "room": "Infermeria"
+            },
+            "mustLie": true
+          }
+        ]
+      },
+      "Bruno": {
+        "rooms": {
+          "Ada": "Infermeria",
+          "Bruno": "Sala motori"
+        },
+        "cards": [
+          {
+            "speaker": "Ada",
+            "initial": {
+              "room": "Sala motori",
+              "with": "Bruno"
+            },
+            "actual": {
+              "room": "Infermeria"
+            },
+            "mustLie": true
+          },
+          {
+            "speaker": "Bruno",
+            "initial": {
+              "room": "Ponte",
+              "with": "Ada"
+            },
+            "actual": {
+              "room": "Sala motori"
+            },
+            "mustLie": true
+          }
+        ]
+      }
+    }
+  },
+  "confessioneComeRacconto": {
+    "deployable": false,
+    "eligible": [
+      "Ada",
+      "Bruno"
+    ],
+    "commander": "Lea",
+    "candidates": [
+      "Ada",
+      "Bruno"
+    ],
+    "domainComplete": true,
+    "classification": "ambigua",
+    "enumerated": 6,
+    "compatibleWorlds": {
+      "Ada": 3,
+      "Bruno": 3
+    },
+    "observations": 3,
+    "deviations": {
+      "givenKnownSite": true,
+      "truthfulReceivedConfessions": false,
+      "enforcedInnocentLie": false
+    }
+  },
+  "confessioneComeVerita": {
+    "deployable": false,
+    "eligible": [
+      "Ada",
+      "Bruno"
+    ],
+    "commander": "Lea",
+    "candidates": [
+      "Ada"
+    ],
+    "domainComplete": true,
+    "classification": "univoca",
+    "enumerated": 6,
+    "compatibleWorlds": {
+      "Ada": 1,
+      "Bruno": 0
+    },
+    "observations": 3,
+    "deviations": {
+      "givenKnownSite": true,
+      "truthfulReceivedConfessions": true,
+      "enforcedInnocentLie": false
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "version": "v24.22.3",
+  "platform": "linux",
+  "legacy": {
+    "enumerated": 8,
+    "runs": 15000,
+    "warmup": 200,
+    "medianMsPerAudit": 0.034440031999999975,
+    "minMsPerAudit": 0.029395952999999735,
+    "maxMsPerAudit": 0.04499465800000007,
+    "processRssBytes": 56311808
+  },
+  "reconstruction": [
+    {
+      "n": 3,
+      "enumerated": 18,
+      "compatible": {
+        "Ada": 8,
+        "Bruno": 8
+      },
+      "runs": 15000,
+      "warmup": 200,
+      "medianMsPerAudit": 0.005155714000000003,
+      "minMsPerAudit": 0.0036806720000000155,
+      "maxMsPerAudit": 0.00917389,
+      "processRssBytes": 49500160
+    },
+    {
+      "n": 6,
+      "enumerated": 486,
+      "compatible": {
+        "Ada": 242,
+        "Bruno": 242
+      },
+      "runs": 7500,
+      "warmup": 200,
+      "medianMsPerAudit": 0.037166255999999974,
+      "minMsPerAudit": 0.03244257199999998,
+      "maxMsPerAudit": 0.04281181200000003,
+      "processRssBytes": 51195904
+    },
+    {
+      "n": 9,
+      "enumerated": 13122,
+      "compatible": {
+        "Ada": 6560,
+        "Bruno": 6560
+      },
+      "runs": 900,
+      "warmup": 120,
+      "medianMsPerAudit": 0.7116185666666676,
+      "minMsPerAudit": 0.6787925166666677,
+      "maxMsPerAudit": 1.184432499999999,
+      "processRssBytes": 55390208
+    },
+    {
+      "n": 12,
+      "enumerated": 354294,
+      "compatible": {
+        "Ada": 177146,
+        "Bruno": 177146
+      },
+      "runs": 75,
+      "warmup": 10,
+      "medianMsPerAudit": 19.113943000000017,
+      "minMsPerAudit": 18.146105999999964,
+      "maxMsPerAudit": 29.0935164,
+      "processRssBytes": 55783424
+    }
+  ],
+  "memoryMethod": "RSS di processo dopo ogni serie; non picco, non incremento attribuibile al modello"
+}

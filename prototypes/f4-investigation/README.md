@@ -24,3 +24,26 @@ Il caso simmetrico F4-PRE-B produce una trascrizione senza confessioni comune ad
 Prima provare a formalizzare, senza nuove regole, quali enunciati iniziali sono sempre ottenibili e per quali il comandante possa dedurre l'affidabilità da dichiarazioni già legittime. Se il futuro catalogo non ha neppure un caso non simmetrico sotto tale contratto, lasciare S03 non estraibile secondo 166. Solo se si desidera sbloccarlo, minima modifica da scegliere: rendere garantita all'interrogatorio una testimonianza iniziale pertinente e riconoscibilmente vincolata al vero; oppure rendere esplicito un limite affidabile e deducibile sulle false attestazioni della stessa compresenza in un modello. Non imporre confessioni, non mostrare carte private e non adottare nessuna opzione qui. Nessuna modifica alle regole 53–56, 166 e 169.H.
 
 Fonti: memoria 2.21 commit 9984e1bbc99afb880ba805a3f284266fad79cdb5; checkpoint 22da2c5b06737d34e219a8519dad941363ed51c4; rapporto F4-PRE-B §5 e regole 53–56, 121, 164, 166, 169.H. Niente F0-D-T, workflow, dipendenze condivise, main o pubblicazione.
+
+## Consolidamento F4-I-PROT-C · ricostruzione esaustiva
+
+L'audit precedente verifica **solo** mondi dichiarati dal chiamante. Il nuovo
+`alibis.mjs` li ricostruisce da una grammatica finita e da ciò che è
+effettivamente arrivato al comandante. Non consulta carte del motore né
+preferisce il colpevole della fixture. La documentazione completa, la prova
+dell'ambiguità, i risultati e le decisioni aperte sono in
+[`RAPPORTO-C.md`](RAPPORTO-C.md).
+
+    node --test validator.test.mjs alibis.test.mjs
+    node cli.mjs ricostruisci
+    node cli.mjs ricostruisci --ipotesi
+    node cli.mjs campagna
+    node benchmark.mjs
+
+`ricostruisci file.json` accetta `{input,evidence}`: `input` contiene
+`caseId, people, rooms, suspects` e `evidence` contiene testimonianze
+normalizzate `{caseId,speaker,room,with?,kind,recipient,audience,received}`.
+Non chiamare il prototipo direttamente con payload di telefono. L'opzione
+`--ipotesi` è diagnostica, include carte **sintetiche private** e separa
+esplicitamente le interpretazioni condizionali. Nessun input o output integra
+una nuova regola o autorizza l'estrazione di S03.
