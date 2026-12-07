@@ -1,0 +1,272 @@
+[
+  {
+    "id": "P01",
+    "nome": "Un carico alla deriva",
+    "criterio": "Sempre applicabile alla nave",
+    "effetto": "Un esito: 25% +3–5 carburante; 35% +4–6 materiali; 35% +4–6 mediche; 5% +2–3 ciascuno, quantità miste indipendenti"
+  },
+  {
+    "id": "P02",
+    "nome": "Corrente favorevole",
+    "criterio": "Nave; nessun tetto carburante approvato",
+    "effetto": "+2–4 carburante"
+  },
+  {
+    "id": "P03",
+    "nome": "Riparazioni di fortuna",
+    "criterio": "Scafo integro escluso",
+    "effetto": "+20–30 integrità entro 100, gratis"
+  },
+  {
+    "id": "P04",
+    "nome": "Impulso rigenerante",
+    "criterio": "Almeno un operativo ferito",
+    "effetto": "+10 PV a ogni operativo entro massimo individuale"
+  },
+  {
+    "id": "P05",
+    "nome": "Una cura inattesa",
+    "criterio": "Almeno un operativo ferito; estrarre fra i feriti",
+    "effetto": "+25 PV al solo estratto, con cap"
+  },
+  {
+    "id": "P06",
+    "nome": "Relitto militare",
+    "criterio": "Oggetto non di base disponibile nel catalogo ordinario",
+    "effetto": "Oggetto casuale in armeria, non assegnato automaticamente"
+  },
+  {
+    "id": "P07",
+    "nome": "Magazzino abbandonato",
+    "criterio": "Nave",
+    "effetto": "+3–5 materiali e +2–3 mediche"
+  },
+  {
+    "id": "P08",
+    "nome": "Trasmissione dimenticata",
+    "criterio": "Nuovo indizio utile ammissibile",
+    "effetto": "Un indizio vero **cifrato**, tramite sistema esistente; nessun minigioco automatico"
+  },
+  {
+    "id": "P09",
+    "nome": "Deposito di emergenza",
+    "criterio": "Nave",
+    "effetto": "+2–3 carburante e +2–3 mediche"
+  },
+  {
+    "id": "P10",
+    "nome": "Stazione di manutenzione automatica",
+    "criterio": "Anche con scafo pieno: materiali applicabili",
+    "effetto": "+15 scafo con cap e +2–3 materiali"
+  },
+  {
+    "id": "N01",
+    "nome": "Tempesta ionica",
+    "criterio": "Nave; ramo risorse assente ripiega sul danno",
+    "effetto": "50% scafo 5–15% residuo, 25% −2–3 materiali, 25% −2–3 mediche; se saldo del tipo estratto zero, ramo scafo"
+  },
+  {
+    "id": "N02",
+    "nome": "Perdita di carburante",
+    "criterio": "Carburante ≥2",
+    "effetto": "−1–2, limitato a ciò che eccede 1"
+  },
+  {
+    "id": "N03",
+    "nome": "Cortocircuito",
+    "criterio": "Materiali >0",
+    "effetto": "−2–4 materiali, limitato al saldo"
+  },
+  {
+    "id": "N04",
+    "nome": "Guasto al refrigeratore medico",
+    "criterio": "Scorte mediche >0",
+    "effetto": "−2–4 mediche, limitato al saldo"
+  },
+  {
+    "id": "N05",
+    "nome": "Microframmenti spaziali",
+    "criterio": "Nave non già distrutta",
+    "effetto": "−5–10% integrità residua per eccesso"
+  },
+  {
+    "id": "N06",
+    "nome": "Scarica energetica",
+    "criterio": "Almeno un operativo sopra 1 PV, estrarre fra questi",
+    "effetto": "−10–20 PV al solo estratto, minimo 1"
+  },
+  {
+    "id": "N07",
+    "nome": "Radiazione cosmica",
+    "criterio": "Almeno un operativo sopra 1 PV",
+    "effetto": "−5 PV a ciascun operativo, minimo 1"
+  },
+  {
+    "id": "N08",
+    "nome": "Equipaggiamento danneggiato",
+    "criterio": "Almeno un oggetto indossato, cedibile e non di base presso operativo",
+    "effetto": "Estrazione uniforme fra oggetti ammissibili, distruzione definitiva, ricalcolo ordinario"
+  },
+  {
+    "id": "N09",
+    "nome": "Incendio nel magazzino",
+    "criterio": "Almeno uno dei due saldi >0",
+    "effetto": "−2 materiali e −2 mediche ciascuno limitato al suo saldo"
+  },
+  {
+    "id": "N10",
+    "nome": "Cedimento strutturale",
+    "criterio": "Scafo positivo anche con materiali zero",
+    "effetto": "−10–15% scafo residuo per eccesso e −1–2 materiali fino a zero"
+  },
+  {
+    "id": "D01",
+    "nome": "Un segnale disperato",
+    "criterio": "Consultivo, comandante ignora o interviene; un tentativo disponibile solo con ≥2 carburante. È guardia dell'azione, non motivo automatico per escludere l'evento.",
+    "effetto": "Suggerimento, decisione, motivo di indisponibilità e tipo/esito pubblici; indizio cifrato visibile secondo 05. Ignorare nulla. Intervento −2 prima dell'estrazione unica: 30% +4–6 carburante/+2–4 materiali/+2–4 scorte indipendenti; 30% salvataggio senza premio; 25% danno 5–20% scafo residuo per eccesso; 15% indizio vero cifrato, preferibilmente nuovo. Nessun rimborso; check di fine procedura per esaurimento secondo eccezioni."
+  },
+  {
+    "id": "D02",
+    "nome": "Il prezzo della salvezza",
+    "criterio": "Almeno un oggetto indossato non di base cedibile su operativo, comandante incluso; uniforme tra gli oggetti. Consultivo, comandante accetta/rifiuta.",
+    "effetto": "Portatore, oggetto, caratteristiche e decisione pubblici. Accetta: oggetto distrutto e +6 carburante, nessun veto o indennizzo; rifiuto nulla."
+  },
+  {
+    "id": "D03",
+    "nome": "Contaminazione",
+    "criterio": "≥2 operativi distinti, comandante incluso, estratti in coppia; consultivo e scelta del comandante su chi proteggere, anche sé. Nessun colpevole.",
+    "effetto": "Esposti, raccomandazione, scelta e isolamento pubblici. Antidoto gratuito, l'altro indisponibile T+1…T+2, niente azioni/voto; ritorno con PV e oggetti invariati, non conta come morte. Reggenza 127, 163/171 per disponibilità."
+  },
+  {
+    "id": "D04",
+    "nome": "Un'offerta irrinunciabile",
+    "criterio": "Comandante operativo, oggetto casuale ordinario non di base ammissibile. Decide solo lui, senza consultivo.",
+    "effetto": "Offerte e statistiche inizialmente al solo destinatario, poi entrambe e scelta sulla plancia. Equipaggia gratis l'oggetto già fissato, vecchio slot in armeria, oppure +5 materiali. Non sorteggiare un nuovo oggetto."
+  },
+  {
+    "id": "D05",
+    "nome": "La legge del più forte",
+    "criterio": "Oggetto ordinario non di base e ≥2 operativi distinti escluso il comandante; candidati estratti, argomentazione volontaria, consultivo; comandante sceglie uno o rinuncia a entrambi.",
+    "effetto": "Candidati, premio/bonus, raccomandazione e confronto pubblici. Vincitore equipaggia, vecchio slot in armeria; con rinuncia l'oggetto sparisce. Nessun terzo assegnatario."
+  },
+  {
+    "id": "D06",
+    "nome": "Il passeggero misterioso",
+    "criterio": "Consultivo e comandante ospita o rifiuta; nessuna soglia generale di risorse.",
+    "effetto": "Esito pubblico. Rifiuto nulla; ospitalità gratis: 25% +20 scafo fino al max; 25% +3–5 carburante; 25% −2–4 tra materiali/mediche con saldo positivo, entro saldo, zero se entrambi a zero; 25% danno 5–20% scafo residuo per eccesso. Passeggero parte nel turno."
+  },
+  {
+    "id": "D07",
+    "nome": "Il patto segreto",
+    "criterio": "Oggetto ordinario non di base, 2 operativi non comandante con umani distinti. Entrambi scelgono Coopera/Tradisci; discuterne è facoltativo, comandante non decide.",
+    "effetto": "Matrice ai partecipanti, risposte private fino a entrambe le conferme, poi scelte ed esito pubblici. Entrambi cooperano +3 materiali/+3 mediche; un traditore equipaggia l'oggetto e manda il vecchio in armeria, nessun premio comune; entrambi tradiscono nulla. Nessun nuovo ruolo persistente."
+  },
+  {
+    "id": "D08",
+    "nome": "L'informatore",
+    "criterio": "Premio non di base e coppia ammissibile: informatore operativo non comandante, bersaglio operativo diverso da lui e dal comandante con oggetto cedibile; ruoli contrapposti tra umani distinti. Sceglie privatamente premio personale con bersaglio/oggetto o beneficio comune.",
+    "effetto": "Offerta e target solo a informatore; poi solo esito pubblico, non identità. Il premio compare nell'equipaggiamento normale, senza nuovo occultamento. Personale: distruggi un oggetto della vittima, equipaggia premio, precedente slot in armeria. Comune: +4 mediche, nessun danno."
+  },
+  {
+    "id": "D09",
+    "nome": "Il capro espiatorio",
+    "criterio": "≥4 mediche e almeno un operativo non comandante. Consultivo, comandante paga oppure designa il detenuto dal telefono.",
+    "effetto": "Alternative, suggerimento, esito e detenuto dopo conferma pubblici; nessun colpevole reale. Pagamento −4 mediche; altrimenti gratuito e prigionia T+1…T+3 senza azioni/voti, ritorno senza perdita di vita/PV/oggetti. Interagisce con disponibilità e 171/179."
+  },
+  {
+    "id": "D10",
+    "nome": "L'asta al buio",
+    "criterio": "≥5 carburante, ≥2 operativi e oggetto non di base. Un'offerta 0–3 per umano: 0 rinuncia; solo i pari al massimo positivo possono rilanciare di +1 sul massimo o ritirarsi.",
+    "effetto": "Premio e condizioni pubblici, offerte private fino alla fine, poi nominativi/offerte/esito. Unico massimo equipaggia e paga solo il proprio prezzo dal saldo comune; vecchio slot in armeria. Tutti zero/ritirati o rilancio che raggiunge tutto il carburante: annulla senza spese, anche con un solo rimasto."
+  },
+  {
+    "id": "D11",
+    "nome": "Il messaggio dal futuro",
+    "criterio": "≥4 materiali; consultivo, comandante manutenzione o ignora; autenticità unica 50/50 dopo la scelta.",
+    "effetto": "Condizioni, scelta ed esito pubblici senza anticipare estrazione. Manutenzione −4 materiali, evita guasto se autentico, nessun rimborso se falso. Ignora autentico −20% scafo residuo per eccesso; falso nulla."
+  },
+  {
+    "id": "D12",
+    "nome": "Il verdetto alieno",
+    "criterio": "≥3 membri operativi; voto segreto per un altro operativo, comandante incluso, no auto-voto. Un voto per umano.",
+    "effetto": "Solo conteggi per bersaglio ed esito a conferme raccolte, mai collegamento voto-votante. Massimo unico: floor(25% PV attuali), minimo residuo 1 al bersaglio; +4 materiali. Parità al massimo: nulla."
+  },
+  {
+    "id": "D13",
+    "nome": "Il diritto di veto",
+    "criterio": "≥3 membri operativi; un voto Accetto/Rifiuto segreto per umano, comandante incluso, discussione libera.",
+    "effetto": "Condizioni note, soli conteggi a fine raccolta. Unanimità: +6 carburante e −10 PV per **ogni posto operativo**, minimo 1; un solo no azzera entrambi gli effetti."
+  },
+  {
+    "id": "D14",
+    "nome": "L'ultima parola",
+    "criterio": "Comandante operativo e primo ufficiale o sostituto distinto: consultivo e scelta esclusiva del secondo, il comandante può solo dire la sua.",
+    "effetto": "Suggerimento e divergenza pubblici. +3 carburante **oppure** +4 mediche e +4 materiali, nessun costo o cambio gerarchico."
+  },
+  {
+    "id": "D15",
+    "nome": "L'ordine impossibile",
+    "criterio": "≥1 operativo non comandante con indossato cedibile; estrarre uniformemente tra gli oggetti. Comandante ordina/rifiuta senza consultivo; destinatario può obbedire o disobbedire sul telefono.",
+    "effetto": "Offerta/ordine pubblici, risposta sul telefono autorizzato; eventuale disobbedienza pubblica col nome solo dopo. Obbedienza distrugge e dà +3 mediche/+3 materiali; rifiuto/disobbedienza nulla. Nessuna sanzione o potere d'arresto."
+  },
+  {
+    "id": "S01",
+    "nome": "Una triste scelta",
+    "criterio": "Almeno un operativo, non già indisponibile; il comandante effettivo sceglie pubblicamente, anche se stesso. Durata casuale 3–10.",
+    "effetto": "Indisponibilità 3–10; autosacrificio raddoppia il valore estratto, 6–20 solo pari. Nessun costo, vita od oggetto perso. Gerarchia provvisoria e rientro senza sovrascrivere deposizione legittima; influenza voto e Doppio comando."
+  },
+  {
+    "id": "S02",
+    "nome": "Universo dello specchio",
+    "criterio": "Non omonimo attivo; rotta ordinaria e, se necessario, approvazione pubblica prima della deviazione. Pubblici arrivo e visita, non vincente o alternative riservate.",
+    "effetto": "Nei cinque salti successivi paga 1 e devia verso un'inedita non vincente; marca solo l'arrivo. Palindroma termina senza penalità anche alla quinta; altrimenti alla quinta perde ceil(10% del carburante dopo operazioni). Nessuna alternativa oggettiva: chiude senza penalità e permette salto normale. Nessun inseguimento conta."
+  },
+  {
+    "id": "S03",
+    "nome": "Un traditore è tra di noi",
+    "criterio": "Carburante ≥2, due sospettati umani diversi dal comandante e modello verificato univoco. Interrogatori, confessione volontaria e una sola accusa del comandante. Pubblici coinvolti e risultato autorizzato; carte/alibi e vero responsabile nascosti su accusa errata.",
+    "effetto": "Unico addebito: metà del carburante, arrotondata per difetto; riserva non spendibile. Accusa corretta restituisce tutto e imprigiona il responsabile per due turni; errata imprigiona l’innocente per due e conserva la riserva fino al decimo turno successivo incluso. Recupero e successione solo secondo 163/173/179. Senza modello verificato l’evento non è estraibile."
+  },
+  {
+    "id": "S04",
+    "nome": "Attacco pirata",
+    "criterio": "Furto effettivo o rapibile operativo diverso dal comandante. Consultivo fisico a ogni decisione, primo ufficiale/sostituto registra e risolve pari; comandante decide. Pubblici sintesi, dissenso e conseguenze, non singoli voti.",
+    "effetto": "70/30 iniziali e 30/30/25/15 inseguiti, costo 1 per tentativo, recupero unico cumulativo. Fine su recupero, ritiro, esaurimento dei tentativi possibili o sconfitta. Rapito recuperato subito o torna dopo cinque turni a metà del massimo e senza oggetti, senza perdere vita."
+  },
+  {
+    "id": "S05",
+    "nome": "Il debito alieno",
+    "criterio": "Omonimo non attivo. Consultivo, comandante accetta/rifiuta pubblicamente, non divulgare responsabile della riserva.",
+    "effetto": "+6 ora, −9 a fine T+5 dopo Specchio; nessun costo al rifiuto. Debito segue nave. Se insufficiente attiva recupero H se valido, altrimenti sconfitta; dopo pagamento controllare comunque carburante zero. Arrivo vincente integro chiude senza pagamento."
+  },
+  {
+    "id": "S06",
+    "nome": "Doppio comando",
+    "criterio": "Nuova procedura contrapposta con due persone distinte: comandante effettivo e primo ufficiale/sostituto. Proposte e rifiuti pubblici; nessun limite/timer.",
+    "effetto": "T+1…T+3, approvazione prima di costo/visita/deviazione. Rifiuto non costa né avanza. Se restano meno di due umani operativi sospendere seconda firma e ripristinare per durata residua originale, non estendere. Disconnessione tecnica congela tutto."
+  },
+  {
+    "id": "S07",
+    "nome": "La nave maledetta",
+    "criterio": "Non omonimo attivo; ogni inizio turno attivo con ≥5 materiali può essere riparata in via straordinaria. Consultivo e comandante decidono, accordo/disaccordo pubblici.",
+    "effetto": "T+1…T+5, per ogni salto galattico 5–10% scafo residuo per eccesso prima dell'arrivo. Riparazione straordinaria −5 materiali e chiude l'effetto, senza ripristino scafo. Rifiuto/insufficienza lascia l'effetto. Protocollo riguarda cura/riparazione ordinaria, non questa procedura precedente."
+  },
+  {
+    "id": "S08",
+    "nome": "Il custode del segreto",
+    "criterio": "Destinatario operativo casuale non comandante, nessun assente o fittizio; indizio vero già decifrato, preferibilmente nuovo. Scelta privata di condividere/custodire. Plancia annuncia senza anticipare identità o contenuto riservato.",
+    "effetto": "Condivide al registro comune/mappa senza premio. Custodisce: indizio privato e oggetto casuale non di base secondo regole ordinarie; zero costo/minigioco. Scelta chiusa nello stesso turno, segreto rimane all'umano anche dopo cambio controllante; libera condivisione verbale."
+  },
+  {
+    "id": "S09",
+    "nome": "La legge marziale",
+    "criterio": "Non attiva. Proposta privata al comandante senza voto, accettazione non disponibile sotto 3 carburante secondo dettaglio operativo 104. Pubblicare proclamazione, costo, durata se accettata.",
+    "effetto": "−3 subito, sospende la sola richiesta iniziale d'ammutinamento T+1…T+3, non le successioni militari/speciali o altri effetti. Rifiuto nulla; segue nave e scade al terzo turno successivo. A F=3 non scavalcare verifiche 163."
+  },
+  {
+    "id": "S10",
+    "nome": "Protocollo di emergenza",
+    "criterio": "Non attivo. T+1…T+3 dopo eventuale ammutinamento e proposta straordinaria 102, consultivo fisico, registratore risolve pari, comandante sceglie servizio.",
+    "effetto": "Pubblici servizio e accordo. Riparazione ordinaria oppure infermeria; blocca solo l'altro servizio ordinario di bordo nel turno, senza costo proprio. Cure planetarie e premi automatici invariati; completo ripristino dopo tre turni."
+  }
+]
