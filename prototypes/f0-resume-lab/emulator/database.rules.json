@@ -1,0 +1,9 @@
+{"rules":{
+ ".read":false,".write":false,
+ "sessions":{"$room":{
+  ".read":"auth != null && data.child('owner').val() === auth.uid",
+  ".write":"auth != null && ((data.exists() && data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid) || (!data.exists() && newData.child('owner').val() === auth.uid))",
+  "views":{"$uid":{".read":"auth != null && auth.uid === $uid && data.exists()"}},
+  "acks":{"$uid":{".write":"auth != null && auth.uid === $uid && newData.val() === root.child('sessions').child($room).child('views').child($uid).child('revision').val() && newData.isNumber()"}}
+ }}
+}}

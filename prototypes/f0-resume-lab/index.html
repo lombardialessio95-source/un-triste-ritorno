@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Un triste ritorno · Ripresa</title><link rel="stylesheet" href="style.css"></head>
+<body><main><h1>Laboratorio di ripresa</h1><p>Solo una campagna sintetica. Nessun servizio remoto. I pulsanti simulano i terminali; non sono funzioni del gioco.</p>
+<section><h2>Plancia pubblica</h2><p id="board">Nessuna sessione aperta.</p><p id="status" role="status"></p>
+<label>Posti iniziali <select id="count"><option>3</option><option>12</option></select></label>
+<button id="create">Crea e salva l'inizio</button><button id="restore">Riavvia dal consolidato</button>
+<button id="pause">Simula perdita di rete</button><button id="resume">Tenta ripresa</button>
+<button id="action">Azione sintetica in RAM</button><button id="save">Concludi turno</button></section>
+<section><h2>Tablet riservato: recupero</h2>
+<p>I file dei codici dimostrativi simulano i telefoni. Non sono un salvataggio e non vanno condivisi.</p>
+<button id="phones">Scarica codici sintetici</button>
+<label>File telefono <input id="phonefile" type="file" accept=".json,application/json"></label>
+<label>Giocatore <input id="player" autocomplete="off" value="p1" maxlength="24"></label>
+<label>Terminale sintetico <input id="uid" autocomplete="off" value="nuovo-1" maxlength="32"></label>
+<label>Codice <input id="code" type="password" maxlength="32" autocomplete="off"></label>
+<button id="transfer">Verifica e associa</button><button id="all">Associa tutti dal file privato</button>
+<button id="ack">Conferma il terminale selezionato</button><button id="ackall">Simula conferma di tutti i terminali associati</button>
+</section>
+<section><h2>Backup riservato</h2><p>Il JSON è in chiaro e contiene segreti sintetici e verificatori. Non usare dati reali.</p>
+<button id="backup">Esporta consolidato</button><label>Importa backup <input id="backupfile" type="file" accept=".json,application/json"></label><label><input id="confirm" type="checkbox"> Confermo sostituzione a sessione chiusa</label><button id="import">Importa copia verificata</button></section>
+</main><script type="module" src="ui.mjs"></script></body></html>
