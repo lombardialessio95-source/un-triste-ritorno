@@ -314,3 +314,53 @@ test('F0-D stale timer generation and unavailable terminal ignore queued callbac
  p.availability(true);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);
  p.availability(false);callback(true);await new Promise(ok=>setTimeout(ok,0));assert.equal(arms,1);assert.equal(updates,1);assert.equal(p.current,undefined);p.close();
 });
+
+import {SessionCoordinator} from '../dist/network/session.js';
+import {PhoneReadiness} from '../dist/network/readiness.js';
+const dWait=async(fn,label='condition')=>{const end=Date.now()+1500;while(!fn()){if(Date.now()>end)throw Error('timeout '+label);await new Promise(ok=>setTimeout(ok,1));}};
+function dPhone(){
+ const listeners=[],writes=[],connections=[];let reads=0,readHook;
+ const playerId='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ const session={phase:'aligning',epoch,generation:'g1',revision:'r1',previous:'r0',counter:0,count:3,ownerConnection:'tablet1'};
+ const t={uid:'a',subscribe:(p,next,error)=>{const l={p,next,error,active:true};listeners.push(l);return()=>l.active=false;},armDisconnect:async()=>{},connection:v=>connections.push(v),update:async()=>{},write:async(p,v)=>writes.push([p,v]),readServer:async p=>{reads++;if(readHook)await readHook(p);return p.endsWith('/public')?{epoch,counter:0}:p.endsWith('/members/a')?true:p.endsWith('/admissions/a')?{status:'accepted',playerId}:null;}};
+ let view={};const phone=new PhoneReadiness(t,syncCode,playerId,async()=>true,()=>{},(s,can,detail)=>view={phase:s?.phase,can,detail},100);
+ const listener=suffix=>listeners.filter(l=>l.active&&l.p.endsWith(suffix)).at(-1);
+ const connect=async()=>{phone.start();listener('.info/connected').next(true);await dWait(()=>!!phone.presence.current);};
+ const align=()=>{listener('/session').next(session);listener('/tabletPresence/links/tablet1').next('live');};
+ return {phone,t,session,listeners,writes,connections,listener,connect,align,view:()=>view,reads:()=>reads,hook:f=>readHook=f};
+}
+function dOwner(mode){
+ let remote={phase:'active',epoch,generation:'g1',revision:'r1',previous:'r0',counter:0,count:3,ownerConnection:'t'},offline=false,modeNow=mode,writes=0,closed=0,settled=0,resumes=0;
+ const seq={snapshot:{epoch,counter:0},pause(){this.isPaused=true;},resume(){this.isPaused=false;resumes++;},settlePaused:async()=>{settled++;return true;},close(){closed++;}};
+ const t={uid:'owner',readServer:async p=>{if(offline)throw Error('offline');return p.endsWith('/session')?structuredClone(remote):null;},write:async(p,v)=>{writes++;if(modeNow==='denied')throw Error('permission_denied');remote=structuredClone(v);if(modeNow==='lost'){offline=true;throw Error('lost ACK');}}};
+ const owner=new SessionCoordinator(t,syncCode,epoch,seq,()=>{},30);
+ // White-box fixture: set an already active coordinator without running F0-D admission.
+ owner.status=structuredClone(remote);owner.connection='t';owner.expected=['a','b','c'];seq.resume();
+ return {owner,seq,remote:()=>remote,counts:()=>({writes,closed,settled,resumes}),recover:()=>{offline=false;modeNow='ok';}};
+}
+test('F0DT E01 active marker error diagnostic',async()=>{
+ const h=dPhone();await h.connect();h.align();await dWait(()=>h.writes.length===1);h.listener('/session').next({...h.session,phase:'active'});await dWait(()=>h.phone.canSend);
+ h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));
+ assert.equal(h.phone.canSend,false);assert.ok(h.phone.presence.current);assert.equal(h.connections.length,0);
+ console.log('F0DT ORIGINAL E01-active '+JSON.stringify({canSend:h.phone.canSend,markerLive:!!h.phone.presence.current,disconnects:h.connections.length,acks:h.writes.length}));h.phone.close();
+});
+test('F0DT E01 aligning marker error diagnostic',async()=>{
+ const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;}});
+ await h.connect();h.align();await entered.promise;h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));release.resolve();await dWait(()=>h.writes.length===1);
+ assert.ok(h.phone.presence.current);assert.equal(h.connections.length,0);h.listener('/session').next({...h.session,phase:'active'});assert.equal(h.phone.canSend,false);
+ console.log('F0DT ORIGINAL E01-aligning '+JSON.stringify({ackAfterError:h.writes.length,markerLive:!!h.phone.presence.current,disconnects:h.connections.length}));h.phone.close();
+});
+test('F0DT E02 denied termination diagnostic',async()=>{
+ const h=dOwner('denied');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'active');assert.equal(h.seq.isPaused,true);
+ console.log('F0DT ORIGINAL E02-denied '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,paused:h.seq.isPaused}));h.owner.close();
+});
+test('F0DT E02 committed termination with lost ACK and reads diagnostic',async()=>{
+ const h=dOwner('lost');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.counts().writes,1);
+ console.log('F0DT ORIGINAL E02-lost '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,...h.counts()}));h.owner.close();
+});
+test('F0DT E03 lost concurrent reevaluation diagnostic',async()=>{
+ const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;throw Error('read error');}});
+ await h.connect();h.align();await entered.promise;h.phone.kick();release.resolve();await dWait(()=>!h.phone.busy);
+ assert.equal(h.reads(),4);assert.equal(h.writes.length,0);h.phone.kick();await dWait(()=>h.writes.length===1);
+ console.log('F0DT ORIGINAL E03 '+JSON.stringify({readsBeforeRetry:4,readsAfterRetry:h.reads(),acks:h.writes.length}));h.phone.close();
+});
