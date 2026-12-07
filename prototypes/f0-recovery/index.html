@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un triste ritorno · Laboratorio recupero</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:1rem;font:1rem/1.5 system-ui,sans-serif;max-width:48rem;background:#000;color:#eee}
+h1{font-size:clamp(1.5rem,5vw,2.4rem);line-height:1.15}section,fieldset{min-width:0;margin:1rem 0;padding:1rem;border:1px solid #57616a;border-radius:.65rem}
+button,input,select{margin:.25rem .25rem .25rem 0;min-height:44px;background:#121d24;color:#eef8ff;border:1px solid #798c9b;border-radius:.35rem;padding:.4rem .7rem;font:inherit;max-width:100%;overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b1dbff}
+label{display:block}button:disabled{opacity:.55}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#b1dbff}small{color:#c6cfd5}
+</style></head>
+<body><main><h1>Laboratorio di recupero</h1>
+<p>Tre o dodici giocatori fittizi. Nessun account reale o collegamento a Firebase.</p>
+<section aria-label="Plancia pubblica"><h2>Plancia pubblica</h2><output id="board" aria-live="polite"></output>
+<label>Giocatori <select id="size"><option>3</option><option>12</option></select></label><button id="restart">Nuovo laboratorio</button>
+<button id="ping">Consolida un comando demo</button><button id="pause">Simula caduta telefono 1</button></section>
+<fieldset id="tablet"><legend>Tablet · verifica riservata</legend>
+<small>Ambiente dimostrativo. L'inserimento reale su tablet condiviso richiederebbe una procedura ancora da approvare.</small>
+<label>Posto da recuperare <select id="seat" aria-label="Posto da recuperare"></select></label><button id="prepare">Abbina telefono sostitutivo</button>
+<form id="recover" autocomplete="off">
+<label for="code">Codice personale sintetico</label><input id="code" type="password" maxlength="32" autocomplete="off" spellcheck="false" disabled>
+<button id="apply" disabled>Verifica e trasferisci</button></form>
+<button id="fixture">Usa il codice di prova senza mostrarlo</button>
+<button id="align">Allinea i partecipanti attesi</button>
+<button id="live">Simula ritorno rete a RAM viva</button>
+<button id="cold">Simula perdita della RAM</button>
+<output id="status" role="status"></output></fieldset>
+<fieldset><legend>Telefoni · verifica accesso</legend>
+<button id="old">Verifica telefono precedente</button><button id="new">Verifica nuovo telefono</button>
+<button id="read-receipt">Avvia lettura ricevuta sul telefono precedente</button><button id="deliver-receipt">Completa risposta tardiva</button><output id="phone"></output><output id="receipt"></output></fieldset>
+</main><script type="module" src="./ui.mjs"></script></body></html>

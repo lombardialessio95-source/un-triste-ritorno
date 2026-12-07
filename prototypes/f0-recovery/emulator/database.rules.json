@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read":false,
+    ".write":false,
+    "rooms": {
+      "$room": {
+        ".read":"auth != null && data.child('owner').val() === auth.uid",
+        ".write":"auth != null && data.exists() && newData.exists() && data.child('owner').val() === auth.uid",
+        ".validate":"newData.hasChildren(['owner','epoch','revision','bindings','members']) && newData.child('owner').val() === data.child('owner').val() && newData.child('epoch').val() === data.child('epoch').val() && newData.child('revision').isNumber() && newData.child('revision').val() === data.child('revision').val() + 1",
+        "public": {
+          ".read":"auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists()"
+        },
+        "private": {
+          "$uid": {
+            ".read":"auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).exists() && data.child('generation').val() === root.child('rooms').child($room).child('members').child($uid).child('generation').val()"
+          }
+        },
+        "receipts": {
+          "$uid": {
+            ".read":"auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).exists() && data.child('generation').val() === root.child('rooms').child($room).child('members').child($uid).child('generation').val()"
+          }
+        }
+      }
+    }
+  }
+}
