@@ -1,0 +1,899 @@
+{
+  "revision": "2.21",
+  "status": "Inventario preventivo. Target di formato/peso proposti, non soglie già approvate. Solo 4 file campione. Nessun caricamento in database.",
+  "fallback": "Titolo e testo sempre leggibili; iconografia CSS o SVG essenziale senza richiesta esterna. Pagina statica all’avvio, asset definitivi locali caricati quando necessari.",
+  "loading": "SVG locali per campioni e icone; per immagini pittoriche WebP e alternativa PNG secondo browser e test su hardware.",
+  "total": 78,
+  "entries": [
+    {
+      "id": "event-p01",
+      "label": "Un carico alla deriva",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p02",
+      "label": "Corrente favorevole",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p03",
+      "label": "Riparazioni di fortuna",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p04",
+      "label": "Impulso rigenerante",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p05",
+      "label": "Una cura inattesa",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p06",
+      "label": "Relitto militare",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p07",
+      "label": "Magazzino abbandonato",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p08",
+      "label": "Trasmissione dimenticata",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p09",
+      "label": "Deposito di emergenza",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-p10",
+      "label": "Stazione di manutenzione automatica",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n01",
+      "label": "Tempesta ionica",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n02",
+      "label": "Perdita di carburante",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n03",
+      "label": "Cortocircuito",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n04",
+      "label": "Guasto al refrigeratore medico",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n05",
+      "label": "Microframmenti spaziali",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n06",
+      "label": "Scarica energetica",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n07",
+      "label": "Radiazione cosmica",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n08",
+      "label": "Equipaggiamento danneggiato",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n09",
+      "label": "Incendio nel magazzino",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-n10",
+      "label": "Cedimento strutturale",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d01",
+      "label": "Un segnale disperato",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d02",
+      "label": "Il prezzo della salvezza",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d03",
+      "label": "Contaminazione",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d04",
+      "label": "Un'offerta irrinunciabile",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d05",
+      "label": "La legge del più forte",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d06",
+      "label": "Il passeggero misterioso",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d07",
+      "label": "Il patto segreto",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d08",
+      "label": "L'informatore",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d09",
+      "label": "Il capro espiatorio",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d10",
+      "label": "L'asta al buio",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d11",
+      "label": "Il messaggio dal futuro",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d12",
+      "label": "Il verdetto alieno",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d13",
+      "label": "Il diritto di veto",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d14",
+      "label": "L'ultima parola",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-d15",
+      "label": "L'ordine impossibile",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s01",
+      "label": "Una triste scelta",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s02",
+      "label": "Universo dello specchio",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": {
+        "file": "assets/event-s02.svg",
+        "format": "SVG",
+        "provenance": "Opera vettoriale geometrica originale disegnata in questo prototipo; nessun logo, divisa o asset Star Trek.",
+        "pixels": "960×540",
+        "bytes": 989,
+        "gzipBytes": 491,
+        "status": "campione, non asset definitivo"
+      }
+    },
+    {
+      "id": "event-s03",
+      "label": "Un traditore è tra di noi",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s04",
+      "label": "Attacco pirata",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s05",
+      "label": "Il debito alieno",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s06",
+      "label": "Doppio comando",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s07",
+      "label": "La nave maledetta",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s08",
+      "label": "Il custode del segreto",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s09",
+      "label": "La legge marziale",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "event-s10",
+      "label": "Protocollo di emergenza",
+      "purpose": "illustrazione evento",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-1",
+      "label": "Comandante",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": {
+        "file": "assets/portrait-command.svg",
+        "format": "SVG",
+        "provenance": "Opera vettoriale geometrica originale disegnata in questo prototipo; nessun logo, divisa o asset Star Trek.",
+        "pixels": "640×800",
+        "bytes": 1422,
+        "gzipBytes": 692,
+        "status": "campione, non asset definitivo"
+      }
+    },
+    {
+      "id": "portrait-2",
+      "label": "Primo ufficiale",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-3",
+      "label": "Capo ingegnere",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-4",
+      "label": "Ufficiale comunicazioni",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-5",
+      "label": "Ufficiale sicurezza",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-6",
+      "label": "Medico",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "portrait-7",
+      "label": "Guardiamarina",
+      "purpose": "ritratto",
+      "target": {
+        "format": "webp",
+        "pixels": "640×800",
+        "budgetKiB": 140
+      },
+      "sample": null
+    },
+    {
+      "id": "dungeon-1",
+      "label": "Base tecnologica",
+      "purpose": "ambientazione 2D",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "dungeon-2",
+      "label": "Caverne aliene",
+      "purpose": "ambientazione 2D",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "dungeon-3",
+      "label": "Rovine antiche",
+      "purpose": "ambientazione 2D",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "dungeon-4",
+      "label": "Laboratorio contaminato",
+      "purpose": "ambientazione 2D",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": {
+        "file": "assets/dungeon-lab.svg",
+        "format": "SVG",
+        "provenance": "Opera vettoriale geometrica originale disegnata in questo prototipo; nessun logo, divisa o asset Star Trek.",
+        "pixels": "960×540",
+        "bytes": 1305,
+        "gzipBytes": 563,
+        "status": "campione, non asset definitivo"
+      }
+    },
+    {
+      "id": "dungeon-5",
+      "label": "Relitto o avamposto distrutto",
+      "purpose": "ambientazione 2D",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "cover",
+      "label": "Copertina",
+      "purpose": "copertina",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "intro-1",
+      "label": "Il viaggio di ritorno",
+      "purpose": "apertura",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "intro-2",
+      "label": "Il tunnel sconosciuto",
+      "purpose": "apertura",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "outro-1",
+      "label": "Ritorno alla Terra",
+      "purpose": "conclusione",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "outro-2",
+      "label": "Fine per carburante",
+      "purpose": "conclusione",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "outro-3",
+      "label": "Fine per scafo",
+      "purpose": "conclusione",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "outro-4",
+      "label": "Fine per equipaggio",
+      "purpose": "conclusione",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "outro-5",
+      "label": "Fine per debito",
+      "purpose": "conclusione",
+      "target": {
+        "format": "webp",
+        "pixels": "960×540",
+        "budgetKiB": 250
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-1",
+      "label": "Nave",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-2",
+      "label": "Equipaggio",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-3",
+      "label": "Nemico debole",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-4",
+      "label": "Nemico normale",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-5",
+      "label": "Posto indisponibile",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-6",
+      "label": "Ingresso",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "unit-7",
+      "label": "Mercante",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-1",
+      "label": "Arma",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-2",
+      "label": "Armatura",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-3",
+      "label": "Accessorio",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-4",
+      "label": "Carburante",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-5",
+      "label": "Materiali di riparazione",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": null
+    },
+    {
+      "id": "gear-6",
+      "label": "Scorte mediche",
+      "purpose": "icona",
+      "target": {
+        "format": "webp",
+        "pixels": "96×96",
+        "budgetKiB": 16
+      },
+      "sample": {
+        "file": "assets/icon-med.svg",
+        "format": "SVG",
+        "provenance": "Opera vettoriale geometrica originale disegnata in questo prototipo; nessun logo, divisa o asset Star Trek.",
+        "pixels": "96×96",
+        "bytes": 350,
+        "gzipBytes": 241,
+        "status": "campione, non asset definitivo"
+      }
+    }
+  ]
+}

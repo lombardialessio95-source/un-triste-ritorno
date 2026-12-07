@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un triste ritorno | Banco narratore F5</title><link rel="stylesheet" href="style.css">
+<body><main><header><p>UN TRISTE RITORNO / F5-PRE-B</p><h1>Narratore di bordo</h1><p>Prototipo isolato. Esempi pubblici dalla sceneggiatura 1.82. Nessun effetto di gioco.</p>
+<nav aria-label="Terminale dimostrativo"><a href="?device=tablet">Plancia tablet</a> <a href="?device=phone">Terminale telefono</a></nav></header>
+<section><h2>Controlli audio</h2><p id="device"></p>
+<fieldset id="audio"><legend>Solo plancia tablet</legend><label>Voce italiana locale <select id="voice"></select></label>
+<label>Volume <input type="range" id="volume" min="0" max="1" step=".1" value="1"></label>
+<label>Velocità <input type="range" id="rate" min=".5" max="2" step=".1" value="1"></label>
+<div><button id="activate">Attiva voce</button><button id="disable">Disattiva</button><button id="pause">Pausa audio</button><button id="resume">Continua audio</button><button id="skip">Salta</button><button id="cancel">Annulla coda</button><button id="repeat">Riascolta e attiva</button></div></fieldset>
+<p role="status" id="status">Solo testo. Nessuna lettura automatica prima di un gesto.</p></section>
+<section><h2>Simulatore di messaggi pubblici</h2><p>I campi variabili usano soltanto valori dimostrativi già visibili. Per le narrazioni riservate non esiste ingresso audio.</p>
+<label>Evento o momento <select id="event"></select></label> <label>Riga e fase <select id="line"></select></label>
+<div><button id="enqueue">Acquisisci nuova occorrenza</button><button id="sample">Accoda 3 esempi</button><button id="retry">Simula duplicato</button><button id="disconnect">Simula pausa di sessione</button><button id="reconnect">Simula ripresa</button></div>
+<p role="status" id="notice"></p>
+<h3>Ultimi testi pubblici</h3><ol id="transcript" aria-live="polite"></ol></section>
+<section><h2>Campioni grafici originali</h2><p><a href="asset-inventory.json">Inventario preventivo</a> · <a href="README.md">Istruzioni</a></p>
+<div class="previews"><img src="assets/event-s02.svg" alt="Anomalia specchio: varco geometrico fra due navi">
+<img src="assets/portrait-command.svg" alt="Comandante originale, ritratto stilizzato a mezzobusto">
+<img src="assets/dungeon-lab.svg" alt="Laboratorio contaminato in pianta bidimensionale">
+<img src="assets/icon-med.svg" alt="Icona di scorte mediche"></div></section>
+</main><script type="module" src="app.mjs"></script></body></html>
