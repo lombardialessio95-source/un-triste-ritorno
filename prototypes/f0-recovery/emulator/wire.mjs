@@ -19,6 +19,6 @@ export function planRecovery(current,p) {
   next.private[p.newUid]={...p.authorizedView,generation:gen};
   (next.outcomes??={})[p.requestId]={key:p.key,generation:gen};
   next.revision++;
-  next.public={effects:next.public.effects,revision:next.revision};
+  next.public={...next.public,revision:next.revision};
   return {status:'candidate',next};
 }

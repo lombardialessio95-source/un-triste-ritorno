@@ -27,32 +27,45 @@ nella fixture locale e non appaiono in testo, URL, log o rete.
 
 - Node moderno con Web Crypto: `node --test model.test.mjs`.
 - Dopo avere installato Playwright e Chromium in un percorso separato: `NODE_PATH=/percorso/node_modules CHROMIUM=/percorso/chromium node --test browser.test.mjs`. Impostare anche `UTR_REC_EVIDENCE` a una cartella separata per salvare screenshot.
-- Auth/RTDB locale: installare, **solo in una cartella temporanea non tracciata**, pacchetti
-  `firebase@10.12.2`, `firebase-tools@13.35.1` e usare Java 21. Copiare i due file JSON da
-  `emulator/` in una cartella temporanea di esecuzione (così i log restano fuori dal sorgente).
-  Da tale cartella:
+- **Auth/RTDB collegati e verifica del ciclo di vita**, con `firebase@10.12.2`, modulo Auth di
+  `firebase-tools@13.35.1` e Java 21 + JAR ufficiale `firebase-database-emulator-v4.11.2.jar`.
+  Preparare queste dipendenze in una cartella separata; niente login al CLI, niente progetto
+  remoto, niente installazione nel repository. Verificare che siano libere 19159–19162.
 
 ```sh
-NODE_PATH=/cartella-dipendenze/node_modules UTR_REC_DEMO=1 \
-/cartella-dipendenze/node_modules/.bin/firebase emulators:exec \
-  --only auth,database --project demo-utr-recovery \
-  'node --test --test-force-exit /percorso/prototypes/f0-recovery/emulator/sdk.test.mjs'
+NODE_PATH=/cartella-dipendenze/node_modules \
+UTR_REC_DB_JAR=/cartella-emulatore/firebase-database-emulator-v4.11.2.jar \
+UTR_REC_FORCE_NODE_EXIT=1 node emulator/run-local.mjs
 ```
 
-In ambienti con proxy escludere loopback per REST/Auth/WebSocket, incluso HTTP_PROXY per
-il client RTDB Node. Non autenticarsi al CLI o collegare alcun progetto remoto. Bootstrap
-fixture con credenziale fittizia privilegiata **riservata all'emulatore**; non viene usata
-nei controlli Rules sugli account anonimi. I log standard del pacchetto CLI sono distinti dai
-report del laboratorio e eventuali warning di messaggio pubblico del CLI non rappresentano
-accesso a un progetto operativo.
+Questo runner avvia Auth e RTDB separatamente riconoscendo le sole destinazioni loopback,
+carica le sole Rules sperimentali e propaga la riuscita/fallimento del processo Node. Riporta
+exit e residui dei gruppi di processi e verifica che le quattro porte siano di nuovo libere.
+Il log può contenere i dinieghi attesi dei controlli; i frammenti di credenziale demo sono
+oscurati. Il runner non esegue né modifica il wrapper `emulators:exec`.
+`UTR_REC_FORCE_NODE_EXIT=1` abilita l'opzione nativa Node **dopo** il risultato dei test:
+la modalità senza questa opzione è diagnostica, può non terminare entro la soglia per
+risorse interne del SDK/test runner e non è considerata positiva se scatta il timeout.
+Il registro distingue i listener esplicitamente sottoscritti e rimossi dal banco dalle
+risorse interne non attribuite del processo SDK.
+
+`connected.test.mjs` aziona il flusso collegato, senza riprodurre le istruzioni della UI:
+il modello tablet verifica il codice Web Crypto locale, emette un permesso effimero e
+passa solo il piano sanificato al trasporto SDK. Il tablet verifica il commit da RTDB;
+i client Auth anonimi rileggono ciascuno la propria proiezione e la revisione pubblica,
+poi il modello raccoglie conferme e riprende soltanto alla barriera attuale. Le due
+vetrine (browser autonoma, scenario SDK collegato) restano ingressi distinti. La perdita
+della risposta è iniettata nel bridge dopo commit osservato, non da una rete reale.
+Il seed con credenziale fittizia privilegiata è riservato all'emulatore, non è usato
+nei controlli Rules sugli account anonimi.
 
 ## Limiti da conservare
 
-- Il bridge Auth/RTDB verifica atomicità e privacy di un *piano già autorizzato*; non è il client
+- Il bridge Auth/RTDB riceve il piano soltanto dopo autorizzazione locale; non è il client
   mobile integrato e non instrada online il codice o il verificatore. Le Rules sperimentali
   assumono il tablet fidato e limitano letture ai percorsi risolti, non provano il comportamento
-  di un proprietario con credenziale compromessa. La barriera e i comandi appartengono al modello
-  e alla UI, non alla suite RTDB.
+  di un proprietario con credenziale compromessa. La barriera collegata usa letture RTDB reali,
+  ma non un protocollo applicativo di presenza o comandi di gioco su rete reale.
 - L'hash SHA-256 del checkpoint rileva corruzione accidentale, non autenticità o cifratura.
   Il prototipo B non salva su disco. Le verifiche di storage/IndexedDB sono un incarico separato.
   Una nuova stanza ed epoca non revocano da sole una stanza vecchia non controllabile.
