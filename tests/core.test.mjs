@@ -419,3 +419,10 @@ test('F0DT L03 original intention retained, queued/receipt/old generation outcom
  let active=true;const d=deferred();t.readServer=async p=>{reads.push(p);return d.promise;};const n=reads.length;
  const r=reconcileIntent(t,syncCode,c,'old',status,()=>active,undefined,30);active=false;d.resolve(null);assert.equal((await r).kind,'uncertain');assert.equal(reads.length,n+1);
 });
+
+test('F0DT L04 late presence publication acknowledgement after disconnect does not reactivate marker',async()=>{
+ const release=deferred(),entered=deferred();let callback,updates=0,arms=0,stops=0;
+ const t={uid:'a',subscribe:(_p,next)=>{callback=next;return()=>stops++;},armDisconnect:async()=>{arms++;},update:async()=>{updates++;if(updates===1){entered.resolve();await release.promise;}},connection:()=>{}};
+ const p=new ConnectionPresence(t,syncRoot,()=>{},()=>{},100);p.start();callback(true);await entered.promise;callback(false);release.resolve();await release.promise;await Promise.resolve();
+ assert.equal(p.current,undefined);callback(true);await dWait(()=>!!p.current);assert.equal(updates,2);assert.equal(arms,2);p.close();assert.equal(stops,1);assert.equal(p.current,undefined);
+});

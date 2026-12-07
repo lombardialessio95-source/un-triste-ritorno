@@ -850,7 +850,7 @@ test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean 
  const ctx=await browser.newContext(),page=await ctx.newPage();
  try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
   const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
-  const opened=[],phones=[],states=[],logs=[],subs=[];let s,controller,tabletPresence,markerFault,hold=false;
+  const opened=[],phones=[],states=[],logs=[],subs=[];let s,controller,tabletPresence,markerFault,infoFault,hold=false,failRead=false,failAck=false;
   const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
   const check=(v,m)=>{if(!v)throw Error(m);};
   const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
@@ -860,9 +860,10 @@ test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean 
    s=new RoomSequencer(owner,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();});
    controller=new SessionCoordinator(owner,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}));
    controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
-   for(let i=0;i<3;i++){const raw=clients[i],t={...raw,subscribe:(p,next,error)=>{
+   for(let i=0;i<3;i++){const raw=clients[i],t={...raw,readServer:(p,signal)=>{if(i===0&&failRead&&p.endsWith('/public'))throw Error('controlled projection read fault');return raw.readServer(p,signal);},write:(p,v)=>{if(i===0&&failAck&&p.includes('/acks/'))throw Error('controlled ACK write fault');return raw.write(p,v);},subscribe:(p,next,error)=>{
     const row={p,active:true};subs.push(row);const off=raw.subscribe(p,next,error);
     if(i===0&&p.includes('/tabletPresence/links/'))markerFault=()=>error(Error('controlled tablet marker fault'));
+    if(i===0&&p==='.info/connected')infoFault=()=>error(Error('controlled info fault'));
     return()=>{if(row.active){row.active=false;off();}};
    }};const ready=new PhoneReadiness(t,code,admissions[i].playerId,async()=>i!==0||!hold,()=>{},(status,can)=>states[i]={phase:status?.phase,can});phones.push(ready);ready.start();}
    await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
@@ -877,10 +878,23 @@ test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean 
    const now=await owner.readServer(root+'/presence/'+clients[0].uid);check(now.current!==old&&phones[0].generation!==g,'new barrier');
    check((await owner.readServer(root+'/members/'+clients[0].uid))===true,'membership conserved');
    check((await owner.readServer(root+'/admissions/'+clients[0].uid)).playerId===admissions[0].playerId,'identity');
+   infoFault();await until(()=>controller.phase==='suspended','info global pause');phones[0].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'info recovered');
+   for(const kind of ['read','ack']){
+    const prior=(await owner.readServer(root+'/presence/'+clients[0].uid)).current;
+    phones[0].availability(false);await until(()=>controller.phase==='suspended','pause before '+kind);
+    if(kind==='read')failRead=true;else failAck=true;
+    phones[0].availability(true);
+    await until(()=>!phones[0].presence.current&&controller.phase==='suspended','fault '+kind);
+    // Initial registration might still be pending; verify a fresh retired marker authoritatively.
+    const deadline=Date.now()+15000;let retired;
+    while(!retired){const value=await owner.readServer(root+'/presence/'+clients[0].uid);if(value.current!==prior&&value.links[value.current]==='gone')retired=value.current;else{if(Date.now()>deadline)throw Error('No retired marker '+kind);await new Promise(ok=>setTimeout(ok,20));}}
+    failRead=false;failAck=false;phones[0].availability(true);
+    await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'recovered '+kind);
+   }
    await controller.terminate();check(controller.phase==='terminated','terminated');
-   return {activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true};
+   return {activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true,infoFault:true,projectionFault:true,ackFault:true};
   }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));check(subs.every(x=>!x.active),'residual listeners');}
- });console.log('F0DT SDK FAULT '+JSON.stringify(evidence));assert.deepEqual(evidence,{activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true});}
+ });console.log('F0DT SDK FAULT '+JSON.stringify(evidence));assert.deepEqual(evidence,{activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true,infoFault:true,projectionFault:true,ackFault:true});}
  finally{await ctx.close();}
 });
 
@@ -1012,4 +1026,34 @@ test('F0DT L03 actual UI same-page pending PING, lost response, stale submission
   assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,2);
   assert.deepEqual(errors,[]);console.log('F0DT INTENT '+JSON.stringify({samePageReceipt:true,originalId:true,staleSubmissionDenied:true,reloadSameUID:true,reloadReceiptCorrelationLost:true,finalCounter:2}));
  }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+
+test('F0DT L01 actual activation publication in flight while termination is requested',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],phases=[];let s,controller,tabletPresence,release,activationWrites=0,terminalWrites=0,resumes=0;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(phases.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   const wrapped={...owner,write:async(p,v)=>{
+    if(p.endsWith('/session')&&v.phase==='active'){activationWrites++;await new Promise(ok=>release=ok);}
+    if(p.endsWith('/session')&&v.phase==='terminated')terminalWrites++;
+    await owner.write(p,v);
+   }};
+   s=new RoomSequencer(wrapped,code,'e1');const resume=s.resume.bind(s);s.resume=g=>{resumes++;resume(g);};
+   controller=new SessionCoordinator(wrapped,code,'e1',s,(phase,_remaining,detail)=>phases.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const ready=new PhoneReadiness(clients[i],code,admissions[i].playerId,async()=>true,()=>{},()=>{});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>!!release,'activation held');
+   const done=controller.terminate();check(controller.phase==='suspended'&&s.isPaused,'immediate local gate');release();await done;
+   await until(()=>controller.phase==='terminated','terminal');const actual=await owner.readServer(root+'/session');
+   check(actual.phase==='terminated'&&resumes===0&&s.snapshot.counter===0,'no local activation or effect');check(!phases.some(x=>x.phase==='active'),'no active UI after intent');
+   return {activationWrites,terminalWrites,resumes,finalPhase:actual.phase,counter:s.snapshot.counter};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+ });console.log('F0DT ACTIVATION RACE '+JSON.stringify(evidence));assert.deepEqual(evidence,{activationWrites:1,terminalWrites:1,resumes:0,finalPhase:'terminated',counter:0});}
+ finally{await ctx.close();}
 });
