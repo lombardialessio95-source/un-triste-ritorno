@@ -296,3 +296,206 @@ test('S13: actual IndexedDB writes/restores and SHA verification on progressivel
     console.log(JSON.stringify(result.output.map(({entries,sample})=>({entries,...sample}))));
   }finally{await c.close();}
 });
+
+async function waitText(page, selector, text) {
+  await page.waitForFunction(([selector,text])=>document.querySelector(selector)?.textContent.includes(text),[selector,text],{timeout:5000});
+}
+async function holdDigest(page,generation,pass) {
+  await page.evaluate(({generation,pass})=>{
+    const subtle=crypto.subtle, native=subtle.digest.bind(subtle);
+    let matches=0;
+    subtle.digest=async (algorithm,input)=>{
+      const body=JSON.parse(new TextDecoder().decode(input));
+      if(body.generation===generation && ++matches===pass) {
+        window.digestHeld=true;
+        await new Promise(resolve=>{window.releaseDigest=resolve;});
+      }
+      return native(algorithm,input);
+    };
+  },{generation,pass});
+}
+async function initUi(page) {
+  await page.locator('#new').click();
+  await waitText(page,'#view','Turno in RAM 1');
+}
+async function assertUiAt(page,turn) {
+  await waitText(page,'#view','Turno in RAM '+turn);
+  assert.equal(await page.locator('#action').isEnabled(),true);
+}
+test('C01/S11: external commit during post-commit hash validation invalidates stale UI',async()=>{
+  const c=await fresh();
+  try{
+    const a=await pageAt(c);
+    await initUi(a);
+    await a.locator('#action').click();
+    await holdDigest(a,2,2); // first digest seals gen2; second verifies gen2 after native commit/read
+    await a.locator('#close').click();
+    await a.waitForFunction(()=>window.digestHeld===true,null,{timeout:5000});
+    const b=await pageAt(c);
+    await waitText(b,'#view','generazione 2');
+    await b.locator('#load').click();
+    await assertUiAt(b,2);
+    await b.locator('#action').click();
+    await b.locator('#close').click();
+    await assertUiAt(b,3);
+    await a.evaluate(()=>window.releaseDigest());
+    await waitText(a,'#view','generazione 3');
+    assert.equal(await a.locator('#action').isDisabled(),true);
+    await a.screenshot({path:out+'/03-contesa-consolidato.png',fullPage:true});
+    await a.locator('#load').click();
+    await assertUiAt(a,3);
+    assert.match(await a.locator('#view').textContent(),/dimostrativo 8/);
+    const p=await lab(c,'utr-f0-save-demo');
+    const fact=await p.evaluate(async()=>{
+      const rows=await window.rows();
+      return (await Promise.all(rows.filter(v=>v.includes('"body"')).map(v=>window.examine(v)))).map(v=>[v.generation,v.state.randomness.cursor,v.state.resources.fuel]).sort((a,b)=>a[0]-b[0]);
+    });
+    assert.deepEqual(fact,[[2,1,9],[3,2,8]]);
+  }finally{await c.close();}
+});
+test('C02/S08: genuine versionchange closes obsolete connection and disables UI',async()=>{
+  const c=await fresh();
+  try{
+    const a=await pageAt(c);await initUi(a);
+    const b=await c.newPage();await b.goto(origin+'/fixture.mjs');
+    const result=await b.evaluate(()=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('utr-f0-save-demo',2);
+      req.onsuccess=()=>{req.result.close();resolve('upgraded');};req.onerror=()=>reject(req.error);
+      req.onblocked=()=>reject(new Error('Upgrade left blocked'));
+    }));
+    assert.equal(result,'upgraded');
+    await waitText(a,'#status','Versione dell’archivio cambiata');
+    assert.equal(await a.locator('#action').isDisabled(),true);
+    assert.equal(await a.locator('#close').isDisabled(),true);
+  }finally{await c.close();}
+});
+test('C03/S08: genuine blocked open, late success closes, no revived UI or connection',async()=>{
+  const c=await fresh();
+  try{
+    const holder=await c.newPage(); await holder.goto(origin+'/fixture.mjs');
+    await holder.evaluate(()=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('utr-f0-save-demo',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('checkpoint');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{window.holder=req.result;resolve();};
+    }));
+    const late=await c.newPage();
+    await late.addInitScript(()=>{
+      const native=IDBFactory.prototype.open;
+      IDBFactory.prototype.open=function(name,version){
+        const req=native.call(this,name,name==='utr-f0-save-demo'&&version===1?2:version);
+        req.addEventListener('success',()=>{window.lateSucceeded=req.result.version===2;});return req;
+      };
+    });
+    await late.goto(origin);
+    await waitText(late,'#status','Archivio bloccato');
+    assert.equal(await late.locator('#import').isDisabled(),true);
+    await holder.evaluate(()=>window.holder.close());
+    await late.waitForFunction(()=>window.lateSucceeded===true,null,{timeout:5000});
+    await waitText(late,'#status','Archivio bloccato');
+    assert.equal(await late.locator('#new').isDisabled(),true);
+    const v3=await holder.evaluate(()=>new Promise((resolve,reject)=>{
+      const r=indexedDB.open('utr-f0-save-demo',3);
+      r.onblocked=()=>reject(new Error('Late connection not closed'));
+      r.onerror=()=>reject(r.error);
+      r.onsuccess=()=>{const v=r.result.version;r.result.close();resolve(v);};
+    }));
+    assert.equal(v3,3);
+  }finally{await c.close();}
+});
+test('C04/S07-S08: real upgrade interrupts restore SHA, late completion cannot activate RAM',async()=>{
+  const c=await fresh();
+  try{
+    const a=await pageAt(c);await initUi(a);await a.locator('#drop').click();
+    await waitText(a,'#view','generazione 1');
+    await holdDigest(a,1,1);
+    await a.locator('#load').click();
+    await a.waitForFunction(()=>window.digestHeld===true,null,{timeout:5000});
+    const b=await c.newPage();await b.goto(origin+'/fixture.mjs');
+    await b.evaluate(()=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('utr-f0-save-demo',2);
+      req.onsuccess=()=>{req.result.close();resolve();};
+      req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Paused restore leaked connection'));
+    }));
+    await a.evaluate(()=>window.releaseDigest());
+    await waitText(a,'#status','Versione dell’archivio cambiata');
+    await waitText(a,'#view','Nessun checkpoint disponibile');
+    assert.equal(await a.locator('#action').isDisabled(),true);
+    assert.equal(await a.locator('#close').isDisabled(),true);
+    const fact=await b.evaluate(()=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('utr-f0-save-demo',2);req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{const db=req.result;const tx=db.transaction('checkpoint');const r=tx.objectStore('checkpoint').getAll();
+        tx.oncomplete=()=>{db.close();resolve(r.result.length);};};
+    }));
+    assert.equal(fact,2); // initial generation + pointer, no mid-turn writes
+  }finally{await c.close();}
+});
+test('C05/S09-S11: two pages confirm the same import from the same head only once',async()=>{
+  const c=await fresh();
+  try{
+    const a=await pageAt(c);await initUi(a);await a.locator('#action').click();await a.locator('#close').click();
+    await assertUiAt(a,2);
+    const [download]=await Promise.all([a.waitForEvent('download'),a.locator('#export').click()]);
+    const buffer=await readFile(await download.path());
+    await a.locator('#drop').click();await waitText(a,'#view','generazione 2');
+    const b=await pageAt(c);await waitText(b,'#view','generazione 2');
+    for(const page of [a,b]){
+      await page.locator('#import').setInputFiles({name:'demo.json',mimeType:'application/json',buffer});
+      await waitText(page,'#preview','Turno 2');
+    }
+    await Promise.all([a.locator('#confirm').click(),b.locator('#confirm').click()]);
+    await Promise.all([a,b].map(page=>waitText(page,'#view','generazione 3')));
+    const statuses=await Promise.all([a,b].map(page=>page.locator('#status').textContent()));
+    assert.equal(statuses.filter(s=>s.includes('Checkpoint confermato')).length,1);
+    assert.equal(statuses.filter(s=>s.includes('Un’altra scheda')).length,1);
+    const p=await lab(c,'utr-f0-save-demo');
+    const generations=await p.evaluate(async()=>{
+      const rows=await window.rows();
+      return (await Promise.all(rows.filter(v=>v.includes('"body"')).map(v=>window.examine(v)))).map(v=>[v.generation,v.state.turn,v.state.randomness.cursor]).sort((a,b)=>a[0]-b[0]);
+    });
+    assert.deepEqual(generations,[[2,2,1],[3,2,1]]);
+  }finally{await c.close();}
+});
+test('C06/S11: external commit between native confirmation and first app reread',async()=>{
+  const c=await fresh();
+  try{
+    const a=await pageAt(c);await initUi(a);await a.locator('#action').click();
+    await a.evaluate(()=>{
+      const descriptor=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+      let hold=true;
+      Object.defineProperty(IDBTransaction.prototype,'oncomplete',{...descriptor,set(callback){
+        if(!hold||this.mode!=='readwrite')return descriptor.set.call(this,callback);
+        hold=false;
+        descriptor.set.call(this,function(e){
+          window.commitPhysicallyComplete=true;
+          window.releaseCommitAck=()=>callback.call(this,e);
+        });
+      }});
+    });
+    await a.locator('#close').click();
+    await a.waitForFunction(()=>window.commitPhysicallyComplete===true,null,{timeout:5000});
+    const b=await pageAt(c);await waitText(b,'#view','generazione 2');
+    await b.locator('#load').click();await assertUiAt(b,2);
+    await b.locator('#close').click();await assertUiAt(b,3);
+    await a.evaluate(()=>window.releaseCommitAck());
+    await waitText(a,'#view','generazione 3');
+    assert.equal(await a.locator('#action').isDisabled(),true);
+    assert.match(await a.locator('#status').textContent(),/Un’altra scheda/);
+  }finally{await c.close();}
+});
+test('C07/S07-S08: real page closure during restore retains committed state for a new page',async()=>{
+  const c=await fresh();
+  try{
+    const first=await pageAt(c);await initUi(first);
+    await first.locator('#action').click();await first.locator('#close').click();await assertUiAt(first,2);
+    await first.close();
+    const interrupted=await pageAt(c);await waitText(interrupted,'#view','generazione 2');
+    await holdDigest(interrupted,2,1);
+    await interrupted.locator('#load').click();
+    await interrupted.waitForFunction(()=>window.digestHeld===true,null,{timeout:5000});
+    await interrupted.close({runBeforeUnload:false});
+    const recovered=await pageAt(c);await waitText(recovered,'#view','generazione 2');
+    await recovered.locator('#load').click();await assertUiAt(recovered,2);
+    assert.match(await recovered.locator('#view').textContent(),/dimostrativo 9/);
+  }finally{await c.close();}
+});

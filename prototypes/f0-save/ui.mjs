@@ -1,10 +1,35 @@
-import {examine,LIMIT,publicSummary} from './schema.mjs';
+import {examine,LIMIT,publicSummary,fail} from './schema.mjs';
 import {synthetic} from './fixture.mjs';
 import {openSaves,localSaves,startSession} from './store.mjs';
 
 const $=id=>document.getElementById(id);
 let saves, current, session, candidate, picked, busy=false;
-let unavailable=false;
+let unavailable=false, invalidated=false;
+const lifetime=new AbortController();
+const downloadUrls=new Map();
+async function live(promise){
+  const value=await promise;
+  if(invalidated)fail('storage-invalidated');
+  return value;
+}
+function clearSession(){
+  session?.close();session=null;candidate=null;picked=null;$('preview').textContent='';
+}
+function invalidate(reason) {
+  if(invalidated)return;
+  invalidated=true;unavailable=true;
+  clearSession();saves=null;current=null;
+  for(const [url,timer] of downloadUrls){clearTimeout(timer);URL.revokeObjectURL(url);}
+  downloadUrls.clear();
+  window.removeEventListener('pagehide',onHide);
+  lifetime.abort();
+  status(messages[reason]);
+  view();
+}
+function onHide(){invalidate('storage-invalidated');}
+window.addEventListener('pagehide',onHide,{once:true});
+// A cached historic DOM must not resurrect the database connection or RAM.
+window.addEventListener('pageshow',e=>{if(e.persisted&&invalidated)location.reload();});
 function status(s){$('status').textContent=s;}
 function view() {
   const local=session?.status();
@@ -28,7 +53,9 @@ const messages={
   'storage-denied':'Archivio non accessibile in questo contesto.',
   'storage-abort':'Scrittura non completata. La copia precedente è rimasta disponibile.',
   'storage-blocked':'Archivio bloccato da una scheda con una versione diversa.',
-  'stale':'Un’altra scheda ha modificato il checkpoint. La modifica di questa scheda non è stata scritta.',
+  'stale':'Un’altra scheda ha aggiornato il checkpoint. Riapri la sessione dal consolidato.',
+  'storage-versionchange':'Versione dell’archivio cambiata. Riapri il laboratorio aggiornato.',
+  'storage-invalidated':'Archivio chiuso: la sessione non può proseguire.',
   'outcome-unknown':'Conferma non disponibile. Riconciliare lo stesso candidato, senza ripetere il turno.',
   'no-valid-copy':'Nessuna copia valida. Verifica e importa un backup sintetico.',
   'version-on-device':'Versione più nuova o non supportata già presente: nessuna sovrascrittura.',
@@ -39,16 +66,22 @@ const messages={
   'schema':'Schema o riferimenti non validi: nessuna modifica.',
 };
 function action(task){return async()=>{
-  if(busy)return;
+  if(busy||invalidated)return;
   busy=true;view();
   try{await task();}
   catch(e){
-    // No browser log or echoed payload/message from an untrusted file.
-    status(messages[e?.code]??'Operazione non completata.');
+    if(e?.code==='stale'&&!invalidated){
+      clearSession();
+      try{await refresh();}catch{current=null;unavailable=true;}
+    }
+    // Never let an old completion overwrite the invalidation or echo a payload.
+    if(!invalidated)status(messages[e?.code]??'Operazione non completata.');
   }finally{busy=false;view();}
 };}
 async function refresh(){
-  current=await saves.read();
+  const snapshot=await live(saves.read());
+  await live(saves.assertCurrent(snapshot));
+  current=snapshot;
   unavailable=false;
   if(current.status==='fallback')status('Copia precedente usata: cursore o copia attiva incoerenti.');
 }
@@ -57,27 +90,16 @@ function restoreSession(){
   session=startSession(current);
 }
 async function finalize(){
-  try{await saves.commit(candidate);}
-  catch(e){
-    if(e.code==='stale'){
-      session?.close();session=null;candidate=null;picked=null;$('preview').textContent='';
-      try{await refresh();}catch{current=null;unavailable=true;}
-    }
-    throw e;
-  }
+  const target=candidate;
+  await live(saves.commit(target));
   // Preserve candidate if post-commit read fails: retry checks IDB before writing.
   await refresh();
-  if(current.value?.checkpointId!==candidate.checkpointId||current.value.generation!==candidate.generation){
-    session?.close();session=null;candidate=null;picked=null;$('preview').textContent='';
-    status('Nel frattempo un’altra scheda ha aggiornato il checkpoint. Riapri la sessione dal consolidato.');
-    // Tell the outer task not to advance its obsolete session.
-    const fault=new Error();fault.code='stale';throw fault;
-  }
+  if(current.value?.checkpointId!==target.checkpointId||current.value.generation!==target.generation)fail('stale');
   candidate=null;
   status('Checkpoint confermato da IndexedDB.');
 }
 $('new').onclick=action(async()=>{
-  candidate=await saves.prepare(synthetic(),{kind:'initial',expected:current});
+  candidate=await live(saves.prepare(synthetic(),{kind:'initial',expected:current}));
   await finalize(); restoreSession();
 });
 $('load').onclick=action(async()=>{
@@ -85,6 +107,7 @@ $('load').onclick=action(async()=>{
   if(current.status==='ready')status('Sessione ripresa dall’ultimo consolidato, con una nuova epoca.');
 });
 $('action').onclick=action(async()=>{
+  await live(saves.assertCurrent(current));
   if(session.apply({epoch:session.epoch,turn:session.status().turn,id:crypto.randomUUID(),kind:'demo-consume'})==='applied')
     status('Azione eseguita solo in RAM: nessun checkpoint intermedio.');
 });
@@ -93,7 +116,7 @@ $('close').onclick=action(async()=>{
   state.turn++; state.events=state.events.filter(e=>e.expires>=state.turn);
   state.journal.push({id:'j-'+state.journal.length,turn:state.turn,event:'fine-turno'});
   state.randomness.cursor++;
-  candidate=await saves.prepare(state,{kind:'end-turn',expected:current});
+  candidate=await live(saves.prepare(state,{kind:'end-turn',expected:current}));
   await finalize();
   session.advance(current);
 });
@@ -105,13 +128,13 @@ $('retry').onclick=action(async()=>{
   picked=null;$('preview').textContent='';
 });
 $('pause').onclick=action(async()=>{session.pause();status('Pausa di rete simulata: il tablet conserva la RAM.');});
-$('resume').onclick=action(async()=>{session.resumeAfterAlignment(true);status('Riallineamento dimostrativo: stessa sessione e stesso stato in RAM.');});
+$('resume').onclick=action(async()=>{await live(saves.assertCurrent(current));session.resumeAfterAlignment(true);status('Riallineamento dimostrativo: stessa sessione e stesso stato in RAM.');});
 $('drop').onclick=action(async()=>{session.close();session=null;await refresh();status('Sessione chiusa: le azioni non consolidate non sono state salvate.');});
 $('export').onclick=action(async()=>{
-  const raw=await saves.exportLatest();
+  const raw=await live(saves.exportLatest());
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
   const link=document.createElement('a'); link.href=url;link.download='utr-backup-riservato-demo.json';link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  downloadUrls.set(url,setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.delete(url);},2000));
   status('Scaricato l’ultimo checkpoint, non lo stato corrente in RAM.');
 });
 $('import').onchange=action(async()=>{
@@ -119,10 +142,11 @@ $('import').onchange=action(async()=>{
   picked=null;$('preview').textContent='';
   if(!f)return;
   if(f.size>LIMIT){status(messages['too-large']);return;}
-  const raw=await f.text();
-  const p=publicSummary(await examine(raw,{allowLegacy:true}));
+  const raw=await live(f.text());
+  const p=publicSummary(await live(examine(raw,{allowLegacy:true})));
   // Bind the confirmation to the currently observed destination, not a later DB head.
-  const expected=await saves.read({forImport:true});
+  const expected=await live(saves.read({forImport:true}));
+  await live(saves.assertCurrent(expected));
   picked={raw,expected};
   $('preview').textContent='Turno '+p.turn+' · personaggi '+p.crew+' · versione '+p.schema
     +(p.migrationRequired?' · verrà migrata una copia dimostrativa':'')
@@ -130,11 +154,11 @@ $('import').onchange=action(async()=>{
   status('File verificato, nessuna scrittura. Conferma solo a sessione chiusa.');
 });
 $('confirm').onclick=action(async()=>{
-  candidate=await saves.prepareImport(picked.raw,{expected:picked.expected,confirmed:true});
+  candidate=await live(saves.prepareImport(picked.raw,{expected:picked.expected,confirmed:true}));
   await finalize();picked=null;$('preview').textContent='';$('import').value='';
 });
 await action(async()=>{
-  try{saves=localSaves(await openSaves());await refresh();}
+  try{saves=localSaves(await live(openSaves(undefined,{signal:lifetime.signal,onInvalidated:invalidate})));await refresh();}
   catch(e){unavailable=true;throw e;}
   if(current.status==='empty')status('Nessuna campagna locale. Puoi creare una campagna sintetica o importare un backup.');
   if(current.status==='ready')status('Checkpoint integro trovato. Nessun turno è in corso.');

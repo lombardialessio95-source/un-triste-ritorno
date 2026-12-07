@@ -16,17 +16,38 @@ const idbFault = e => {
   if(['SecurityError','NotAllowedError','InvalidStateError'].includes(e?.name)) return new SaveFault('storage-denied');
   return new SaveFault('storage-abort');
 };
-export function openSaves(name='utr-f0-save-demo') {
+export function openSaves(name='utr-f0-save-demo',{signal,onInvalidated}={}) {
   return new Promise((resolve,reject)=>{
-    let request, blocked=false;
+    let request, retired=false;
+    const failure=code=>reject(new SaveFault(code));
+    const aborted=()=>{retired=true;failure('storage-invalidated');};
+    if(signal?.aborted){aborted();return;}
     try { request=indexedDB.open(name,1); } catch(e) { reject(idbFault(e)); return; }
-    request.onupgradeneeded=()=>request.result.createObjectStore(storeName);
-    request.onerror=()=>reject(idbFault(request.error));
-    request.onblocked=()=>{blocked=true;reject(new SaveFault('storage-blocked'));};
+    signal?.addEventListener('abort',aborted,{once:true});
+    const cleanup=()=>signal?.removeEventListener('abort',aborted);
+    request.onupgradeneeded=()=>{
+      if(signal?.aborted){request.transaction.abort();return;}
+      if(!request.result.objectStoreNames.contains(storeName))request.result.createObjectStore(storeName);
+    };
+    request.onerror=()=>{cleanup();reject(idbFault(request.error));};
+    request.onblocked=()=>{retired=true;cleanup();failure('storage-blocked');};
     request.onsuccess=()=>{
+      cleanup();
       const db=request.result;
-      if(blocked){db.close();return;}
-      db.onversionchange=()=>db.close();
+      if(retired||signal?.aborted){db.close();return;}
+      const invalidate=reason=>{
+        signal?.removeEventListener('abort',close);
+        db.removeEventListener('versionchange',versionchange);
+        db.removeEventListener('close',unexpectedClose);
+        db.close();
+        onInvalidated?.(reason);
+      };
+      const close=()=>invalidate('storage-invalidated');
+      const versionchange=()=>invalidate('storage-versionchange');
+      const unexpectedClose=()=>invalidate('storage-invalidated');
+      db.addEventListener('versionchange',versionchange);
+      db.addEventListener('close',unexpectedClose);
+      signal?.addEventListener('abort',close,{once:true});
       resolve(db);
     };
   });
@@ -90,6 +111,16 @@ export function localSaves(db, testOnly={}) {
     snapshots.set(opaque,result);
     return opaque;
   };
+  async function assertCurrent(snapshot) {
+    const expected=snapshots.get(snapshot);
+    if(!expected)fail('expected-head');
+    // Digest validation awaits Web Crypto outside the IDB transaction; compare
+    // the exact image again, not just its generation, before publishing it.
+    return transaction(db,'readonly',raw=>{
+      if(!raw.every((v,i)=>valueEqual(v,expected.raw[i])))fail('stale');
+      return true;
+    });
+  }
   const prepared=new WeakMap();
   async function prepareInternal(state,{expected,kind,checkpointId=crypto.randomUUID()},source) {
     if(!['initial','end-turn','import'].includes(kind))fail('boundary');
@@ -149,7 +180,7 @@ export function localSaves(db, testOnly={}) {
     const saved=snapshots.get(active);
     return saved.raw[saved.slot];
   };
-  return {read,prepare,prepareImport,commit,exportLatest};
+  return {read,assertCurrent,prepare,prepareImport,commit,exportLatest};
 }
 
 export function startSession(snapshot) {
