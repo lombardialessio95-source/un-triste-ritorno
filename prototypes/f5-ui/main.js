@@ -56,6 +56,13 @@ const content={
  pausa:()=>mode()+row(link('phone/riconnessione','Apri riconnessione'))
  }
 };
+function revealCurrentRoute(){
+ const a=nav.querySelector('[aria-current=page]');
+ if(!a||nav.scrollWidth<=nav.clientWidth)return;
+ const item=a.getBoundingClientRect(), box=nav.getBoundingClientRect(), gutter=3;
+ if(item.left<box.left+gutter)nav.scrollLeft+=item.left-box.left-gutter;
+ else if(item.right>box.right-gutter)nav.scrollLeft+=item.right-box.right+gutter;
+}
 async function render(){
  const raw=location.hash.slice(1).split('/'), type=raw[0]==='phone'?'phone':'tablet', routes=screens[type];
  const [screen,title]=routes.find(([id])=>id===raw[1])??routes[0], key=type+'/'+screen, next=++generation;
@@ -64,16 +71,25 @@ async function render(){
  if(changed){
   status.textContent='';
   nav.innerHTML=routes.map(([id,n])=>'<a href="#'+type+'/'+id+'"'+(id===screen?' aria-current="page"':'')+'>'+n+'</a>').join('');
+  revealCurrentRoute();
   for(const a of document.querySelectorAll('[data-device]')){if(a.dataset.device===type)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  }
- let data=null;
+ let data=null, unavailable=false;
  if(type==='phone'&&(screen==='messaggi'||(screen==='indagine'&&S.role==='comando'))){
-  const {privateDemo}=await import('./personal.js'); if(next!==generation)return; data=privateDemo(S.role,screen);
+  try{
+   const {privateDemo}=await import('./personal.js');
+   if(next!==generation)return false;
+   data=privateDemo(S.role,screen);
+  }catch{
+   if(next!==generation)return false;
+   unavailable=true;
+  }
  }
- view.innerHTML='<header class="page-head"><div class="eyebrow">'+(type==='tablet'?'PLANCIA PUBBLICA':'TERMINALE DI ANTEPRIMA')+'</div><h1>'+title+'</h1></header>'+content[type][screen](data);
+ view.innerHTML='<header class="page-head"><div class="eyebrow">'+(type==='tablet'?'PLANCIA PUBBLICA':'TERMINALE DI ANTEPRIMA')+'</div><h1>'+title+'</h1></header>'+ (unavailable?panel('Contenuto non disponibile',p('Il contenuto dimostrativo non è stato caricato.')+row(link('phone/personaggi','Torna alla scelta profilo'))):content[type][screen](data));
  view.dataset.screen=key;document.title=title+' | Un triste ritorno';if(changed)view.focus({preventScroll:true});
+ return true;
 }
-function focusAfter(selector){void render().then(()=>{(view.querySelector(selector)??view).focus({preventScroll:true});});}
+function focusAfter(selector){void render().then(current=>{if(current)(view.querySelector(selector)??view).focus({preventScroll:true});});}
 document.addEventListener('click',e=>{
  if(e.target.closest('.skip')){e.preventDefault();view.focus();return;}
  const b=e.target.closest('button[data-action]'); if(!b||b.disabled)return;
@@ -87,7 +103,7 @@ document.addEventListener('click',e=>{
   status.textContent='Anteprima selezionata: '+b.textContent.trim()+'. Nessun effetto di gioco.';
  }else if(['sector','theme','role','session','enemy','count','room','combat','advice','executive'].includes(action)){
   S[{session:'mode',enemy:'target'}[action]??action]=['sector','theme','enemy','count'].includes(action)?Number(value):value;
-  if(action==='sector')S.selected=null;if(action==='advice')S.executive=null;focusAfter('[data-action='+action+'][aria-pressed=true]');
+  if(action==='sector')S.selected=null;if(action==='advice')S.executive=null;if(action==='role')status.textContent='';focusAfter('[data-action='+action+'][aria-pressed=true]');
  }
 });
 document.addEventListener('submit',e=>{
@@ -98,4 +114,6 @@ document.addEventListener('submit',e=>{
   status.textContent=['attuale','visitata'].includes(cell?.kind)?'Coordinata non selezionabile in questa fixture.':'Coordinata valida per anteprima. Nessun salto eseguito.';
  }
 });
-window.addEventListener('hashchange',()=>void render());void render();
+window.addEventListener('hashchange',()=>void render());
+window.addEventListener('resize',revealCurrentRoute,{passive:true});
+void render();

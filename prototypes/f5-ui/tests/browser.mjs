@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
 const screenshots=process.env.UI_EVIDENCE;
-let browser;const report={pass:[],fail:[],metrics:{},screenshots:[]};
+let browser;const report={pass:[],fail:[],metrics:{},screenshots:[],matrix:[]};
 async function test(name,fn){try{await fn();report.pass.push(name);}catch(e){report.fail.push([name,String(e)]);}}
 const routes=[...tablet.map(x=>['tablet',...x]),...phone.map(x=>['phone',...x])];
 function instrument(){
@@ -38,7 +38,7 @@ async function matrix(page,type,id,title){
  assert.equal(await page.locator('#routes a').count(),type==='tablet'?12:14);
  const a=await page.evaluate(()=>{
   const rect=(el)=>el.getBoundingClientRect();
-  const act=[...document.querySelectorAll('button:not(:disabled), .button, .top nav a, #routes a, input')];
+  const act=[...document.querySelectorAll('button:not(:disabled), .button, .top a, #routes a, input, .scroll')];
   const touch=act.filter(x=>rect(x).height<43.95||rect(x).width<43.95).map(x=>x.textContent);
   const clipped=(el)=>{
    const bounds=rect(el);let l=bounds.left,r=bounds.right,t=bounds.top,b=bounds.bottom;
@@ -51,12 +51,15 @@ async function matrix(page,type,id,title){
   const overlaps=[];const items=act.map(el=>[el,clipped(el)]);
   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
     const [x,a]=items[i],[y,b]=items[j];
+    if(x.contains(y)||y.contains(x))continue;
     if(Math.min(a[1],b[1])-Math.max(a[0],b[0])>1&&Math.min(a[3],b[3])-Math.max(a[2],b[2])>1)overlaps.push([x.textContent,y.textContent]);
   }
+  const route=document.querySelector('#routes [aria-current=page]'), nav=document.querySelector('#routes');
+  const currentRouteVisible=rect(route).left>=rect(nav).left-1 && rect(route).right<=rect(nav).right+1;
   const parse=x=>x.match(/[0-9.]+/g)?.slice(0,3).map(Number);
   const lum=x=>x.map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
   let minContrast=21;const deficiencies=[];
-  for(const el of document.querySelectorAll('h1,h2,p,label,.muted,.tag,.badge,.eyebrow,button:not(:disabled),#routes a,input')){
+  for(const el of document.querySelectorAll('h1,h2,p,label,.muted,.tag,.badge,.eyebrow,button:not(:disabled),#routes a,input,.top a')){
    if(!el.textContent.trim() && !el.matches('input'))continue;
    const fg=parse(getComputedStyle(el).color);
    let bg;
@@ -65,18 +68,19 @@ async function matrix(page,type,id,title){
    const [u,v]=[lum(fg),lum(bg)].sort((a,b)=>b-a), ratio=(u+.05)/(v+.05);
    minContrast=Math.min(minContrast,ratio);if(ratio<4.5)deficiencies.push([el.textContent,ratio]);
   }
-  return {overflow:document.documentElement.scrollWidth-innerWidth,minContrast,deficiencies,touch,overlaps};
+  return {overflow:document.documentElement.scrollWidth-innerWidth,minContrast,deficiencies,touch,overlaps,currentRouteVisible};
  });
  assert(a.overflow<=1,'overflow pagina '+a.overflow);
  assert.deepEqual(a.deficiencies,[],'contrasto insufficiente');
  assert.deepEqual(a.touch,[],'bersagli troppo piccoli');
  assert.deepEqual(a.overlaps,[],'controlli sovrapposti');
- return a.minContrast;
+ assert(a.currentRouteVisible,'voce attuale nascosta nella navigazione');
+ return a;
 }
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.UI_BROWSER?{executablePath:process.env.UI_BROWSER}:{})});
  report.browser=browser.version();
- const devices=[['desktop',1440,900,false],['tablet-orizz',1024,768,true],['tablet-vert',768,1024,true],['phone-vert',360,800,true],['phone-orizz',800,360,true],['phone-stretto',320,640,true]];
+ const devices=[['desktop',1440,900,false],['tablet-orizz',1024,768,true],['tablet-vert',768,1024,true],['phone-vert',360,800,true],['phone-orizz',800,360,true],['phone-stretto',320,640,true],['phone-stretto-orizz',640,320,true],['phone-375',375,667,true],['phone-390',390,844,true],['phone-414',414,896,true],['phone-430',430,932,true],['phone-430-orizz',932,430,true]];
  let min=21,n=0;
  for(const [name,width,height,touch] of devices){
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:touch});
@@ -85,7 +89,9 @@ try{
   page.on('request',r=>net.push(r.url()));page.on('pageerror',err=>errors.push(err.message));
   await page.goto(base);
   for(const [type,id,title] of routes){
-   await test(name+' '+type+'/'+id,async()=>{min=Math.min(min,await matrix(page,type,id,title));n++;});
+   const row={profile:name,width,height,route:type+'/'+id,title,status:'failed'};
+   await test(name+' '+type+'/'+id,async()=>{try{const a=await matrix(page,type,id,title);min=Math.min(min,a.minContrast);n++;Object.assign(row,{status:'passed',contrast:Number(a.minContrast.toFixed(2)),overflow:a.overflow,currentRouteVisible:a.currentRouteVisible});}catch(e){row.error=String(e);throw e;}});
+   report.matrix.push(row);
   }
   await test(name+' assenza errori e rete esterna',()=>{assert.deepEqual(errors,[]);assert(net.every(url=>url.startsWith(base)));});
   await ctx.close();
@@ -158,6 +164,61 @@ try{
   await open('tablet','voti');await page.getByRole('button',{name:'Simula suggerimento: proseguire'}).tap();
   await page.getByRole('button',{name:'Simula decisione: ritirarsi'}).tap();await page.getByText('La decisione diverge dal suggerimento.').waitFor();
  });
+ await test('tutta la navigazione tramite link reali e ritorno dal finale',async()=>{
+  for(const [type,items] of [['tablet',tablet],['phone',phone]]){
+   await page.locator('[data-device='+type+']').tap();
+   await page.locator('#view[data-screen="'+type+'/'+items[0][0]+'"]').waitFor();
+   for(const [id,title] of items){
+    await page.locator('#routes a[href="#'+type+'/'+id+'"]').tap();
+    await page.locator('#view[data-screen="'+type+'/'+id+'"]').waitFor();
+    assert.equal(await page.locator('h1').innerText(),title);
+    if(type==='tablet')assert.doesNotMatch(await page.locator('body').innerText(),/F4-PRIVATO/);
+   }
+  }
+  await page.locator('[data-device=tablet]').tap();
+  await page.locator('#routes a[href="#tablet/finale"]').tap();
+  await page.locator('#view[data-screen="tablet/finale"]').waitFor();
+  assert.match(await page.locator('main').innerText(),/Esito collettivo: vittoria/);
+  await page.getByRole('link',{name:'Torna al menu'}).tap();
+  await page.locator('#view[data-screen="tablet/menu"]').waitFor();
+ });
+ await test('ridimensionamento verticale/orizzontale: sezione attiva resta visibile',async()=>{
+  await open('phone','pausa');
+  for(const [width,height] of [[320,640],[640,320],[430,932],[932,430],[1024,768]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const nav=document.querySelector('#routes').getBoundingClientRect();
+    const item=document.querySelector('#routes a[aria-current=page]').getBoundingClientRect();
+    return item.left>=nav.left-1&&item.right<=nav.right+1;
+   });
+   assert.equal(await page.locator('#view').getAttribute('data-screen'),'phone/pausa');
+  }
+ });
+ await test('passaggio profilo: nessuna ricevuta della precedente indagine e ritorno pubblico',async()=>{
+  await open('phone','indagine');const captain=page.getByRole('button',{name:'Capitana Mara'});
+  if(await captain.getAttribute('aria-pressed')!=='true')await captain.tap();
+  await page.getByRole('button',{name:'Interroga Vera'}).tap();
+  assert.match(await page.locator('#status').innerText(),/Interroga Vera/);
+  await page.getByRole('button',{name:'Tecnico Neri'}).tap();
+  await page.getByRole('heading',{name:'Non autorizzato'}).waitFor();
+  assert.doesNotMatch(await page.locator('body').innerText(),/Interroga Vera|F4-PRIVATO/);
+  await open('tablet','finale');
+  assert.equal(await page.locator('#status').innerText(),'');
+ });
+ await test('errore di caricamento fixture riservata: fallback neutro e nav pubblica',async()=>{
+  const cold=await ctx.newPage(),errors=[];
+  try{
+   cold.on('pageerror',err=>errors.push(err.message));
+   await cold.route('**/personal.js', route=>route.abort('failed'));
+   await cold.goto(base+'#phone/messaggi');
+   await cold.getByRole('heading',{name:'Contenuto non disponibile'}).waitFor();
+   assert.equal(await cold.locator('h1').innerText(),'Messaggi e obiettivi');
+   assert.doesNotMatch(await cold.locator('body').innerText(),/F4-PRIVATO/);
+   await cold.locator('[data-device=tablet]').tap();
+   await cold.locator('#view[data-screen="tablet/menu"]').waitFor();
+   assert.deepEqual(errors,[]);
+  }finally{await cold.close();}
+ });
  const devtools=await ctx.newCDPSession(page);await devtools.send('Performance.enable');await devtools.send('HeapProfiler.enable');
  async function stats(){
   await devtools.send('HeapProfiler.collectGarbage');
@@ -181,7 +242,7 @@ try{
  });
  if(screenshots){
   await fs.mkdir(screenshots,{recursive:true});
-  for(const [t,i,w,h,mode] of [['tablet','galassia',1024,768],['tablet','dungeon',1024,768],['tablet','evento',768,1024],['phone','scheda',360,800],['phone','combattimento',360,800],['phone','pausa',800,360,'errore']]){
+  for(const [t,i,w,h,mode] of [['tablet','galassia',1024,768],['tablet','dungeon',1024,768],['tablet','evento',768,1024],['phone','scheda',360,800],['phone','combattimento',360,800],['phone','pausa',800,360,'errore'],['phone','riconnessione',320,640,'allineamento'],['tablet','finale',430,932]]){
    await page.setViewportSize({width:w,height:h});await open(t,i);
    if(mode)await page.locator('[data-action=session][data-value='+mode+']').tap();
    const fn=t+'-'+i+'.png';await page.screenshot({path:path.join(screenshots,fn),fullPage:true,animations:'disabled'});report.screenshots.push(fn);

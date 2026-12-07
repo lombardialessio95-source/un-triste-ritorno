@@ -28,3 +28,7 @@ Il file data.js già generato permette di aprire il prototipo senza compilatore.
 Opzionali: PLAYWRIGHT_MODULE impostato alla cartella di un'installazione esistente di Playwright; UI_BROWSER per scegliere un binario Chromium specifico. L'output JSON riporta riusciti/falliti, metriche CDP e i nomi delle eventuali schermate PNG. Le dimensioni sono viewport emulate; l'esecuzione usa Chromium reale ma non dispositivi fisici.
 
 Limiti: asset illustrativi astratti/segnaposti, nessuna compatibilità Safari/Firefox o prova di assistive technologies attestata, nessuna prova di batteria/GPU o sessione lunga reale.
+
+## Consolidamento F5-PRE-A-C
+
+La prova estesa controlla tutte le 26 viste su 12 profili, inclusi telefono verticale a 320/360/375/390/414/430 px e orizzontale a 640/800/932 px. Il JSON include la matrice con dimensioni, stato, contrasto campionato, overflow e visibilità della voce corrente. La prova visita le schermate anche attraverso i link reali, ridimensiona lo stesso terminale e passa per conclusione e ritorno al menu. I PNG sono screenshot a pagina intera. Un modulo privato demo non disponibile lascia la navigazione utilizzabile e mostra un messaggio neutro; il cambio di profilo azzera le notifiche della fixture precedente. Questo non è un controllo di sicurezza per dati reali.
