@@ -32,13 +32,14 @@ export class SessionCoordinator{
  private readonly root:string;private status:SessionStatus;
  private expected:string[]=[];private present:PresenceMap={};private members:Record<string,boolean>={};
  private connection:string|undefined;private signature='';private localVersion=0;
- private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;
+ private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;private ending=false;private terminalCandidate:SessionStatus|undefined;private terminalUncertain=false;private terminalResult:'none'|'pending'|'denied'|'uncertain'|'confirmed'='none';private work:Promise<void>|undefined;
  private offs:(()=>void)[]=[];private listenerGeneration=0;private listenerFault=false;private observed=new Set<string>();private readonly abort=new AbortController();
  readonly timer=new ActiveTimer();
  constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{}){
   this.root=roomRoot(code);this.status=initialSession(epoch);seq.pause();
  }
  get phase(){return this.status.phase;}
+ get termination(){return this.terminalResult;}
  get roster(){return [...this.expected];}
  private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);}
  private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
@@ -106,7 +107,7 @@ export class SessionCoordinator{
  }
  private async publish(phase:Phase,generation:string,counter:number,version?:number):Promise<SessionStatus>{
   const remote=await this.read('session') as SessionStatus|null;
-  if(!this.live||!this.connection||!remote||remote.epoch!==this.status.epoch||remote.phase==='terminated')throw Error('Stato sessione non verificabile');
+  if(!this.live||this.ending||!this.connection||!remote||remote.epoch!==this.status.epoch||remote.phase==='terminated')throw Error('Stato sessione non verificabile');
   if(version!==undefined&&version!==this.localVersion)throw Error('Transizione obsoleta');
   const candidate:SessionStatus={phase,generation,epoch:remote.epoch,revision:uuid(),previous:remote.revision,counter,count:this.expected.length,ownerConnection:this.connection};
   try{await bounded(this.t.write(this.root+'/session',candidate),this.timeout,this.abort.signal);}
@@ -118,10 +119,10 @@ export class SessionCoordinator{
  kick(){
   if(!this.live||this.phase==='waiting'||this.phase==='terminated')return;
   this.dirty=true;if(this.running)return;
-  this.running=true;void this.loop();
+  this.running=true;this.work=this.loop();
  }
  private async loop(){
-  try{while(this.live&&this.dirty){this.dirty=false;try{await this.step();}catch(e){if(this.live){this.seq.pause();this.timer.pause();this.needsFence=true;this.setPhase('suspended');this.show(String(e));}}}}
+  try{while(this.live&&this.dirty){this.dirty=false;try{if(this.ending)await this.finishTermination();else await this.step();}catch(e){if(this.live){this.seq.pause();this.timer.pause();this.needsFence=true;this.setPhase('suspended');this.show(String(e));}}}}
   finally{this.running=false;}
  }
  private async step(){
@@ -139,14 +140,14 @@ export class SessionCoordinator{
   if(this.listenerFault||this.observed.size!==3)return;
   const version=this.localVersion,connection=this.connection;
   const [presence,members,admissions,players,pub,tablet]=await Promise.all(['presence','members','admissions','players','public','tabletPresence'].map(p=>this.read(p)));
-  if(!this.live||version!==this.localVersion||!connection||connection!==this.connection)return;
+  if(!this.live||this.ending||version!==this.localVersion||!connection||connection!==this.connection)return;
   const p=(presence??{}) as PresenceMap,m=(members??{}) as Record<string,boolean>,a=(admissions??{}) as Record<string,Admission>,pl=(players??{}) as Record<string,string>;
   if(currentConnection({tablet:(tablet??{}) as PresenceRecord},'tablet')!==connection||!this.expected.every(uid=>m[uid]===true&&currentConnection(p,uid)))return;
   const projection=pub as {epoch?:string;counter?:number}|null;
   if(projection?.epoch!==this.seq.snapshot.epoch||projection.counter!==this.seq.snapshot.counter||this.seq.inFlight)throw Error('Stato non riconciliato');
   if(this.phase!=='aligning'){
    const aligning=await this.publish('aligning',uuid(),this.seq.snapshot.counter,version);
-   if(!this.live)return;
+   if(!this.live||this.ending)return;
    if(version!==this.localVersion){this.needsFence=true;return;}
    this.status=aligning;this.show();this.dirty=true;return;
   }
@@ -156,20 +157,53 @@ export class SessionCoordinator{
    const data=await this.read('private/'+uid) as {notice?:string}|null;
    if((data?.notice??'')!==acks[uid]?.notice)return;
   }
-  if(!this.live||version!==this.localVersion||connection!==this.connection)return;
+  if(!this.live||this.ending||version!==this.localVersion||connection!==this.connection)return;
   const active=await this.publish('active',this.status.generation,this.seq.snapshot.counter,version);
-  if(!this.live)return;
+  if(!this.live||this.ending)return;
   if(version!==this.localVersion||connection!==this.connection){this.needsFence=true;return;}
   this.status=active;this.seq.resume(active.generation);this.timer.start();this.show();
  }
  async terminate(){
   if(!this.live||this.phase==='terminated')return;
-  this.seq.pause();this.timer.pause();this.localVersion++;
-  if(!this.connection){this.setPhase('suspended');throw Error('Terminazione non confermata: tablet offline');}
-  if(this.running){this.invalidate('Transizione in corso: ripetere terminazione');throw Error('Transizione in corso');}
-  this.running=true;
-  try{this.status=await this.publish('terminated',uuid(),this.seq.snapshot.counter);await this.seq.settlePaused(true);this.show();this.seq.close();}
-  finally{this.running=false;}
+  if(this.phase==='waiting')throw Error('Sessione non avviata');
+  this.ending=true;this.seq.pause();this.timer.pause();this.localVersion++;
+  if(this.terminalResult==='none'||this.terminalResult==='denied')this.terminalResult='pending';
+  this.setPhase('suspended');this.show('Terminazione in verifica');
+  this.kick();await this.work;
+ }
+ private async finishTermination(){
+  if(!this.live||!this.ending)return;
+  this.seq.pause();this.timer.pause();
+  try{
+   if(!this.connection)throw Error('Tablet offline');
+   let remote=await this.read('session') as SessionStatus|null;
+   if(!this.live||!remote||remote.epoch!==this.status.epoch)throw Error('Stato terminale non verificabile');
+   if(remote.phase!=='terminated'){
+    if(this.terminalCandidate&&this.terminalCandidate.previous!==remote.revision){
+     // CAS predecessor has changed: old candidate can no longer commit.
+     this.terminalCandidate=undefined;this.terminalUncertain=false;
+    }
+    const candidate=this.terminalCandidate??{phase:'terminated',generation:uuid(),epoch:remote.epoch,revision:uuid(),previous:remote.revision,counter:this.seq.snapshot.counter,count:this.expected.length,ownerConnection:this.connection};
+    this.terminalCandidate=candidate;
+    if(!this.live||!this.connection)throw Error('Tablet offline');
+    let error:unknown;const wasUncertain=this.terminalUncertain;
+    this.terminalUncertain=true;
+    try{await bounded(this.t.write(this.root+'/session',candidate),this.timeout,this.abort.signal);}
+    catch(e){error=e;}
+    remote=await this.read('session') as SessionStatus|null;
+    if(!this.live||!remote||remote.epoch!==candidate.epoch)throw Error('Stato terminale non verificabile');
+    if(remote.phase!=='terminated'){
+     if(remote.revision!==candidate.previous||(!wasUncertain&&denied(error))){
+      this.terminalUncertain=false;this.terminalResult='denied';this.show('Terminazione non avvenuta; ripetere esplicitamente');return;
+     }
+     throw Error('Pubblicazione terminale non confermata');
+    }
+   }
+   this.terminalResult='confirmed';this.terminalUncertain=false;this.show('Terminazione confermata; riconciliazione');
+   if(!await this.seq.settlePaused(true))throw Error('Pubblicazione ancora incerta');
+   if(!this.live)return;
+   this.status=remote;this.seq.close();this.listenerGeneration++;this.offs.splice(0).forEach(f=>f());this.dirty=false;this.show();
+  }catch(e){if(this.live){if(this.terminalResult!=='confirmed')this.terminalResult='uncertain';this.setPhase('suspended');this.show((this.terminalResult==='confirmed'?'Terminazione confermata; riconciliazione incompleta: ':'Terminazione incerta: ')+String(e));}}
  }
  close(){if(!this.live)return;this.live=false;this.listenerGeneration++;this.seq.pause();this.timer.pause();this.abort.abort();this.offs.splice(0).forEach(f=>f());this.seq.close();}
 }

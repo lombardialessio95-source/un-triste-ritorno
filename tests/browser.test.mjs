@@ -754,7 +754,7 @@ for(const size of [3,12])test('F0-D '+size+' real SDK clients presence, readines
     check((await owner.readServer(root+'/public')).counter===size*2,'revoked no rollback');
     const result={clients:size,accepted:s.snapshot.counter,receipts:Object.values(receipts).flatMap(Object.values).length,measurements,ops:{...ops},sameUID:true,staleRejected:true};
     return result;
-   }finally{controller?.close();tabletPresence?.close();readiness.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
+   }finally{controller?.close();tabletPresence?.close();readiness.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));console.log('F0DT CLEANUP '+JSON.stringify({size,subs:ops.subs,stops:ops.stops,residual:ops.subs-ops.stops}));if(ops.subs!==ops.stops)throw Error('Residual D subscriptions');}
   },size);
   console.log('F0-D SDK '+JSON.stringify(result));assert.equal(result.clients,size);assert.equal(result.accepted,size*2);assert.equal(result.receipts,size*2);assert.equal(result.sameUID,true);assert.equal(result.staleRejected,true);
  }finally{await ctx.close();}
@@ -843,5 +843,43 @@ test('F0-D real emulator publication ACK lost, pause fencing and voluntary absen
    return {committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates,absentMembershipPreserved:true,stalePublicationDenied:true};
   }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));}
  });console.log('F0-D ACK '+JSON.stringify(evidence));assert.deepEqual(evidence,{committedBeforePause:true,ramDuringLostAck:0,ramAfterReconcile:1,finalCounter:2,updates:2,absentMembershipPreserved:true,stalePublicationDenied:true});}
+ finally{await ctx.close();}
+});
+
+test('F0DT L02 real SDK marker errors cause global pause, new barrier and clean subscriptions',{timeout:90000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{createSessionRoom,SessionCoordinator}=await import('/network/session.js'),{ConnectionPresence}=await import('/network/presence.js'),{PhoneReadiness}=await import('/network/readiness.js'),{RoomSequencer}=await import('/network/sequencer.js'),{requestJoin,decide}=await import('/network/rooms.js');
+  const opened=[],phones=[],states=[],logs=[],subs=[];let s,controller,tabletPresence,markerFault,hold=false;
+  const open=async()=>{const t=await openEmulator();opened.push(t);return t;};
+  const check=(v,m)=>{if(!v)throw Error(m);};
+  const until=async(fn,label)=>{const end=Date.now()+15000;while(!fn()){if(Date.now()>end)throw Error('Timeout '+label+' '+JSON.stringify(logs.slice(-5)));await new Promise(ok=>setTimeout(ok,15));}};
+  try{
+   const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code,clients=await Promise.all(Array.from({length:3},open));
+   await Promise.all(clients.map(p=>requestJoin(p,code,'Alex')));const admissions=await Promise.all(clients.map(p=>decide(owner,code,p.uid,true)));
+   s=new RoomSequencer(owner,code,'e1',(_s,phase)=>{if(phase==='uncertain')controller?.syncUncertain();});
+   controller=new SessionCoordinator(owner,code,'e1',s,(phase,_remaining,detail)=>logs.push({phase,detail}));
+   controller.startListening();tabletPresence=new ConnectionPresence(owner,root,id=>controller.localConnection(id),e=>controller.connectionError(e),5000,true);tabletPresence.start();s.start();
+   for(let i=0;i<3;i++){const raw=clients[i],t={...raw,subscribe:(p,next,error)=>{
+    const row={p,active:true};subs.push(row);const off=raw.subscribe(p,next,error);
+    if(i===0&&p.includes('/tabletPresence/links/'))markerFault=()=>error(Error('controlled tablet marker fault'));
+    return()=>{if(row.active){row.active=false;off();}};
+   }};const ready=new PhoneReadiness(t,code,admissions[i].playerId,async()=>i!==0||!hold,()=>{},(status,can)=>states[i]={phase:status?.phase,can});phones.push(ready);ready.start();}
+   await until(()=>!!tabletPresence.current,'owner marker');await controller.begin();await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'initial');
+   const old=(await owner.readServer(root+'/presence/'+clients[0].uid)).current,g=phones[0].generation;
+   const stale=markerFault;markerFault();check(!phones[0].canSend,'gate');
+   await until(()=>controller.phase==='suspended','global pause');
+   check((await owner.readServer(root+'/presence/'+clients[0].uid+'/links/'+old))==='gone','native retired marker');
+   hold=true;phones[0].availability(true);await until(()=>controller.phase==='aligning','alignment');check(!phones[0].canSend,'hold');
+   stale();check(controller.phase==='aligning','obsolete marker callback');markerFault();
+   await until(()=>controller.phase==='suspended','second global pause');
+   hold=false;phones[0].availability(true);await until(()=>controller.phase==='active'&&phones.every(p=>p.canSend),'recovered');
+   const now=await owner.readServer(root+'/presence/'+clients[0].uid);check(now.current!==old&&phones[0].generation!==g,'new barrier');
+   check((await owner.readServer(root+'/members/'+clients[0].uid))===true,'membership conserved');
+   check((await owner.readServer(root+'/admissions/'+clients[0].uid)).playerId===admissions[0].playerId,'identity');
+   await controller.terminate();check(controller.phase==='terminated','terminated');
+   return {activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true};
+  }finally{controller?.close();tabletPresence?.close();phones.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));check(subs.every(x=>!x.active),'residual listeners');}
+ });console.log('F0DT SDK FAULT '+JSON.stringify(evidence));assert.deepEqual(evidence,{activeFault:true,aligningFault:true,globalPause:true,newGeneration:true,identity:true});}
  finally{await ctx.close();}
 });

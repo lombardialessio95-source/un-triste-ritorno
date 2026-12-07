@@ -33,7 +33,7 @@ function drawSession(phase:Phase,remaining:number,detail:string){
  const label=({waiting:'Attesa iniziale',active:'Attiva',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[phase]);
  const message=label+(detail?' — '+detail:'');if(sessionView.textContent!==message)sessionView.textContent=message;
  const time=Math.ceil(remaining/1000)+' s';if(timerView&&timerView.textContent!==time)timerView.textContent=time;
- if(lastPhase!==phase){lastPhase=phase;drawRoster();}
+ if(lastPhase!==phase){lastPhase=phase;drawRoster();if(phase==='terminated'){presence?.close();void scope.close();}}
  if(begin)begin.disabled=phase!=='waiting'||!presence?.current;
  if(end)end.disabled=phase==='waiting'||phase==='terminated';
  if(retrySession)retrySession.disabled=phase==='waiting'||phase==='active'||phase==='terminated';
@@ -57,7 +57,7 @@ function drawRoster(){
     const li=document.createElement('li'),label=document.createElement('span');
     label.textContent=request.name+' — '+({pending:'in attesa',accepted:'autorizzato',rejected:'rifiutato',revoked:'revocato'}[st])+(d?.status==='accepted'?' — '+d.playerId:'');
     li.dataset.status=st;li.append(label);
-    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy||sync?.phase==='uncertain'||sync?.phase==='processing'||!!session&&session.phase!=='waiting'&&title!=='Revoca';b.addEventListener('click',async()=>{
+    const action=(title:string,fn:()=>Promise<unknown>)=>{const b=document.createElement('button');b.textContent=title;b.disabled=busy||sync?.phase==='uncertain'||sync?.phase==='processing'||!!session&&(session.termination!=='none'||session.phase!=='waiting'&&title!=='Revoca');b.addEventListener('click',async()=>{
       if(!scope.active||busy||!transport||!code||sync?.phase==='uncertain'||sync?.phase==='processing'||!!session&&session.phase!=='waiting'&&title!=='Revoca')return;busy=true;drawRoster();
       try{await fn();if(scope.active)statusView.textContent='Operazione confermata';}
       catch(e){err(e);}finally{busy=false;if(scope.active)drawRoster();}

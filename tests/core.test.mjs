@@ -341,26 +341,81 @@ function dOwner(mode){
 test('F0DT E01 active marker error diagnostic',async()=>{
  const h=dPhone();await h.connect();h.align();await dWait(()=>h.writes.length===1);h.listener('/session').next({...h.session,phase:'active'});await dWait(()=>h.phone.canSend);
  h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));
- assert.equal(h.phone.canSend,false);assert.ok(h.phone.presence.current);assert.equal(h.connections.length,0);
- console.log('F0DT ORIGINAL E01-active '+JSON.stringify({canSend:h.phone.canSend,markerLive:!!h.phone.presence.current,disconnects:h.connections.length,acks:h.writes.length}));h.phone.close();
+ assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);assert.deepEqual(h.connections,[false]);
+ console.log('F0DT FIXED E01-active '+JSON.stringify({canSend:h.phone.canSend,markerLive:!!h.phone.presence.current,disconnects:h.connections.length,acks:h.writes.length}));h.phone.close();
 });
 test('F0DT E01 aligning marker error diagnostic',async()=>{
  const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;}});
- await h.connect();h.align();await entered.promise;h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));release.resolve();await dWait(()=>h.writes.length===1);
- assert.ok(h.phone.presence.current);assert.equal(h.connections.length,0);h.listener('/session').next({...h.session,phase:'active'});assert.equal(h.phone.canSend,false);
- console.log('F0DT ORIGINAL E01-aligning '+JSON.stringify({ackAfterError:h.writes.length,markerLive:!!h.phone.presence.current,disconnects:h.connections.length}));h.phone.close();
+ await h.connect();h.align();await entered.promise;h.listener('/tabletPresence/links/tablet1').error(Error('marker lost'));release.resolve();await dWait(()=>!h.phone.busy);
+ assert.equal(h.writes.length,0);assert.equal(h.phone.presence.current,undefined);assert.deepEqual(h.connections,[false]);h.listener('/session').next({...h.session,phase:'active'});assert.equal(h.phone.canSend,false);
+ console.log('F0DT FIXED E01-aligning '+JSON.stringify({ackAfterError:h.writes.length,markerLive:!!h.phone.presence.current,disconnects:h.connections.length}));h.phone.close();
 });
 test('F0DT E02 denied termination diagnostic',async()=>{
- const h=dOwner('denied');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'active');assert.equal(h.seq.isPaused,true);
- console.log('F0DT ORIGINAL E02-denied '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,paused:h.seq.isPaused}));h.owner.close();
+ const h=dOwner('denied');await h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.remote().phase,'active');assert.equal(h.seq.isPaused,true);assert.equal(h.owner.termination,'denied');
+ console.log('F0DT FIXED E02-denied '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,paused:h.seq.isPaused}));h.owner.close();
 });
 test('F0DT E02 committed termination with lost ACK and reads diagnostic',async()=>{
- const h=dOwner('lost');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await dWait(()=>!h.owner.running);await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.counts().writes,1);
- console.log('F0DT ORIGINAL E02-lost '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,...h.counts()}));h.owner.close();
+ const h=dOwner('lost');await h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.owner.termination,'uncertain');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await dWait(()=>h.owner.phase==='terminated');assert.equal(h.owner.termination,'confirmed');assert.equal(h.counts().writes,1);assert.equal(h.counts().closed,1);
+ console.log('F0DT FIXED E02-lost '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,...h.counts()}));h.owner.close();
 });
 test('F0DT E03 lost concurrent reevaluation diagnostic',async()=>{
  const h=dPhone(),entered=deferred(),release=deferred();let once=true;h.hook(async()=>{if(once){once=false;entered.resolve();await release.promise;throw Error('read error');}});
  await h.connect();h.align();await entered.promise;h.phone.kick();release.resolve();await dWait(()=>!h.phone.busy);
- assert.equal(h.reads(),4);assert.equal(h.writes.length,0);h.phone.kick();await dWait(()=>h.writes.length===1);
- console.log('F0DT ORIGINAL E03 '+JSON.stringify({readsBeforeRetry:4,readsAfterRetry:h.reads(),acks:h.writes.length}));h.phone.close();
+ assert.equal(h.reads(),8);assert.equal(h.writes.length,1);
+ console.log('F0DT FIXED E03 '+JSON.stringify({reads:h.reads(),acks:h.writes.length,explicitRetry:false}));h.phone.close();
+});
+
+import {reconcileIntent} from '../dist/network/intent.js';
+test('F0DT L02 marker subscription recovery, obsolete callback, fresh presence and alignment',async()=>{
+ const h=dPhone();await h.connect();h.align();await dWait(()=>h.writes.length===1);h.listener('/session').next({...h.session,phase:'active'});await dWait(()=>h.phone.canSend);
+ const oldMarker=h.listener('/tabletPresence/links/tablet1'),oldConnection=h.phone.presence.current;oldMarker.error(Error('marker lost'));
+ assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);oldMarker.next('live');assert.equal(h.phone.canSend,false);
+ h.phone.availability(true);h.listener('.info/connected').next(true);await dWait(()=>!!h.phone.presence.current);
+ assert.notEqual(h.phone.presence.current,oldConnection);assert.equal(h.phone.canSend,false);
+ const next={...h.session,generation:'g2',revision:'r2',previous:'r1'};h.listener('/session').next(next);h.listener('/tabletPresence/links/tablet1').next('live');
+ await dWait(()=>h.writes.length===2);assert.equal(h.writes[1][1].generation,'g2');assert.notEqual(h.writes[1][1].connection,oldConnection);
+ h.listener('/session').next({...next,phase:'active'});await dWait(()=>h.phone.canSend);oldMarker.error(Error('obsolete'));assert.equal(h.phone.canSend,true);
+ h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
+});
+test('F0DT L02 .info error, read failure and unconfirmed ACK failure close availability; explicit retry',async()=>{
+ for(const mode of ['info','read','ack']){
+  const h=dPhone();await h.connect();
+  let old;
+  if(mode==='info'){old=h.listener('.info/connected');old.error(Error('info fault'));assert.equal(h.phone.presence.current,undefined);}
+  else{
+   if(mode==='read')h.hook(async()=>{throw Error('projection fault');});
+   else h.t.write=async()=>{throw Error('ACK fault');};
+   h.align();await dWait(()=>h.connections.includes(false));
+  }
+  assert.equal(h.phone.canSend,false);assert.equal(h.phone.presence.current,undefined);
+  h.hook(undefined);h.t.write=async(p,v)=>h.writes.push([p,v]);h.phone.availability(true);
+  if(old){assert.notEqual(h.listener('.info/connected'),old);old.next(true);assert.equal(h.phone.presence.current,undefined);}
+  h.listener('.info/connected').next(true);await dWait(()=>!!h.phone.presence.current);
+  h.listener('/session').next({...h.session,generation:'g2'});h.listener('/tabletPresence/links/tablet1').next('live');await dWait(()=>h.writes.length===1);
+  h.listener('/session').next({...h.session,generation:'g2',phase:'active'});await dWait(()=>h.phone.canSend);h.phone.close();assert.ok(h.listeners.every(l=>!l.active));
+ }
+});
+test('F0DT L01 denied termination retry, retained candidate, no automatic reopen',async()=>{
+ const h=dOwner('denied');await h.owner.terminate();assert.equal(h.owner.termination,'denied');const original=h.owner.terminalCandidate;
+ h.recover();await h.owner.terminate();assert.equal(h.owner.phase,'terminated');assert.equal(h.owner.termination,'confirmed');assert.equal(h.remote().revision,original.revision);
+ assert.equal(h.counts().writes,2);assert.equal(h.counts().resumes,1);await h.owner.terminate();assert.equal(h.counts().writes,2);h.owner.close();
+});
+test('F0DT L01 termination requested during activation await suppresses local resume',async()=>{
+ const h=dOwner('ok'),entered=deferred(),release=deferred();
+ // White-box race: activation is in flight, then the owner requests termination.
+ h.owner.status={...h.remote(),phase:'aligning'};h.owner.step=async()=>{entered.resolve();await release.promise;};
+ h.owner.kick();await entered.promise;const done=h.owner.terminate();assert.equal(h.owner.phase,'suspended');assert.equal(h.seq.isPaused,true);
+ release.resolve();await done;assert.equal(h.owner.phase,'terminated');assert.equal(h.remote().phase,'terminated');assert.equal(h.counts().resumes,1);assert.equal(h.counts().closed,1);
+});
+test('F0DT L03 original intention retained, queued/receipt/old generation outcomes and late reads',async()=>{
+ const c=pingAt('pending'),status={...initialSession(epoch),phase:'aligning',generation:'new'};
+ let receipt=null,queued=null,remote=status,reads=[],online=true;const t={uid:'a',readServer:async p=>{reads.push(p);if(!online)throw Error('offline');return p.includes('/receipts/')?receipt:p.includes('/commands/')?queued:remote;}};
+ const resolve=(f='old')=>reconcileIntent(t,syncCode,c,f,status,()=>true,undefined,30);
+ online=false;assert.equal((await resolve()).kind,'uncertain');online=true;
+ queued=c;assert.equal((await resolve()).kind,'queued');
+ receipt={id:c.id,epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: pending'};assert.deepEqual(await resolve(),{kind:'terminal',receipt});
+ receipt=null;queued=null;assert.equal((await resolve('new')).kind,'uncertain');remote={...status,generation:'different'};assert.equal((await resolve()).kind,'uncertain');
+ remote=status;assert.equal((await resolve()).kind,'not-queued');assert.deepEqual(c,pingAt('pending'));
+ let active=true;const d=deferred();t.readServer=async p=>{reads.push(p);return d.promise;};const n=reads.length;
+ const r=reconcileIntent(t,syncCode,c,'old',status,()=>active,undefined,30);active=false;d.resolve(null);assert.equal((await r).kind,'uncertain');assert.equal(reads.length,n+1);
 });

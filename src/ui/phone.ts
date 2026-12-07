@@ -1,5 +1,5 @@
 import {PhoneReadiness} from '../network/readiness.js';
-import {isCommand} from '../core/schema.js';
+import {reconcileIntent} from '../network/intent.js';
 import {PageLifetime} from './lifecycle.js';
 import {newPing,sendPing,receiptPath,isReceipt,readAuthoritative,type Receipt} from '../network/receipts.js';
 import {token,type Command} from '../core/schema.js';
@@ -27,6 +27,8 @@ const send=document.querySelector<HTMLButtonElement>('#send-ping')!,receiptView=
 let liveEpoch:string|undefined,pending:Command|undefined,receiptOff:(()=>void)|undefined,sending=false;
 const sessionView=document.querySelector<HTMLElement>('#session-state');
 let readiness:PhoneReadiness|undefined,sendTransport:Transport|undefined,pendingFence:string|undefined;
+const retryPresence=document.querySelector<HTMLButtonElement>('#retry-presence');
+retryPresence?.addEventListener('click',()=>{if(scope.active&&document.visibilityState==='visible')readiness?.availability(true);});
 function sessionAllows(){return !sessionView||!!readiness?.canSend;}
 function available(visible:boolean){if(scope.active)readiness?.availability(visible);}
 document.addEventListener('visibilitychange',()=>available(document.visibilityState==='visible'));document.addEventListener('freeze',()=>available(false));document.addEventListener('resume',()=>available(document.visibilityState==='visible'));
@@ -118,19 +120,13 @@ function renderJoin(){
         if(!pending)return true;
         const c=pending;
         try{
-          const received=await readAuthoritative(t,receiptPath(room,uid,c.id),5000,scope.signal);
-          if(!current())return false;acceptTerminal(received,c);if(!pending)return true;
-          const queued=await readAuthoritative(t,root+'/commands/'+uid+'/'+c.id,5000,scope.signal);
+          const result=await reconcileIntent(t,room,c,pendingFence,s,()=>current()&&pending===c,scope.signal);
           if(!current())return false;
-          if(isCommand(queued)&&queued.id===c.id&&queued.epoch===c.epoch)return true;
-          if(queued===null&&pendingFence&&pendingFence!==s.generation){
-            // New authoritative alignment generation invalidates every earlier submission attempt.
-            const actual=await readAuthoritative(t,root+'/session',5000,scope.signal) as {generation?:string;phase?:string}|null;
-            if(!current()||actual?.generation!==s.generation||actual.phase!=='aligning')return false;
-            const after=await readAuthoritative(t,root+'/commands/'+uid+'/'+c.id,5000,scope.signal);
-            if(!current())return false;
-            if(isCommand(after)&&after.id===c.id&&after.epoch===c.epoch)return true;
-            if(after!==null)return false;
+          // A listener may already have consumed the receipt while authoritative reads ran.
+          if(pending!==c)return !pending;
+          if(result.kind==='terminal'){acceptTerminal(result.receipt,c);return !pending;}
+          if(result.kind==='queued')return true;
+          if(result.kind==='not-queued'){
             pending=undefined;pendingFence=undefined;stopReceipt();receiptView.textContent='Invio precedente non accodato: generazione chiusa';return true;
           }
           return false;
@@ -138,6 +134,7 @@ function renderJoin(){
       },(pub,priv)=>{if(current()){show(publicView,pub);show(privateView,priv);}},(s,canSend,detail)=>{
         if(!current())return;
         sessionView.textContent=(s?({waiting:'Attesa iniziale',active:canSend?'Attiva':'Attesa riallineamento',suspended:'Sospesa',aligning:'Riallineamento',terminated:'Terminata'}[s.phase]):'Sessione non verificata')+(detail?' — '+detail:'');
+        if(retryPresence)retryPresence.disabled=canSend||s?.phase==='terminated';
         refreshSend();
       });
       readiness.start();if(document.visibilityState!=='visible')readiness.availability(false);
