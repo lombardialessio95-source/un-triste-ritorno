@@ -1,0 +1,12 @@
+{
+  "deploymentDir": "dist",
+  "manifestPath": "dist/manifest.webmanifest",
+  "requiredFiles": ["dist/index.html", "dist/version.txt"],
+  "assetRoots": ["dist/assets"],
+  "sourceRoots": ["src"],
+  "allowedExternalOrigins": [],
+  "dynamicAssets": [],
+  "dynamicDependencies": [],
+  "maxFileBytes": 2000000,
+  "maxTextBytes": 4000000
+}

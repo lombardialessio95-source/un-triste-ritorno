@@ -1,0 +1,15 @@
+{
+  "versionSchema": 1,
+  "version": "0.0.0-example",
+  "commit": "0000000000000000000000000000000000000000",
+  "tree": "0000000000000000000000000000000000000000",
+  "deploymentDir": "dist",
+  "deploymentTree": "0000000000000000000000000000000000000000000000000000000000000000",
+  "versionMarker": "bundle/version.txt",
+  "artifacts": [{
+    "path": "bundle/release.zip",
+    "bytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }],
+  "rebuild": {"directoryA": "build-a", "directoryB": "build-b"}
+}

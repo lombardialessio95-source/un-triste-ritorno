@@ -1,0 +1,14 @@
+# Checklist futura · Firebase Realtime Database Spark
+**Non eseguita sul progetto operativo.** Nessun accesso, credenziale, cambiamento Rules o costo. Ricontrollare le soglie ufficiali alla data della prova; per Spark RTDB le fonti riportano 100 connessioni contemporanee, 1 GB archiviato, 10 GB scaricati/mese. Non usare le quote Firestore o hosting come valori RTDB. Nessun pass finché manca una misura rilevante o una decisione sulla soglia.
+
+| Voce | Come collaudare in un mandato autorizzato | Evidenza e criterio preventivo |
+|---|---|---|
+| Progetto e piano | Verificare progetto dedicato di UTR, piano Spark, restrizioni e margini con il proprietario. Non attivare fatturazione per proseguire. | Piano/ambiente e data, senza ID segreti; fallback e allarme noti. |
+| Connessioni contemporanee | Misurare 3 e 12 telefoni + tablet, 2 schede, sovrapposizione device in riconnessione, stanze concorrenti, cleanup e standby. Presenza logica non equivale sempre a connessione. | Picco osservato e scenario; 13 terminali in una stanza è nominale, non cap di progetto; stimare stanze realistiche con margine. |
+| Traffico | Misurare byte scaricati e caricati per reconnect, avvio, idle, turno e raccolta di eventi, più overhead osservabile. Confrontare strumenti emulati con statistiche autorizzate; no dati/chiavi esportati. | Stima mensile con ipotesi su durata, stanze e scambi; byte logici delle chiamate non sono unità fatturate. |
+| Dati | Misurare dimensione namespace, crescita di coda/ricevute e presenza, blind spots di retentions, ripetizioni, cleanup/revoca. Nessun dump di dati veri. | Massimo e ritmo di crescita; stabilire i margini prima del carico realistico. |
+| Listener, timer e inattività | Contare sottoscrizioni vive per ruolo, timeout, disiscrizioni e callback obsolete; confrontare steady state e reconnect/chiusura. | Nessuna crescita monotona inspiegata; stop su perdita, riconciliazione senza perdita o replay. |
+| Rules e privacy | In Emulator Suite controllare casi positivi e negativi per scope di stanza, proiezioni, ownership, revoche, stato ripresa, utente anonimo e comandi accettati. Controllare parent/child e lettura pubblica solo nei nodi autorizzati. | Log e tree/hashes revisionati, nessuna credenziale, nessun token/obiettivo/carta/risposta nei log. Prova di emulator non è test di produzione. |
+| Spark sotto carico | Riportare prerequisiti, date, misure e limiti. Se non c'è margine o il piano non copre lo scenario, fermarsi: ridurre traffico o sottoporre scelta al proprietario. | Decisione firmata/revisionata da CONTROLLO; nessun upgrade automatico. |
+
+Fonti ufficiali: [tariffe Firebase](https://firebase.google.com/pricing), [limiti Realtime Database](https://firebase.google.com/docs/database/usage/limits), [contabilizzazione RTDB](https://firebase.google.com/docs/database/usage/billing), [Rules RTDB](https://firebase.google.com/docs/database/security).
