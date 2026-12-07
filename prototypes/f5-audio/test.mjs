@@ -108,3 +108,38 @@ test('inventario 45 + altre raccolte e campioni verificati a byte e misure',()=>
     const [w,h]=row.pixels.split('×');assert.match(b.toString(),new RegExp('width="'+w+'" height="'+h+'"'));
   }
 });
+test('pausa prima di onstart: timeout sospeso, callback timer obsoleta ignorata, ripresa controllata',()=>{
+  const {n,timers,says}=fixture();n.enableFromGesture();n.ingest(wrap());n.ingest(wrap('b'));
+  const [utterance]=says();
+  const expiredBeforePause=[...timers.values()][0];
+  assert.equal(n.pause(),true);assert.equal(timers.size,0);
+  expiredBeforePause();assert.equal(n.enabled,true);assert.equal(n.queue.length,1);
+  assert.equal(n.resume(),true);assert.equal(timers.size,1);
+  expiredBeforePause();assert.equal(n.enabled,true);utterance.start();assert.equal(timers.size,0);
+  utterance.end();assert.equal(says().length,2);
+});
+test('enumerazione fallita e controlli vocali in errore lasciano operativo il testo',()=>{
+  const {n,says,timers,texts}=fixture();const voices=n.port.voices;
+  n.port.voices=()=>{throw Error('enumeration unavailable')};
+  assert.equal(n.enableFromGesture(),false);assert.equal(n.ingest(wrap()),true);
+  n.port.voices=voices;assert.equal(n.enableFromGesture(),true);n.ingest(wrap('b'));
+  n.port.pause=()=>{throw Error('platform pause')};
+  n.port.cancel=()=>{throw Error('platform cancel')};
+  assert.equal(n.pause(),false);assert.equal(n.enabled,false);assert.equal(timers.size,0);
+  says()[0].end();assert.equal(n.ingest(wrap('c')),true);assert.equal(texts.length,3);assert.equal(says().length,1);
+});
+test('riconnessione spuria non cambia stato, cambio epoca dopo dispose rifiutato',()=>{
+  const {n,statuses}=fixture();n.enableFromGesture();n.ingest(wrap());
+  assert.equal(statuses.at(-1),'Lettura in corso…');
+  n.release();assert.equal(statuses.at(-1),'Lettura in corso…');
+  n.dispose();assert.equal(n.changeEpoch('epoch2'),false);
+});
+test('campagna: coordinate strutturate e rivelazione condizionata alla proiezione',()=>{
+  const row=wrap('x',{key:'JUMP',phase:'public',args:{coordinata:'246'}});
+  assert.equal(publicMessage(row).text,'Rotta impostata: 246. Salto in corso.');
+  assert.equal(publicMessage({...row,args:{coordinata:'012'}}),null);
+  const reveal=wrap('x',{key:'FINAL_REVEAL',phase:'outcome'});
+  assert.equal(publicMessage({...reveal,confirmed:false}),null);
+  assert.equal(publicMessage({...reveal,args:{giocatore:'NON DIVULGARE'}}),null);
+  assert.ok(publicMessage(reveal)); // only the approved, non-identifying public literal
+});

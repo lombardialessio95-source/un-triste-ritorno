@@ -599,5 +599,345 @@ export const catalog = Object.freeze({
         "text": "Qui termina il diario di bordo di Un triste ritorno."
       }
     ]
+  },
+  "RESTORE": {
+    "name": "Ripresa",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Il diario di bordo è stato recuperato. Riprendiamo il viaggio dal turno [turno]. La Terra non è ancora stata raggiunta."
+      }
+    ]
+  },
+  "TURN_START": {
+    "name": "Inizio turno",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Turno [turno]. Equipaggio, preparatevi alla prossima navigazione."
+      }
+    ]
+  },
+  "ASK_ROUTE": {
+    "name": "Richiesta rotta",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Comandante, selezioni una coordinata non ancora visitata."
+      }
+    ]
+  },
+  "JUMP": {
+    "name": "Salto confermato",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Rotta impostata: [coordinata]. Salto in corso."
+      }
+    ]
+  },
+  "NOT_EARTH": {
+    "name": "Arrivo non vincente, varianti",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Un triste ritorno. Questo non è il pianeta Terra."
+      },
+      {
+        "phase": "public",
+        "text": "I sensori hanno completato la scansione. Non siamo ancora a casa."
+      },
+      {
+        "phase": "public",
+        "text": "Un'altra coordinata, un'altra delusione. La ricerca continua."
+      },
+      {
+        "phase": "public",
+        "text": "Nessuna corrispondenza con la Terra. Registriamo la posizione."
+      }
+    ]
+  },
+  "PLANET": {
+    "name": "Arrivo pianeta",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "È presente una struttura esplorabile. Comandante, selezioni fino a quattro membri per la spedizione."
+      }
+    ]
+  },
+  "VENDOR": {
+    "name": "Arrivo mercante",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Una stazione commerciale risponde al nostro segnale. Consultate le offerte disponibili."
+      }
+    ]
+  },
+  "ENCOUNTER": {
+    "name": "Arrivo evento",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "I sensori rilevano un'anomalia. Attenzione, equipaggio."
+      }
+    ]
+  },
+  "CLUE": {
+    "name": "Indizio",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Una nuova trasmissione cifrata è disponibile. Può essere decifrata tramite il terminale di bordo."
+      }
+    ]
+  },
+  "DECODED": {
+    "name": "Decifrazione riuscita",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "La trasmissione è stata decifrata. [indizio comune]. Registro e mappa aggiornati."
+      }
+    ]
+  },
+  "DECODE_FAILED": {
+    "name": "Decifrazione fallita",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Decifrazione non riuscita. L'indizio resta disponibile per un turno successivo."
+      }
+    ]
+  },
+  "CONSULT": {
+    "name": "Consultazione",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Equipaggio, votate per alzata di mano: [opzione A] oppure [opzione B]. Il primo ufficiale, o chi ne fa le veci, registrerà il risultato. In caso di parità decide lui."
+      }
+    ]
+  },
+  "CONSULT_RESULT": {
+    "name": "Esito consultivo",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "L'equipaggio suggerisce: [scelta]. La decisione finale spetta a [autorità prevista]."
+      }
+    ]
+  },
+  "CONFIRM_CHOICE": {
+    "name": "Conferma",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "[autorità] ha accolto il suggerimento dell'equipaggio: [scelta]."
+      },
+      {
+        "phase": "outcome",
+        "text": "[autorità] ha scelto diversamente dal suggerimento dell'equipaggio: [scelta]."
+      }
+    ]
+  },
+  "AFTER_CHOICE": {
+    "name": "Varianti sarcastiche facoltative dopo conferma",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "L'unanimità, a quanto pare, non è indispensabile."
+      },
+      {
+        "phase": "outcome",
+        "text": "Una decisione audace. Ne conosceremo presto le conseguenze."
+      },
+      {
+        "phase": "outcome",
+        "text": "Il diario di bordo prenderà nota."
+      }
+    ]
+  },
+  "PRIVATE_VOTE_PROMPT": {
+    "name": "Voto privato",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Consultate i vostri terminali. Le risposte devono essere confermate individualmente. Attendiamo tutti gli aventi diritto."
+      }
+    ]
+  },
+  "AUTO_REPORT": {
+    "name": "Esito automatico generico",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "Rapporto aggiornato. [riepilogo pubblico delle variazioni effettive]."
+      }
+    ]
+  },
+  "UNAVAILABLE": {
+    "name": "Impossibilità",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Questa opzione non è disponibile: [motivo pubblico]."
+      }
+    ]
+  },
+  "TURN_END": {
+    "name": "Fine turno",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "Operazioni concluse. Turno [turno] registrato."
+      }
+    ]
+  },
+  "LANDING": {
+    "name": "Ingresso",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "La squadra ha raggiunto il punto di ingresso. Le stanze saranno rivelate durante l'esplorazione."
+      }
+    ]
+  },
+  "COMMS_LOST": {
+    "name": "Comunicazioni interrotte",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Collegamento con la squadra compromesso. Non è possibile impartire ordini a distanza."
+      }
+    ]
+  },
+  "COMBAT": {
+    "name": "Combattimento",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Contatto ostile in una stanza esplorata. I partecipanti consultino i terminali."
+      }
+    ]
+  },
+  "RETREAT": {
+    "name": "Ritiro generale",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "Il comandante ha ordinato il rientro. Le eventuali fughe dagli scontri devono essere risolte."
+      }
+    ]
+  },
+  "PARTIAL_RETURN": {
+    "name": "Rientro parziale",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "[personaggio] è rientrato. [bottino pubblico effettivamente consegnato]."
+      }
+    ]
+  },
+  "EXPEDITION_END": {
+    "name": "Fine spedizione",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "La spedizione è conclusa. Rapporto disponibile."
+      },
+      {
+        "phase": "outcome",
+        "text": "La struttura visitata presentava pericoli straordinari. Il comandante aveva ricevuto un avviso prima della partenza."
+      }
+    ]
+  },
+  "OPERATIONS": {
+    "name": "Cure/riparazioni",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "Operazioni di bordo aggiornate."
+      }
+    ]
+  },
+  "DEATH": {
+    "name": "Ferite/morte",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "[personaggio] è caduto."
+      },
+      {
+        "phase": "outcome",
+        "text": "Il sostituto entrerà in servizio al turno successivo."
+      },
+      {
+        "phase": "outcome",
+        "text": "[personaggio] non tornerà."
+      }
+    ]
+  },
+  "COMMAND": {
+    "name": "Successore",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "[personaggio] esercita temporaneamente il comando."
+      },
+      {
+        "phase": "outcome",
+        "text": "[personaggio] assume definitivamente il comando."
+      }
+    ]
+  },
+  "MUTINY": {
+    "name": "Ammutinamento",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Equipaggio avente diritto, consultate i terminali. La vostra risposta è segreta."
+      },
+      {
+        "phase": "public",
+        "text": "È stata raggiunta la maggioranza richiesta. Il comandante può esporre le proprie ragioni. Presentate le candidature, quindi votate segretamente."
+      },
+      {
+        "phase": "outcome",
+        "text": "[personaggio] è il nuovo comandante."
+      },
+      {
+        "phase": "outcome",
+        "text": "Il comandante resta in carica."
+      }
+    ]
+  },
+  "PLAYER_BACK": {
+    "name": "Ritorni",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "[personaggio] è nuovamente operativo."
+      }
+    ]
+  },
+  "STOCK": {
+    "name": "Allarme scorte",
+    "texts": [
+      {
+        "phase": "public",
+        "text": "Attenzione. Le riserve di [risorsa] sono [quantità]."
+      }
+    ]
+  },
+  "FINAL_REVEAL": {
+    "name": "Rivelazione finale",
+    "texts": [
+      {
+        "phase": "outcome",
+        "text": "Non vi era alcun traditore permanente a bordo."
+      }
+    ]
   }
 });

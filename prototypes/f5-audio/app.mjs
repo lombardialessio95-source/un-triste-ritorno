@@ -1,3 +1,4 @@
+import { fixtureArgs } from './fixture-args.mjs';
 import { catalog } from './catalog.mjs';
 import { Narrator, browserAdapter, fields } from './narrator.mjs';
 const $=id=>document.getElementById(id);
@@ -23,14 +24,13 @@ function voices(){
 }
 function settings(){controller.settings({volume:Number($('volume').value), rate:Number($('rate').value),voiceURI:$('voice').value});}
 const unwatch=port?.watch(voices); voices();
-const demo=Object.freeze({A:'crew1',B:'crew2',personaggio:'crew1','personaggio danneggiato':'crew2',
-  oggetto:'item1',scelta:'materials',risorse:'sample','risorse effettive':'sample',quantità:4,punti:5,'durata base':4});
+
 $('event').replaceChildren(...Object.entries(catalog).map(([id,e])=>option(id+' · '+e.name,id)));
 function lines(){const e=catalog[$('event').value];$('line').replaceChildren(...e.texts.map((t,i)=>option((i+1)+' · '+({intro:'Apertura pubblica',outcome:'Esito già pubblico',public:'Messaggio pubblico'}[t.phase]),String(i))));}
 lines();
 function ingest(key,line) {
   const e=catalog[key].texts[line];
-  previous={scope:'public',confirmed:true,epoch:'f5-demo',occurrence:'demo-'+(++seq),key,line,phase:e.phase,args:Object.fromEntries(fields(e.text).map(k=>[k,demo[k]]))};
+  previous={scope:'public',confirmed:true,epoch:'f5-demo',occurrence:'demo-'+(++seq),key,line,phase:e.phase,args:Object.fromEntries(fields(e.text).map(k=>[k,fixtureArgs[k]]))};
   $('notice').textContent=controller.ingest(previous)?'Nuova occorrenza acquisita.':'Occorrenza non acquisita.';
 }
 const handler={
