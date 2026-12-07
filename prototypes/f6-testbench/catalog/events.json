@@ -1,0 +1,1222 @@
+{
+  "categoryWeights": {
+    "P": 10,
+    "N": 15,
+    "D": 40,
+    "S": 35
+  },
+  "events": [
+    {
+      "id": "P01",
+      "label": "Un carico alla deriva",
+      "rules": [
+        95,
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Sempre applicabile alla nave",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "Un esito: 25% +3–5 carburante; 35% +4–6 materiali; 35% +4–6 mediche; 5% +2–3 ciascuno, quantità miste indipendenti",
+      "oracle": "Un solo ramo; estremi inclusivi. Il ramo misto accredita tre saldi, non tre rami.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 27,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P02",
+      "label": "Corrente favorevole",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Nave; nessun tetto carburante approvato",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+2–4 carburante",
+      "oracle": "Verificare incremento anche a saldo elevato e assenza di tetto inventato.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 28,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P03",
+      "label": "Riparazioni di fortuna",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Scafo integro escluso",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+20–30 integrità entro 100, gratis",
+      "oracle": "92+20→100; niente accredito di materiali o consumo azione.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 29,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P04",
+      "label": "Impulso rigenerante",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Almeno un operativo ferito",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+10 PV a ogni operativo entro massimo individuale",
+      "oracle": "+3 se a 97/100; 0 se pieno; niente resurrezione.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 30,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P05",
+      "label": "Una cura inattesa",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Almeno un operativo ferito; estrarre fra i feriti",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+25 PV al solo estratto, con cap",
+      "oracle": "Nessun bersaglio pieno scelto, nessuna duplicazione a retry.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 31,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P06",
+      "label": "Relitto militare",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Oggetto non di base disponibile nel catalogo ordinario",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "Oggetto casuale in armeria, non assegnato automaticamente",
+      "oracle": "Catalogo senza ammissibili escluso; un unico ID oggetto.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 32,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P07",
+      "label": "Magazzino abbandonato",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Nave",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+3–5 materiali e +2–3 mediche",
+      "oracle": "Due estrazioni indipendenti, entrambe accreditate.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 33,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P08",
+      "label": "Trasmissione dimenticata",
+      "rules": [
+        5,
+        97,
+        99,
+        136,
+        137,
+        138,
+        139,
+        140
+      ],
+      "category": "P",
+      "prerequisites": "Nuovo indizio utile ammissibile",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "Un indizio vero **cifrato**, tramite sistema esistente; nessun minigioco automatico",
+      "oracle": "Riepilogo senza contenuto privato, destinazione mai esclusa; nessun indizio inutile generato per riempire il catalogo.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 34,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P09",
+      "label": "Deposito di emergenza",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Nave",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+2–3 carburante e +2–3 mediche",
+      "oracle": "Due estrazioni indipendenti. Nessuna confusione fra premio e rifornimento del mercante.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 35,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "P10",
+      "label": "Stazione di manutenzione automatica",
+      "rules": [
+        97,
+        99
+      ],
+      "category": "P",
+      "prerequisites": "Anche con scafo pieno: materiali applicabili",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "+15 scafo con cap e +2–3 materiali",
+      "oracle": "A 100 lo scafo resta 100 ma i materiali arrivano.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 36,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N01",
+      "label": "Tempesta ionica",
+      "rules": [
+        96,
+        98,
+        99,
+        162
+      ],
+      "category": "N",
+      "prerequisites": "Nave; ramo risorse assente ripiega sul danno",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "50% scafo 5–15% residuo, 25% −2–3 materiali, 25% −2–3 mediche; se saldo del tipo estratto zero, ramo scafo",
+      "oracle": "Scafo 73 a 10% perde 8→65; se materiali zero ma mediche positive, il ramo materiali non si sposta sulle mediche.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 37,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N02",
+      "label": "Perdita di carburante",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Carburante ≥2",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−1–2, limitato a ciò che eccede 1",
+      "oracle": "Saldo 2, esito 2: perde solo 1. A saldo 1 non estrarre questo tipo.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 38,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N03",
+      "label": "Cortocircuito",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Materiali >0",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−2–4 materiali, limitato al saldo",
+      "oracle": "Saldo 1 e tiro 4→0, niente debito.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 39,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N04",
+      "label": "Guasto al refrigeratore medico",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Scorte mediche >0",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−2–4 mediche, limitato al saldo",
+      "oracle": "Saldo 1 e tiro 4→0; non tocca materiali/carburante.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 40,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N05",
+      "label": "Microframmenti spaziali",
+      "rules": [
+        98,
+        99,
+        162
+      ],
+      "category": "N",
+      "prerequisites": "Nave non già distrutta",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−5–10% integrità residua per eccesso",
+      "oracle": "11 a 10% perde 2; 1 a 5% va a zero e perde.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 41,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N06",
+      "label": "Scarica energetica",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Almeno un operativo sopra 1 PV, estrarre fra questi",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−10–20 PV al solo estratto, minimo 1",
+      "oracle": "A 8 PV resta 1; nessuna morte.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 42,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N07",
+      "label": "Radiazione cosmica",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Almeno un operativo sopra 1 PV",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−5 PV a ciascun operativo, minimo 1",
+      "oracle": "Chi è a 1 resta a 1; non tocca prigionieri/non operativi.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 43,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N08",
+      "label": "Equipaggiamento danneggiato",
+      "rules": [
+        98,
+        99,
+        128,
+        162
+      ],
+      "category": "N",
+      "prerequisites": "Almeno un oggetto indossato, cedibile e non di base presso operativo",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "Estrazione uniforme fra oggetti ammissibili, distruzione definitiva, ricalcolo ordinario",
+      "oracle": "3 oggetti su X e 1 su Y → P(X)=3/4, non 1/2. Un accessorio perso ridetermina proporzionalmente i PV, non duplica né uccide un vivo per arrotondamento.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 44,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N09",
+      "label": "Incendio nel magazzino",
+      "rules": [
+        98,
+        99
+      ],
+      "category": "N",
+      "prerequisites": "Almeno uno dei due saldi >0",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−2 materiali e −2 mediche ciascuno limitato al suo saldo",
+      "oracle": "0 materiali e 3 mediche→0/1; entrambi a zero esclude.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 45,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "N10",
+      "label": "Cedimento strutturale",
+      "rules": [
+        98,
+        99,
+        162
+      ],
+      "category": "N",
+      "prerequisites": "Scafo positivo anche con materiali zero",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": "−10–15% scafo residuo per eccesso e −1–2 materiali fino a zero",
+      "oracle": "Scafo 31 a 15% perde 5→26, materiali 0 invariati; scafo a zero sconfitta, non attendere turni.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 46,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D01",
+      "label": "Un segnale disperato",
+      "rules": [
+        77,
+        78
+      ],
+      "category": "D",
+      "prerequisites": "Consultivo, comandante ignora o interviene; un tentativo disponibile solo con ≥2 carburante. È guardia dell'azione, non motivo automatico per escludere l'evento.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Suggerimento, decisione, motivo di indisponibilità e tipo/esito pubblici; indizio cifrato visibile secondo 05. Ignorare nulla. Intervento −2 prima dell'estrazione unica: 30% +4–6 carburante/+2–4 materiali/+2–4 scorte indipendenti; 30% salvataggio senza premio; 25% danno 5–20% scafo residuo per eccesso; 15% indizio vero cifrato, preferibilmente nuovo. Nessun rimborso; check di fine procedura per esaurimento secondo eccezioni. **Prova:** saldi 1/2, ramo danni a scafo 1, ACK perso dopo addebito.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 56,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D02",
+      "label": "Il prezzo della salvezza",
+      "rules": [
+        79
+      ],
+      "category": "D",
+      "prerequisites": "Almeno un oggetto indossato non di base cedibile su operativo, comandante incluso; uniforme tra gli oggetti. Consultivo, comandante accetta/rifiuta.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Portatore, oggetto, caratteristiche e decisione pubblici. Accetta: oggetto distrutto e +6 carburante, nessun veto o indennizzo; rifiuto nulla. **Prova:** oggetti distribuiti 3/1 tra due posti, perdita accessorio e ricalcolo PV, retry; non applicare il veto di D15.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 57,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D03",
+      "label": "Contaminazione",
+      "rules": [
+        80
+      ],
+      "category": "D",
+      "prerequisites": "≥2 operativi distinti, comandante incluso, estratti in coppia; consultivo e scelta del comandante su chi proteggere, anche sé. Nessun colpevole.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Esposti, raccomandazione, scelta e isolamento pubblici. Antidoto gratuito, l'altro indisponibile T+1…T+2, niente azioni/voto; ritorno con PV e oggetti invariati, non conta come morte. Reggenza 127, 163/171 per disponibilità. **Prova:** isolamento del comandante, T+2/T+3, secondo posto dello stesso umano.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 58,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D04",
+      "label": "Un'offerta irrinunciabile",
+      "rules": [
+        81,
+        94
+      ],
+      "category": "D",
+      "prerequisites": "Comandante operativo, oggetto casuale ordinario non di base ammissibile. Decide solo lui, senza consultivo.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Offerte e statistiche inizialmente al solo destinatario, poi entrambe e scelta sulla plancia. Equipaggia gratis l'oggetto già fissato, vecchio slot in armeria, oppure +5 materiali. Non sorteggiare un nuovo oggetto. **Prova:** mancato oggetto/autorità, rivelazione solo post-conferma.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 59,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D05",
+      "label": "La legge del più forte",
+      "rules": [
+        82
+      ],
+      "category": "D",
+      "prerequisites": "Oggetto ordinario non di base e ≥2 operativi distinti escluso il comandante; candidati estratti, argomentazione volontaria, consultivo; comandante sceglie uno o rinuncia a entrambi.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Candidati, premio/bonus, raccomandazione e confronto pubblici. Vincitore equipaggia, vecchio slot in armeria; con rinuncia l'oggetto sparisce. Nessun terzo assegnatario. **Prova:** pari consultivo, rifiuto di entrambi e assegnazione non valida.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 60,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D06",
+      "label": "Il passeggero misterioso",
+      "rules": [
+        83
+      ],
+      "category": "D",
+      "prerequisites": "Consultivo e comandante ospita o rifiuta; nessuna soglia generale di risorse.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Esito pubblico. Rifiuto nulla; ospitalità gratis: 25% +20 scafo fino al max; 25% +3–5 carburante; 25% −2–4 tra materiali/mediche con saldo positivo, entro saldo, zero se entrambi a zero; 25% danno 5–20% scafo residuo per eccesso. Passeggero parte nel turno. **Prova:** saldi risorse 0/0 e 1/0, scafo pieno/1, niente reroll per ramo nullo.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 61,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D07",
+      "label": "Il patto segreto",
+      "rules": [
+        84,
+        94,
+        121,
+        164
+      ],
+      "category": "D",
+      "prerequisites": "Oggetto ordinario non di base, 2 operativi non comandante con umani distinti. Entrambi scelgono Coopera/Tradisci; discuterne è facoltativo, comandante non decide.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Matrice ai partecipanti, risposte private fino a entrambe le conferme, poi scelte ed esito pubblici. Entrambi cooperano +3 materiali/+3 mediche; un traditore equipaggia l'oggetto e manda il vecchio in armeria, nessun premio comune; entrambi tradiscono nulla. Nessun nuovo ruolo persistente. **Prova:** quattro esiti, stesso controllante escluso, pausa fra conferme.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 62,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D08",
+      "label": "L'informatore",
+      "rules": [
+        85,
+        94,
+        121
+      ],
+      "category": "D",
+      "prerequisites": "Premio non di base e coppia ammissibile: informatore operativo non comandante, bersaglio operativo diverso da lui e dal comandante con oggetto cedibile; ruoli contrapposti tra umani distinti. Sceglie privatamente premio personale con bersaglio/oggetto o beneficio comune.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Offerta e target solo a informatore; poi solo esito pubblico, non identità. Il premio compare nell'equipaggiamento normale, senza nuovo occultamento. Personale: distruggi un oggetto della vittima, equipaggia premio, precedente slot in armeria. Comune: +4 mediche, nessun danno. **Prova:** escludere informatore senza target, nessuna identità in ricevuta pubblica.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 63,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D09",
+      "label": "Il capro espiatorio",
+      "rules": [
+        86,
+        94
+      ],
+      "category": "D",
+      "prerequisites": "≥4 mediche e almeno un operativo non comandante. Consultivo, comandante paga oppure designa il detenuto dal telefono.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Alternative, suggerimento, esito e detenuto dopo conferma pubblici; nessun colpevole reale. Pagamento −4 mediche; altrimenti gratuito e prigionia T+1…T+3 senza azioni/voti, ritorno senza perdita di vita/PV/oggetti. Interagisce con disponibilità e 171/179. **Prova:** saldo 3/4, bersaglio non idoneo e rientro.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 64,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D10",
+      "label": "L'asta al buio",
+      "rules": [
+        87,
+        164
+      ],
+      "category": "D",
+      "prerequisites": "≥5 carburante, ≥2 operativi e oggetto non di base. Un'offerta 0–3 per umano: 0 rinuncia; solo i pari al massimo positivo possono rilanciare di +1 sul massimo o ritirarsi.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Premio e condizioni pubblici, offerte private fino alla fine, poi nominativi/offerte/esito. Unico massimo equipaggia e paga solo il proprio prezzo dal saldo comune; vecchio slot in armeria. Tutti zero/ritirati o rilancio che raggiunge tutto il carburante: annulla senza spese, anche con un solo rimasto. **Prova:** riserva 5, parità a 3 e a 4, chi tenta 5 annulla; unico valido a 4 paga 4.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 65,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D11",
+      "label": "Il messaggio dal futuro",
+      "rules": [
+        89
+      ],
+      "category": "D",
+      "prerequisites": "≥4 materiali; consultivo, comandante manutenzione o ignora; autenticità unica 50/50 dopo la scelta.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Condizioni, scelta ed esito pubblici senza anticipare estrazione. Manutenzione −4 materiali, evita guasto se autentico, nessun rimborso se falso. Ignora autentico −20% scafo residuo per eccesso; falso nulla. **Prova:** quattro rami, scafo 31 autentico ignorato perde 7; scorte consumate anche con falso se spese.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 66,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D12",
+      "label": "Il verdetto alieno",
+      "rules": [
+        90,
+        94,
+        164
+      ],
+      "category": "D",
+      "prerequisites": "≥3 membri operativi; voto segreto per un altro operativo, comandante incluso, no auto-voto. Un voto per umano.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Solo conteggi per bersaglio ed esito a conferme raccolte, mai collegamento voto-votante. Massimo unico: floor(25% PV attuali), minimo residuo 1 al bersaglio; +4 materiali. Parità al massimo: nulla. **Prova:** 19 PV perde 4; 1 resta 1; pari, auto-voto e voto doppio.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 67,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D13",
+      "label": "Il diritto di veto",
+      "rules": [
+        91,
+        164
+      ],
+      "category": "D",
+      "prerequisites": "≥3 membri operativi; un voto Accetto/Rifiuto segreto per umano, comandante incluso, discussione libera.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Condizioni note, soli conteggi a fine raccolta. Unanimità: +6 carburante e −10 PV per **ogni posto operativo**, minimo 1; un solo no azzera entrambi gli effetti. **Prova:** tre voti/6 posti; tutti sì produce sei effetti PV, non sei voti.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 68,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D14",
+      "label": "L'ultima parola",
+      "rules": [
+        74,
+        75,
+        76,
+        92,
+        166
+      ],
+      "category": "D",
+      "prerequisites": "Comandante operativo e primo ufficiale o sostituto distinto: consultivo e scelta esclusiva del secondo, il comandante può solo dire la sua.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Suggerimento e divergenza pubblici. +3 carburante **oppure** +4 mediche e +4 materiali, nessun costo o cambio gerarchico. **Prova:** negare conferma del comandante, reggenza con/senza sostituto legittimo.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 69,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "D15",
+      "label": "L'ordine impossibile",
+      "rules": [
+        93,
+        94
+      ],
+      "category": "D",
+      "prerequisites": "≥1 operativo non comandante con indossato cedibile; estrarre uniformemente tra gli oggetti. Comandante ordina/rifiuta senza consultivo; destinatario può obbedire o disobbedire sul telefono.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Offerta/ordine pubblici, risposta sul telefono autorizzato; eventuale disobbedienza pubblica col nome solo dopo. Obbedienza distrugge e dà +3 mediche/+3 materiali; rifiuto/disobbedienza nulla. Nessuna sanzione o potere d'arresto. **Prova:** niente perdita all'ordine, rifiuto privato, replay obbedienza non raddoppia.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 70,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S01",
+      "label": "Una triste scelta",
+      "rules": [
+        50,
+        51,
+        125,
+        126,
+        127,
+        163,
+        164,
+        165,
+        166,
+        179
+      ],
+      "category": "S",
+      "prerequisites": "Almeno un operativo, non già indisponibile; il comandante effettivo sceglie pubblicamente, anche se stesso. Durata casuale 3–10.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Indisponibilità 3–10; autosacrificio raddoppia il valore estratto, 6–20 solo pari. Nessun costo, vita od oggetto perso. Gerarchia provvisoria e rientro senza sovrascrivere deposizione legittima; influenza voto e Doppio comando. **Prova:** estremi, autosacrificio, rientro dopo deposizione, 179 durante assenza.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 80,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S02",
+      "label": "Universo dello specchio",
+      "rules": [
+        52,
+        101,
+        163,
+        172,
+        186
+      ],
+      "category": "S",
+      "prerequisites": "Non omonimo attivo; rotta ordinaria e, se necessario, approvazione pubblica prima della deviazione. Pubblici arrivo e visita, non vincente o alternative riservate.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Nei cinque salti successivi paga 1 e devia verso un'inedita non vincente; marca solo l'arrivo. Palindroma termina senza penalità anche alla quinta; altrimenti alla quinta perde ceil(10% del carburante dopo operazioni). Nessuna alternativa oggettiva: chiude senza penalità e permette salto normale. Nessun inseguimento conta. **Prova:** quinta palindroma/non, debito, sola vincente rimasta.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 81,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S03",
+      "label": "Un traditore è tra di noi",
+      "rules": [
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        100,
+        166,
+        173,
+        179
+      ],
+      "category": "S",
+      "prerequisites": "Carburante ≥2, due sospettati umani diversi dal comandante e modello verificato univoco. Interrogatori, confessione volontaria e una sola accusa del comandante. Pubblici coinvolti e risultato autorizzato; carte/alibi e vero responsabile nascosti su accusa errata.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Riserva H=floor(F/2) sottratta una volta, non spendibile. Corretta: intero H restituito e colpevole in prigione 2 turni; errata: innocente in prigione 2 e H fino a T+10 incluso. Insolvenza qualificata/esaurimento: restituzione reale e successione 179, anche se temporaneamente indisponibile. Morte definitiva o scadenza senza innesco: perdita unica. Distinto dal permanente. **Prova:** F=1/2/5, retry, esiti, T+10 con debito, prima/seconda morte, riservatezza. Approfondimento B.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 82,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S04",
+      "label": "Attacco pirata",
+      "rules": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        166
+      ],
+      "category": "S",
+      "prerequisites": "Furto effettivo o rapibile operativo diverso dal comandante. Consultivo fisico a ogni decisione, primo ufficiale/sostituto registra e risolve pari; comandante decide. Pubblici sintesi, dissenso e conseguenze, non singoli voti.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "70/30 iniziali e 30/30/25/15 inseguiti, costo 1 per tentativo, recupero unico cumulativo. Fine su recupero, ritiro, esaurimento dei tentativi possibili o sconfitta. Rapito recuperato subito o torna dopo cinque turni a metà del massimo e senza oggetti, senza perdere vita. **Prova:** tutti i rami, scorte finite, sostituto, ultimo carburante/0 scafo. Dettaglio §5.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 83,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S05",
+      "label": "Il debito alieno",
+      "rules": [
+        49,
+        74,
+        75,
+        76,
+        100,
+        163,
+        172,
+        173,
+        179
+      ],
+      "category": "S",
+      "prerequisites": "Omonimo non attivo. Consultivo, comandante accetta/rifiuta pubblicamente, non divulgare responsabile della riserva.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "+6 ora, −9 a fine T+5 dopo Specchio; nessun costo al rifiuto. Debito segue nave. Se insufficiente attiva recupero H se valido, altrimenti sconfitta; dopo pagamento controllare comunque carburante zero. Arrivo vincente integro chiude senza pagamento. **Prova:** F=8/9 con/senza H, T+10, passaggio di comando e retry.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 84,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S06",
+      "label": "Doppio comando",
+      "rules": [
+        76,
+        101,
+        163,
+        164,
+        166,
+        171,
+        179
+      ],
+      "category": "S",
+      "prerequisites": "Nuova procedura contrapposta con due persone distinte: comandante effettivo e primo ufficiale/sostituto. Proposte e rifiuti pubblici; nessun limite/timer.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "T+1…T+3, approvazione prima di costo/visita/deviazione. Rifiuto non costa né avanza. Se restano meno di due umani operativi sospendere seconda firma e ripristinare per durata residua originale, non estendere. Disconnessione tecnica congela tutto. **Prova:** due posti dello stesso umano, rifiuti ripetuti, sospensione e cambio autorità.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 85,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S07",
+      "label": "La nave maledetta",
+      "rules": [
+        74,
+        75,
+        76,
+        102,
+        162,
+        163,
+        164,
+        172
+      ],
+      "category": "S",
+      "prerequisites": "Non omonimo attivo; ogni inizio turno attivo con ≥5 materiali può essere riparata in via straordinaria. Consultivo e comandante decidono, accordo/disaccordo pubblici.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "T+1…T+5, per ogni salto galattico 5–10% scafo residuo per eccesso prima dell'arrivo. Riparazione straordinaria −5 materiali e chiude l'effetto, senza ripristino scafo. Rifiuto/insufficienza lascia l'effetto. Protocollo riguarda cura/riparazione ordinaria, non questa procedura precedente. **Prova:** 4/5 materiali, scafo 1 sulla vincente, inseguimento senza danno extra.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 86,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S08",
+      "label": "Il custode del segreto",
+      "rules": [
+        103,
+        136,
+        137,
+        138,
+        139,
+        140,
+        162,
+        164,
+        166
+      ],
+      "category": "S",
+      "prerequisites": "Destinatario operativo casuale non comandante, nessun assente o fittizio; indizio vero già decifrato, preferibilmente nuovo. Scelta privata di condividere/custodire. Plancia annuncia senza anticipare identità o contenuto riservato.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Condivide al registro comune/mappa senza premio. Custodisce: indizio privato e oggetto casuale non di base secondo regole ordinarie; zero costo/minigioco. Scelta chiusa nello stesso turno, segreto rimane all'umano anche dopo cambio controllante; libera condivisione verbale. **Prova:** due esiti, assenza di destinatario/indizio/oggetto, retry e trasferimento senza fughe. Equipaggiamento può consentire inferenze, non aggiungere occultamenti.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 87,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S09",
+      "label": "La legge marziale",
+      "rules": [
+        49,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        104,
+        163,
+        164,
+        179
+      ],
+      "category": "S",
+      "prerequisites": "Non attiva. Proposta privata al comandante senza voto, accettazione non disponibile sotto 3 carburante secondo dettaglio operativo 104. Pubblicare proclamazione, costo, durata se accettata.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "−3 subito, sospende la sola richiesta iniziale d'ammutinamento T+1…T+3, non le successioni militari/speciali o altri effetti. Rifiuto nulla; segue nave e scade al terzo turno successivo. A F=3 non scavalcare verifiche 163. **Prova:** F=2/3, rifiuto, scadenza e 179 durante legge.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 88,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    },
+    {
+      "id": "S10",
+      "label": "Protocollo di emergenza",
+      "rules": [
+        49,
+        74,
+        75,
+        76,
+        106,
+        148,
+        163,
+        164,
+        165,
+        166
+      ],
+      "category": "S",
+      "prerequisites": "Non attivo. T+1…T+3 dopo eventuale ammutinamento e proposta straordinaria 102, consultivo fisico, registratore risolve pari, comandante sceglie servizio.",
+      "fixture": "Occorrenza sigillata con esito seme/ramo controllato; caso non ammissibile separato",
+      "effects": null,
+      "oracle": "Pubblici servizio e accordo. Riparazione ordinaria oppure infermeria; blocca solo l'altro servizio ordinario di bordo nel turno, senza costo proprio. Cure planetarie e premi automatici invariati; completo ripristino dopo tre turni. **Prova:** commutazione, rifiuto dell'azione bloccata e nessun blocco P03/P04 o cure a terra.",
+      "levels": [
+        "domain",
+        "projection",
+        "sync"
+      ],
+      "gate": "F4",
+      "state": "not-implemented",
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 89,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      }
+    }
+  ]
+}

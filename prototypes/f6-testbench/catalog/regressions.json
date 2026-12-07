@@ -1,0 +1,285 @@
+{
+  "mainPinned": "936c11419da61483dae0d04fcb4302dbbfe2e9c5",
+  "suites": [
+    {
+      "file": "tests/core.test.mjs",
+      "kind": "core",
+      "state": "existing-suite-not-rerun",
+      "staticallyFound": [
+        {
+          "line": 10,
+          "name": "valid command accepted once; original state unchanged"
+        },
+        {
+          "line": 15,
+          "name": "same command ID from different senders independent"
+        },
+        {
+          "line": 18,
+          "name": "invalid, extra fields, stale epoch and bad sender rejected"
+        },
+        {
+          "line": 24,
+          "name": "public projection excludes accepted IDs and schema"
+        },
+        {
+          "line": 27,
+          "name": "JSON codec roundtrip and duplicate preservation"
+        },
+        {
+          "line": 30,
+          "name": "JSON codec rejects malformed or inconsistent checkpoint"
+        },
+        {
+          "line": 33,
+          "name": "paths isolate identities and reject injection"
+        },
+        {
+          "line": 37,
+          "name": "phone emitted entry imports no engine or saves"
+        },
+        {
+          "line": 40,
+          "name": "static views and black background included in build"
+        },
+        {
+          "line": 44,
+          "name": "emulator configuration is loopback-only and no production project in adapter"
+        },
+        {
+          "line": 49,
+          "name": "F0AT-E01 inherited required properties with unrelated own keys rejected without state change"
+        },
+        {
+          "line": 57,
+          "name": "F0AT-E01 rejects missing, inherited, extra, array, custom prototype and accessor fields"
+        },
+        {
+          "line": 69,
+          "name": "F0AT-E01 valid plain and null-prototype own fields preserve PING semantics"
+        },
+        {
+          "line": 76,
+          "name": "F0-B code and name validation and distinct status contract"
+        },
+        {
+          "line": 106,
+          "name": "F0-C sequential queue, duplicate snapshots, same ID across UID, malformed and stale"
+        },
+        {
+          "line": 117,
+          "name": "F0-C publication rejection and lost ack: hold RAM and reconcile once"
+        },
+        {
+          "line": 131,
+          "name": "F0-C revoke while accepted publication pending and close before next operation"
+        },
+        {
+          "line": 141,
+          "name": "F0-C phone retry preserves identity and distinguishes uncertain, repeat and denied"
+        },
+        {
+          "line": 150,
+          "name": "F0CT-E01/L01 pending first send, denied retry, late commit; preserve payload and first denial"
+        },
+        {
+          "line": 163,
+          "name": "F0CT-E02/L01 pending original publication wins before revocation, reconcile original plan"
+        },
+        {
+          "line": 173,
+          "name": "F0CT-L01 original pending update cannot win after revocation and terminal negative receipt"
+        },
+        {
+          "line": 181,
+          "name": "F0CT-E03/L04 nonsettling server transport, timeout and retry; close during reconcile and publication"
+        },
+        {
+          "line": 195,
+          "name": "F0CT-L04 commands listener error, obsolete callbacks, retry and no duplicate effect"
+        },
+        {
+          "line": 206,
+          "name": "F0CT-C12 retention diagnostic increasing command counts and serialized checkpoint size"
+        }
+      ]
+    },
+    {
+      "file": "tests/rules.test.mjs",
+      "kind": "rules",
+      "state": "existing-suite-not-rerun",
+      "staticallyFound": [
+        {
+          "line": 20,
+          "name": "public only for owner/member; room/root blocked"
+        },
+        {
+          "line": 25,
+          "name": "owner-only state and membership, no extra state fields"
+        },
+        {
+          "line": 30,
+          "name": "private projection isolated and owner-writable only"
+        },
+        {
+          "line": 35,
+          "name": "member command create only, no impersonation, stale or malformed"
+        },
+        {
+          "line": 41,
+          "name": "revoked member loses access"
+        },
+        {
+          "line": 44,
+          "name": "other room stays isolated"
+        },
+        {
+          "line": 49,
+          "name": "real anonymous auth through local emulator"
+        },
+        {
+          "line": 73,
+          "name": "F0AT-L02 required fields, partial updates and intentional deletions"
+        },
+        {
+          "line": 105,
+          "name": "F0AT-L02 multi-location atomic writes: valid, invalid schema and mixed permissions"
+        },
+        {
+          "line": 130,
+          "name": "F0AT-L03 shared UID across independent rooms, private isolation and room-specific revocation"
+        },
+        {
+          "line": 154,
+          "name": "F0-B atomic room creation, collision and takeover resistance"
+        },
+        {
+          "line": 174,
+          "name": "F0-B isolated requests, immutable identity and owner-only decisions"
+        },
+        {
+          "line": 209,
+          "name": "F0-B room-scoped requests, same names and independent stable player IDs"
+        },
+        {
+          "line": 224,
+          "name": "F0BT-E01 differential JS trim and direct RTDB name validation"
+        },
+        {
+          "line": 244,
+          "name": "F0BT-L02 complete and incomplete multi-location creations, mixed writes and rollback"
+        },
+        {
+          "line": 283,
+          "name": "F0-C immutable personal receipts, atomic accepted publication, revoked rejection and replay denial"
+        },
+        {
+          "line": 310,
+          "name": "F0CT-L03 receipt injection on creation denied and nonmember/multi-room receipt isolation"
+        }
+      ]
+    },
+    {
+      "file": "tests/browser.test.mjs",
+      "kind": "browser",
+      "state": "existing-suite-not-rerun",
+      "staticallyFound": [
+        {
+          "line": 49,
+          "name": "real browser SDK adapter: auth, isolation, reads, writes, listener, revocation and cleanup"
+        },
+        {
+          "line": 94,
+          "name": "F0AT-L01 active public/private listeners at revocation, positive control and cleanup"
+        },
+        {
+          "line": 154,
+          "name": "F0-B browser tablet and phone: admission, same-tab repeat, rejection, revocation"
+        },
+        {
+          "line": 231,
+          "name": "F0BT-L01 genuinely concurrent decisions on pending UID, concurrent ID collisions and revoked retry"
+        },
+        {
+          "line": 340,
+          "name": "F0BT-E02 delayed import and late transport on tablet and phone, idempotent close"
+        },
+        {
+          "line": 360,
+          "name": "F0BT-E02 pagehide during create/request already sent, confirmed or denied without retries"
+        },
+        {
+          "line": 373,
+          "name": "F0BT-E02 close during accept/reject/revoke, no subsequent operations or stale callbacks"
+        },
+        {
+          "line": 390,
+          "name": "F0BT-E02 actual navigation back/forward and persisted pageshow fail closed"
+        },
+        {
+          "line": 405,
+          "name": "F0BT-L03 real UI distinctive public/private data, revocation, positive control, listener cleanup"
+        },
+        {
+          "line": 451,
+          "name": "F0BT-L03 controlled listener error clears both projections and identity, rejects stale callbacks"
+        },
+        {
+          "line": 508,
+          "name": "F0-C actual UI PING and receipt, public/private sync and close"
+        },
+        {
+          "line": 530,
+          "name": "F0-C emulator publication lost response and revocation immediately before commit"
+        },
+        {
+          "line": 566,
+          "name": "F0CT-E03 full REST deadline covers token, fetch and body, abort and late results"
+        },
+        {
+          "line": 610,
+          "name": "F0CT-L02 receipt before/after projections, private delayed, obsolete receipt errors and late send result"
+        },
+        {
+          "line": 632,
+          "name": "F0CT-L04 phone pagehide/revocation during pending PING, late callbacks and cleanup"
+        },
+        {
+          "line": 647,
+          "name": "F0CT-L03 SDK/REST receipt permissions, active listener revocation and shared UID two rooms"
+        }
+      ]
+    }
+  ],
+  "externalEvidence": [
+    {
+      "source": "CONTINUITA 2.22",
+      "checkpoint": "d2f327d8f77fee58ae58ec8265e9ea886aebb3e6",
+      "run": 47717193769,
+      "job": 146296129817,
+      "reportedGroups": 77,
+      "state": "historical-evidence-not-rerun",
+      "reservations": [
+        "E01",
+        "E02",
+        "E03",
+        "L01",
+        "L02",
+        "L03",
+        "L04"
+      ]
+    }
+  ],
+  "future": [
+    "R02",
+    "R03",
+    "R04",
+    "M01",
+    "retention-and-compaction",
+    "relative-emulator-vs-physical-coverage",
+    "cold-recovery",
+    "IndexedDB",
+    "device-lifecycle"
+  ],
+  "note": "Gli unit test F6 non ricontano test F0; ramo F0-D-C escluso dal mandato."
+}

@@ -1,0 +1,5051 @@
+{
+  "sourceRevision": "2.24",
+  "contexts": {
+    "SYNC": [
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      162,
+      163,
+      197
+    ],
+    "PRES": [
+      149,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      163,
+      164,
+      197
+    ],
+    "REC": [
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      182,
+      197
+    ],
+    "SAVE": [
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      163,
+      182,
+      197
+    ],
+    "VOICE": [
+      180,
+      182,
+      195,
+      197
+    ],
+    "PART": [
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      163,
+      164,
+      170,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      182,
+      184
+    ],
+    "CORE": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      149,
+      150,
+      151,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      172,
+      174,
+      175,
+      176,
+      177,
+      178,
+      197
+    ],
+    "GAL": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      46,
+      47,
+      48,
+      49,
+      136,
+      137,
+      138,
+      139,
+      140,
+      148,
+      149,
+      162,
+      163,
+      164,
+      165,
+      166,
+      171,
+      172,
+      186
+    ],
+    "ECON": [
+      3,
+      6,
+      9,
+      10,
+      11,
+      12,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      128,
+      148,
+      149,
+      162,
+      163,
+      164,
+      165,
+      182,
+      183,
+      184
+    ],
+    "DNG": [
+      13,
+      14,
+      15,
+      16,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      42,
+      43,
+      44,
+      45,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      162,
+      163,
+      164,
+      165,
+      183,
+      187,
+      188
+    ],
+    "COMBAT": [
+      19,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      147,
+      162,
+      163,
+      164,
+      165,
+      170,
+      175
+    ],
+    "EVENT": [
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      162,
+      163,
+      164,
+      165,
+      166,
+      169,
+      172,
+      173,
+      183
+    ],
+    "TRAIT": [
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      154,
+      155,
+      156,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      182,
+      184
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "SYNC-C01",
+      "legacyId": "C01",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "PING ammesso: un esito, +1 una volta, RAM e remoto concordi, nessuna variazione altrui. PING locale storico non muta lo stato stanza.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 41,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C02",
+      "legacyId": "C02",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Almeno due invii realmente sovrapposti, stesso UID e UID distinti, con barriera e risposta trattenuta. Niente lost update. Ripetere con 3 e 12 client SDK distinti, non telefoni fisici.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 42,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C03",
+      "legacyId": "C03",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "ID uguale tra UID diversi resta indipendente; stesso UID/ID/epoca con doppio click, retry o callback ripetuta riusa il primo esito e non lo trasforma in «duplicato». Verificare anche il rifiuto reiterato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 43,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C04",
+      "legacyId": "C04",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Epoca superata, forma non valida o mismatch chiave/campo: nessun effetto di gioco. Distinguere diniego Rules e rifiuto applicativo su fixture.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 44,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C05",
+      "legacyId": "C05",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Ammissione storica senza membership o registro non coerente: nessuna risoluzione come giocatore valido. Un altro membro autorizzato continua a funzionare.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 45,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C06",
+      "legacyId": "C06",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Revoca dopo accodamento e fra validazione e commit. Forzare entrambi gli ordinamenti: prima revoca, zero incremento; prima commit, un incremento conservato. Zero nuovi dati al revocato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 46,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C07",
+      "legacyId": "C07",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Diniego di un ramo del batch: verifica indipendente su ricevuta, marker, proiezioni e RAM, senza effetti parziali. Separare da un normale rifiuto applicativo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 47,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C08",
+      "legacyId": "C08",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Perdita della risposta sia all'accodamento sia alla pubblicazione. Separare commit senza ACK, mancato commit verificato ed esito ancora ignoto; includere notifica locale prima di un diniego. Nessuna doppia applicazione o falso esito.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "B; perdita ACK controllata e dichiarata"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 48,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C09",
+      "legacyId": "C09",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Notifiche pubblico/privato/ricevuta in ordini diversi. UI distingue inviato, in attesa, accettato, rifiutato e incerto. Confrontare motore, remoto, ricevuta e registro a fine prova.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 49,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C10",
+      "legacyId": "C10",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Tablet, destinatario, altro membro, non ammesso, revocato e non autenticato; due stanze. Solo il destinatario autorizzato e il tablet leggono la ricevuta; telefono non la modifica. Nessun accesso all'aggregato privato. Verificare dato distintivo prima della revoca, rimozione in UI e controllo positivo su altro membro.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 50,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C11",
+      "legacyId": "C11",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "`pagehide` prima dell'invio, con scrittura già partita e con callback pendente; cleanup una volta, niente nuove operazioni o contenuto privato dopo chiusura. `pageshow` simulato non re-inoltra. Non attestare BFCache reale.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 51,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C12",
+      "legacyId": "C12",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "media",
+      "oracle": "Coda crescente con duplicati e destinatario lento; contare profondità, lavoro per evento e attesa su esito incerto. Verificare assenza di replay anche su vecchio ID conservato. Non inventare quote di gioco.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 52,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "media"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SYNC-C13",
+      "legacyId": "C13",
+      "area": "SYNC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "alta",
+      "oracle": "Conservare i 43 gruppi baseline; adattamenti motivati, non indeboliti. Registrare SHA, ordinamento controllato, stato iniziale/finale e tipo di banco.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-C-PRE_A_Sincronizzazione.md",
+        "line": 53,
+        "sha256": "1a6107503185a3f9034919e83e870cae20c690fd0c75f47819c176e7fe41c3a8",
+        "priorita": "alta"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A01",
+      "legacyId": "A01",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "un telefono attivo perde rete",
+      "oracle": "Tablet entra in pausa al riscontro; conserva turno, azioni committate, voti/eventi; UI mostra attesa senza dichiarare il telefono assente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 51,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A02",
+      "legacyId": "A02",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "più telefoni cadono; ritorni in ordine inverso",
+      "oracle": "Una barriera utile; ritorno parziale non fa avanzare nessuna procedura; ripresa una volta all'ultimo ACK corrente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "E, 3",
+        "12 SDK; F"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 52,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A03",
+      "legacyId": "A03",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "tablet perde rete con RAM viva e telefoni connessi",
+      "oracle": "Stop locale; i telefoni non acquisiscono autorità. Riconciliazione dello stato confermato e ripresa nella stessa epoca; no rollback a fine turno.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 53,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A04",
+      "legacyId": "A04",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "tablet o telefono in background / schermo spento",
+      "oracle": "Distinguere socket, visibilità, freeze e pagina eliminata; niente avanzamento durante la pausa né tick di recupero. Misurare se un telefono sospeso resta apparentemente presente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "B per segnali; F Android",
+        "iOS e tablet"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 54,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A05",
+      "legacyId": "A05",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "cambio Wi-Fi e passaggio dati mobili",
+      "oracle": "Provare socket mantenuto, caduta breve e nuova connessione; nessun doppio ACK o doppia pausa; quantificare ritardo e falsi positivi.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "F; guasti controllati in E",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 55,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A06",
+      "legacyId": "A06",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "cadute brevi e intermittenti",
+      "oracle": "Nessun nuovo effetto dopo il rilevamento; abbandono delle conferme obsolete; UX senza sfarfallio indebito. Non fissare una soglia prima delle misure.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 56,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A07",
+      "legacyId": "A07",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "armamento presenza interrotto / rimozione ritardata",
+      "oracle": "Un marker vecchio non rende pronto il terminale e non cancella la presenza nuova; pulizia o esclusione per generazione e nessuna scrittura di gioco.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 57,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A08",
+      "legacyId": "A08",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "cache, evento ritardato e nuova caduta durante riallineamento",
+      "oracle": "Il server e la proiezione corrente governano; ACK con vecchia epoca, generazione, revisione o binding ignorato; nessun ritorno spurio ad Attiva.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 58,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A09",
+      "legacyId": "A09",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "comando in volo alla pausa",
+      "oracle": "Distinguere confermato prima della barriera, diniego definitivo ed esito incerto; conservare il primo, non applicare il secondo, mantenere il terzo in riconciliazione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 59,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A10",
+      "legacyId": "A10",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "timer a ridosso della scadenza e salto orologio",
+      "oracle": "Residuo correttamente congelato; nessun evento, combattimento o fine turno durante la pausa; scadenza una sola volta dopo ripresa.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 60,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A11",
+      "legacyId": "A11",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "assente dichiarato, membro revocato e telefono sostituito",
+      "oracle": "Assente non atteso; nessun timeout riclassifica un attivo; dopo trasferimento soltanto il binding corrente vale. Nessuna perdita di informazioni già autorizzate al giocatore legittimo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 61,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A12",
+      "legacyId": "A12",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "reload, BFCache, chiusura o crash del tablet",
+      "oracle": "Nessun listener duplicato o auto-riavvio da cache; distinguere BFCache simulata e reale; se RAM perduta si applica B, non ripresa calda.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 62,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PRES-A13",
+      "legacyId": "A13",
+      "area": "PRES",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "costi e privacy",
+      "oracle": "Con 3/12 SDK e poi uso reale: timestamp di guasto/rilevamento/pausa/ripresa, falsi positivi, drift timer, conteggio connessioni, callback, byte e scritture, assenza di proiezioni/diagnostica privata nei nodi di presenza.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_A_Pausa.md",
+        "line": 63,
+        "sha256": "99605f6d27cbf99df5bf78a0b3d7f4a397293723599edb338d90ff11927ff268"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B01",
+      "legacyId": "B01",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "stesso telefono e UID corrente",
+      "oracle": "Riallineamento senza ammissione aggiuntiva, senza una nuova identità e senza replay.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 56,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B02",
+      "legacyId": "B02",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "nuovo telefono, codice valido e tablet vivo",
+      "oracle": "Stesso playerId, stessi personaggi e stato corrente; uno e un solo binding valido. Il nome non interviene nella verifica.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 57,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B03",
+      "legacyId": "B03",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "due nuovi terminali e due decisioni quasi simultanee",
+      "oracle": "Una richiesta vince al massimo una volta; l'altra è obsoleta. Stato server e RAM coerenti, nessuna finestra con entrambi autorizzati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "E, barriera reale"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 58,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B04",
+      "legacyId": "B04",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "vecchio e nuovo dispositivo con listener presenti",
+      "oracle": "Prima del commit vale il vecchio binding; dopo vale solo il nuovo. Controllo positivo sul destinatario legittimo e nessun nuovo dato a vecchio UID o altro membro.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 59,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B05",
+      "legacyId": "B05",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "diniego di parte del trasferimento",
+      "oracle": "Zero effetti parziali: nessun binding doppio, nessuna revoca isolata che abbandona il posto, nessuna mutazione indebita di proiezione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 60,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B06",
+      "legacyId": "B06",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "ritrasmissione e risposta persa",
+      "oracle": "Provare commit con ACK perso, diniego definitivo ed esito non provabile. Il retry non ripete la revoca e non crea duplicati; blocco se incerto.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 61,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B07",
+      "legacyId": "B07",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "comando accettato prima del cambio; pendente prima della revoca; replay dopo",
+      "oracle": "Conservare il primo; risolvere il pending secondo l'ordine del commit e negare le richieste revocate; mai riattribuire i comandi al nuovo UID.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 62,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B08",
+      "legacyId": "B08",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "codice errato, stanza/campagna errata, vecchia richiesta o UID diverso",
+      "oracle": "Nessuna modifica o divulgazione; errore generico e diagnostica senza credenziale. Provare collisioni di nome senza effetti identitari.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 63,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B09",
+      "legacyId": "B09",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "codice perso con e senza terminale attivo; rotazione",
+      "oracle": "Applicare solo la policy approvata. Provare crash prima e dopo consolidamento e indicare quale verificatore resta valido.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 64,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B10",
+      "legacyId": "B10",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "segreti distintivi e controllo temporaneo",
+      "oracle": "Il telefono nuovo legittimo riceve solo autorizzati, nessun passaggio di obiettivi personali al controllante temporaneo, nessuna traccia in presenza, URL o log.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 65,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B11",
+      "legacyId": "B11",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "cold start da checkpoint valido o primo checkpoint",
+      "oracle": "Nuova epoca/stanza, stesso posto, stato consolidato esatto; vecchi comandi e ricevute non vengono riprodotti. Verificare che un altro telefono non acceda a nuove proiezioni con le vecchie autorizzazioni.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 66,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B12",
+      "legacyId": "B12",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "checkpoint assente, corrotto o non riconosciuto",
+      "oracle": "Nessuna ripresa inventata o import di stato parziale. Errore esplicito; migrazioni soltanto nel mandato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 67,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B13",
+      "legacyId": "B13",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "cambio telefono durante pausa, letture in ritardo o scheda congelata",
+      "oracle": "Solo il binding corrente partecipa alla barriera, nessun timer avanza prima della ripresa; verificare il caso su telefono fisico, non solo simulato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 68,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "REC-B14",
+      "legacyId": "B14",
+      "area": "REC",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "stesso UID candidato a due posti; contesa a 3 e 12 client",
+      "oracle": "Nessun doppio posto o accesso privato altrui; verificare binding e ricevute finali e distinguere client SDK e telefoni.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "sdk-emulator",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-REC-PRE_B_Recupero.md",
+        "line": 69,
+        "sha256": "4b39dc9d3437832de497a52bc6ccfcfc48898d353d95ccc3ce843fa623c1cfa0"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S01",
+      "legacyId": "S01",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "prima partita e crash prima/dopo commit iniziale",
+      "oracle": "Nessun primo turno dichiarato avviato senza checkpoint; se commit esistente ritrovare stessa campagna e casualità.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 50,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S02",
+      "legacyId": "S02",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "fine turno con effetti obbligatori / inizio turno successivo",
+      "oracle": "Una sola chiusura; tutti effetti e diario già consolidati; durante azioni intermedie nessuna scrittura di checkpoint.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 51,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S03",
+      "legacyId": "S03",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "aborto dopo scrittura e prima di cambio cursore, e crash dopo commit prima dell'ACK UI",
+      "oracle": "Nessuna generazione parziale; precedente ripristinabile o nuovo consolidato unico; non ripetere gli effetti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 52,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S04",
+      "legacyId": "S04",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "quota esaurita o storage non accessibile",
+      "oracle": "La copia buona resta disponibile; UI esplicita il mancato salvataggio; eventuale retry identico, senza cancellazioni automatiche.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 53,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S05",
+      "legacyId": "S05",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "ultima copia danneggiata, cursore incoerente o entrambe invalide",
+      "oracle": "Recupero esplicito solo della generazione valida; se entrambe invalide richiedere backup. Verificare che la successiva rotazione preservi la copia sana.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 54,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S06",
+      "legacyId": "S06",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "campo modificato a caso, digest errato, JSON non valido o riferimenti rotti",
+      "oracle": "Rifiuto prima della promozione, evidenza comprensibile, nessuna esposizione di segreti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 55,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S07",
+      "legacyId": "S07",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "perdita alimentazione e cold start; tablet vivo senza rete",
+      "oracle": "Cold: ultimo consolidato e nuova epoca senza replay. Vivo: RAM corrente, non rollback; nessun upload di backup a RTDB.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 56,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S08",
+      "legacyId": "S08",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "persistenza concessa/negata, PWA/browser, profilo/origine diversa e dati cancellati",
+      "oracle": "Diagnosi distinta; recupero solo da storage effettivamente disponibile o file; avviso corretto sulla necessità di backup.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "browser",
+        "F Android e iPadOS"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 57,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S09",
+      "legacyId": "S09",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "esportazione durante turno e import valido su altro tablet",
+      "oracle": "Il file resta l'ultimo consolidato, non RAM intermedia; mappa/effetti/segreti coerenti e controlli di accesso riattivati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 58,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S10",
+      "legacyId": "S10",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "import troncato, enorme, versione futura o omonimo",
+      "oracle": "Nessuna sostituzione implicita; originale preservato; conferma esplicita e dati sensibili non in anteprima.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 59,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S11",
+      "legacyId": "S11",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "aggiornamento, migrazione fallita, downgrade e scheda obsoleta",
+      "oracle": "Nessuna sovrascrittura di schema più recente. Candidata migrata verificata prima di attivarla; una sola autorità.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 60,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S12",
+      "legacyId": "S12",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "verificatori REC e rotazione con crash prima/dopo checkpoint",
+      "oracle": "Niente codice in chiaro; riassociare stesso posto senza replay. Dichiarare esatta durata del verificatore precedente dopo rollback.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 61,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S13",
+      "legacyId": "S13",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "export/ripristino con grandi campagne e quasi quota",
+      "oracle": "Misurare byte, latenza/tempo in UI e costo della copia; confermare due generazioni e degrado leggibile. Nessuna promessa di durata assoluta della PWA.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 62,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "SAVE-S14",
+      "legacyId": "S14",
+      "area": "SAVE",
+      "gate": "F0",
+      "prerequisites": [
+        "Adattatore F0 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "confine amministrativo e slot eventuali",
+      "oracle": "Nessun salvataggio intermedio introdotto. Verificare isolamento fra campagne soltanto se previsto da decisione autorizzata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_A_Salvataggi.md",
+        "line": 63,
+        "sha256": "05cc55b7c2be851ba9e6e3a341eb5a7a864aa697bb67d4b6026d594e9dbf46fa"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V01",
+      "legacyId": "V01",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "API assente / prima lista vuota / voiceschanged ripetuto",
+      "oracle": "Testo immediato, unico listener, nessun polling o ripetizione del parlato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 46,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V02",
+      "legacyId": "V02",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Google locale, altra italiana locale, solo remota, solo non italiana, preferenza sparita",
+      "oracle": "Scegliere solo ammissibili; niente default remoto; una voce non si spaccia per due generi.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 47,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V03",
+      "legacyId": "V03",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "senza gesto, dopo tocco, voce caricata dopo tocco, reload",
+      "oracle": "Controllo negativo senza gesto; prova attivazione nel gesto e riattivazione esplicita se necessaria.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 48,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V04",
+      "legacyId": "V04",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Android Chrome scheda/PWA e iPad Safari scheda/app Home Screen",
+      "oracle": "Audio italiano effettivamente udibile sul tablet; telefoni Android/iOS non istanziano TTS e non pronunciano nulla.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 49,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V05",
+      "legacyId": "V05",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "modalità aereo con Wi-Fi e dati spenti, con e senza voce locale",
+      "oracle": "Con testo già disponibile, ascoltare audio reale oppure ottenere fallback. Nessuna prova di multiplayer offline.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 50,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V06",
+      "legacyId": "V06",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "volume, velocità, mute, output, off/on, cambio voce a frase in corso",
+      "oracle": "Effetto verificabile sul suono dove supportato; preferenze senza modifiche al motore.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 51,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V07",
+      "legacyId": "V07",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "stesso evento da retry/snapshot/rerender e due occorrenze legittime con testo uguale",
+      "oracle": "Un automatico per causa, non per render; due cause distinte ammesse.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 52,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V08",
+      "legacyId": "V08",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "istruzioni prima della scelta, esito pubblico dopo commit, fase superata",
+      "oracle": "Nessuna anticipazione; ordinamento pertinente e nessuna voce obsoleta.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 53,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V09",
+      "legacyId": "V09",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "skip/riascolto, vecchio end/error, mancato start",
+      "oracle": "Coda non bloccata o saltata indebitamente. Stato, timer e turni invariati rispetto al controllo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 54,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V10",
+      "legacyId": "V10",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "disconnessione, caduta in riallineamento, schermo bloccato, BFCache",
+      "oracle": "Niente catch-up o callback utile dalla vecchia generazione; testo accessibile e ripresa soltanto dopo barriera. Separare BFCache reale e simulata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 55,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V11",
+      "legacyId": "V11",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "fixture con segreti distintivi prima e dopo divulgazione",
+      "oracle": "Nessuna perdita in coda, argomento speak, DOM pubblico o log; controllo positivo solo quando il dato è legittimamente pubblico.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 56,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V12",
+      "legacyId": "V12",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "copertura testi",
+      "oracle": "Tutte le 45 introduzioni attraversano il confine pubblico con parametri sintetici autorizzati; campione fisico di coordinate, numeri e italiano. Nessuna modifica al catalogo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 57,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V13",
+      "legacyId": "V13",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "inattività e sessione lunga con raffiche",
+      "oracle": "Contare queue depth, timer e listener; misurare latenza tocco/suono, errori, CPU/memoria; batteria solo con banco comparabile. Nessun polling o crescita incontrollata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser",
+        "physical"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 58,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "VOICE-V14",
+      "legacyId": "V14",
+      "area": "VOICE",
+      "gate": "F5",
+      "prerequisites": [
+        "Adattatore F5 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "ripresa a freddo da consolidato",
+      "oracle": "Nuova epoca senza storico audio, vecchie code o callback; riascolto solo volontario.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "unit",
+        "browser"
+      ],
+      "source": {
+        "report": "UTR_F0-SAV-AUD-PRE_B_Narratore.md",
+        "line": 59,
+        "sha256": "ae3b556b22f0bce42e4efbfb5be4e29e4924c17b6ee463ecac15c9a1e578bcf2"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A01",
+      "legacyId": "A01",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Creazione per ogni numerosità 3–12, richieste concorrenti sullo stesso incarico, min/max non ammessi: sei principali esatti, assegnazioni libere ed equilibrate, niente duplicazioni.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 90,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A02",
+      "legacyId": "A02",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Un umano con tre posti: tre attori distinti dove ammesso, voto uno, parti opposte mai assegnate alla stessa persona; tentativi di rappresentare un solo umano con più associazioni non contano come giocatori distinti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 91,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A03",
+      "legacyId": "A03",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Prima morte simultanea con ruoli riservati e scelta: un sostituto per posto al turno seguente, nessuna nuova vita, nessuna azione anticipata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 92,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A04",
+      "legacyId": "A04",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Prima morte comandante, provvisorio con più posti, cambio definitivo intermedio: regola 170/127 senza perdita di controlli o sovrapposizione di autorità.",
+      "explicitRuleRefs": [
+        127,
+        170
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 93,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A05",
+      "legacyId": "A05",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Seconda morte comandante: successione con e senza posti residui; l'eliminazione dell'ex umano si determina solo dopo 126. Conservazione esatta di oggetti e PV.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 94,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A06",
+      "legacyId": "A06",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Ammutinamento da candidato con più posti: scambio effettivo e ricalcolo PV solo sulle posizioni previste; ruoli, proprietà, controllo e inventari verificati separatamente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 95,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A07",
+      "legacyId": "A07",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Assenza, cessione temporanea e ritorno dopo eventi maturati: nessun rollback, nessun segreto trasferito. Disconnessione non cambia lo stato volontario.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 96,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A08",
+      "legacyId": "A08",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Arrivo di nuovo amico e rimozione di guardiamarina o controllo su principale: confine amministrativo, recupero oggetti una volta, nessuna storia riscritta o reroll del traditore.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 97,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A09",
+      "legacyId": "A09",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Ripresa con uno/due superstiti e confronto con assenze volontarie: corretta eccezione 174, nessuna vittoria/sconfitta fittizia, regola 171 applicata solo agli interlocutori effettivamente ammissibili.",
+      "explicitRuleRefs": [
+        171
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 98,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A10",
+      "legacyId": "A10",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Due giocatori omonimi, cambio UID e nuovo telefono: nessuno si duplica, solo il binding nuovo accede alle viste correnti; l'identità di campagna rimane.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 99,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A11",
+      "legacyId": "A11",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Obiettivo Assassino dopo sostituzione, trasferimento e rimozione: stesso bersaglio, solo seconda morte conta. Cospiratore conta cambi effettivi una volta; successo simultaneo 178 da mantenere riservato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 100,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A12",
+      "legacyId": "A12",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Proiezioni con segreti distintivi: controllante temporaneo, comandante, pubblico, motore e narrazione ricevono soltanto i rispettivi campi, incluso prima/dopo rivelazione finale.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 101,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A13",
+      "legacyId": "A13",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Snapshot versione concordata, ripresa in nuova epoca e vecchi comandi: stessi posti, effetti/scadenze e storia, niente replay o ricostruzione RTDB.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 102,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "PART-A14",
+      "legacyId": "A14",
+      "area": "PART",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Referenze mancanti, oggetto doppio, PV o saldi incoerenti e record di turno incongruo: scarto coerente prima di promozione, non correzioni arbitrarie.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_A_Campagna.md",
+        "line": 103,
+        "sha256": "f6c04d2abf18361ff8a0853dfb065e2dadbc3140dd284d77acead15a2c3c9fd8"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M01",
+      "legacyId": "M01",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Creazione e ripresa con stesso stato e semi fissati: stessi esiti e checkpoint coerenti; nessuna vista consuma RNG.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 99,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M02",
+      "legacyId": "M02",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Intenzioni indipendenti sovrapposte, cambio revisione: entrambe accettabili se i prerequisiti restano veri.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 100,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M03",
+      "legacyId": "M03",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Acquisto concorrente, ultimo saldo e stesso oggetto: un solo successo, un solo pagamento, nessuna copia.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 101,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M04",
+      "legacyId": "M04",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Stesso comando ripetuto e comando diverso ma stesso vincolo esclusivo: nessun doppio effetto, ritrovare la prima ricevuta quando pertinente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 102,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M05",
+      "legacyId": "M05",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Commit con ACK perso, diniego definitivo ed esito non provabile: candidato promosso solo con evidenza; nessun retry con nuova identità o nuova estrazione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 103,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M06",
+      "legacyId": "M06",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Round con ordini di arrivo differenti, un bersaglio non valido e compagni in fuga: esito coerente con regole, non con latenza dei telefoni; da estendere in F3.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 104,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M07",
+      "legacyId": "M07",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Inizio turno con sostituzione, rientro e legge marziale: autorità aggiornata prima del controllo ammutinamento; successione non soppressa.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 105,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M08",
+      "legacyId": "M08",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Comando doppio, specchio, nave maledetta, ultimo carburante e scafo critico: verifica ordine fino all'arrivo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 106,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M09",
+      "legacyId": "M09",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Arrivo vincente e debito simultaneo vs sconfitta pre-arrivo: nessuna liquidazione post-vittoria; checkpoint terminale corretto.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 107,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M10",
+      "legacyId": "M10",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Quinto salto, penalità al fine operazioni, debito e finestra del traditore al decimo turno: una sola liquidazione e ordine 163.",
+      "explicitRuleRefs": [
+        163
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 108,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M11",
+      "legacyId": "M11",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Pausa durante voto, minigioco o round; ripresa corrente o a freddo: nessuna astensione presunta, scadenza anticipata o vecchia coda rigiocata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 109,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M12",
+      "legacyId": "M12",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Interi, arrotondamenti di frontiera, cure/riparazioni sature e passaggio di ruolo con PV 0/1/massimi: invarianti e formule secondo regole.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 110,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M13",
+      "legacyId": "M13",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Voto di un umano con più posti, comando provvisorio, N=0 e pareggio elettorale: diritti e conteggio corretti, senza inventare casistica.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 111,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M14",
+      "legacyId": "M14",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Cambio controllante, segreti distintivi, obiettivo personale simultaneo a morte: proiezioni e diario non divulgano anticipatamente; esiti 176–178.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 112,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M15",
+      "legacyId": "M15",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Fine turno con procedure aperte, checkpoint fallito e nuova epoca: niente salvataggio extra, corse o doppia chiusura; distinzione fra storage e trasporto.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 113,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "CORE-M16",
+      "legacyId": "M16",
+      "area": "CORE",
+      "gate": "F1",
+      "prerequisites": [
+        "Adattatore F1 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Contratti F2–F4 con fixture e dati sintetici, isolamento tra schema, dominio e adapter; conteggio aggiornamenti/view in inattività, nessun polling.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F1-PRE_B_Motore.md",
+        "line": 114,
+        "sha256": "26ecb2bfc8b29668e5294d3d939601c15c7ca5bbc3a5fe351731af961f453bf5"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA01",
+      "legacyId": "GA01",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "729 codici unici, 9×81, input errati/zero respinti, navigazione fra settori libera, cambio settore senza azione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 84,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA02",
+      "legacyId": "GA02",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Una sola vincente; quote o frequenze del metodo approvato su molti semi in un futuro banco, 80/20 condizionale ai pianeti, nessuna quota di settore introdotta.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 85,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA03",
+      "legacyId": "GA03",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Stesso consolidato, versione e seme: nessuna nuova vincente o riclassificazione; sostituzione tablet non divulga mappa/segreti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 86,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA04",
+      "legacyId": "GA04",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Non visitata esclusa ancora raggiungibile, visitata e attuale non selezionabili; esclusioni private non visibili.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 87,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA05",
+      "legacyId": "GA05",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Comando effettivo e Doppio comando con rifiuti ripetuti, due ruoli dello stesso umano e un solo umano ammesso; no spesa/visita prima dell'accordo, no bypass da disconnessione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 88,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA06",
+      "legacyId": "GA06",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Specchio: proposta diversa dall'arrivo, impossibilità di deviazione, palindromo al quinto, non palindromo dopo rifornimento; costo e perdita una volta.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 89,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA07",
+      "legacyId": "GA07",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Ultimo carburante, vincente con debito e scafo integro, scafo distrutto prima dell'arrivo, rifornimento non vincente: ordine 163/172.",
+      "explicitRuleRefs": [
+        163,
+        172
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 90,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA08",
+      "legacyId": "GA08",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Indizi 1/9/81, duplicati, overlap e sole visitate: verificare utilità marginale, verità e non esclusione della vincente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 91,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA09",
+      "legacyId": "GA09",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Uno o due candidati residui e un livello non ammissibile: niente indizio falso, loop o rivelazione diretta; verificare la futura policy di fallback.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 92,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA10",
+      "legacyId": "GA10",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Passiva 20% una volta per turno distinto da attiva, tenendo conto dei livelli ammessi; testare il contratto con estrazioni controllate prima delle frequenze campionarie.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 93,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA11",
+      "legacyId": "GA11",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Morte o riassegnazione, indizio cifrato/comune/privato, eventuale condivisione autorizzata: nessuna perdita o fuga di dati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 94,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA12",
+      "legacyId": "GA12",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Quattro modelli × tre difficoltà, soluzione unica, input accessibile, nessun esito casuale artificiale.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 95,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA13",
+      "legacyId": "GA13",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Due tentativi sovrapposti, replay, cambio controllante e disconnessione con timer: una risoluzione, stesso stimolo, tempo sospeso e nessuna nuova azione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 96,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "GAL-GA14",
+      "legacyId": "GA14",
+      "area": "GAL",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Proiezioni e audit: controllare che seme, destinazione, contenuto non scoperto o soluzione privata non escano in UI, RTDB, audio o diagnostica.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_A_Galassia.md",
+        "line": 97,
+        "sha256": "149727b8aaac76c330ed80200898f3b5c28d428e6280d2c7b9abf65af676be54"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC01",
+      "legacyId": "EC01",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Stato iniziale identico per 3–12 umani; 100/10/10/10, nessuna risorsa o capacità inventata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 103,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC02",
+      "legacyId": "EC02",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Cure/riparazioni nei tre costi, PV/scafo vicini al massimo, saldo esatto/insufficiente e duplicati: invarianti dimensionali e nessun addebito parziale.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 104,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC03",
+      "legacyId": "EC03",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Cura poi riparazione/decifrazione nello stesso turno, cambio ruolo/controllante e ritorno: solo un uso per posto, recupero credenziali non lo azzera.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 105,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC04",
+      "legacyId": "EC04",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Armeria e acquisto planetario: un oggetto per slot, spostamento del sostituito e ricalcolo PV proposto dalla regola; nulla rigenerato dopo morte/retry.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 106,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC05",
+      "legacyId": "EC05",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Listino, stock, tre rarità e nessuna rigenerazione alla visita; distinguere controparte spaziale/planetaria e arrivo successivo con nuovo incontro legittimo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 107,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC06",
+      "legacyId": "EC06",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Catalogo planetario e autorità con/senza comunicazioni: pari grado nella stanza, ordine di ingresso, diverso ramo informativo, autorizzazioni revocate o persona non presente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 108,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC07",
+      "legacyId": "EC07",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Ultimo lotto/oggetto o ultimi fondi con due intenzioni sovrapposte: oggetto unico, vincente paga una volta, negato non paga, nessuna alterazione a retry.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 109,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC08",
+      "legacyId": "EC08",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Vendita solo oggetto ammissibile e confermato; base/slot vuoto, altra stanza, armeria a distanza, rivendita ripetuta o conversione inversa rifiutate.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 110,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC09",
+      "legacyId": "EC09",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Ultimo carburante spendibile, recupero con vendita/raccolta, nessuna fonte utile, debito e arrivo vincente: esiti ai confini 115/163/172, non alla sola mutazione del saldo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 111,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC10",
+      "legacyId": "EC10",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Facile garantito e aggiuntivo nello stesso pianeta; rischioso; tre specializzazioni e altre risorse: 2/1/1 soltanto dove previsto, monouso.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 112,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC11",
+      "legacyId": "EC11",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Rientro parziale, ultimo rientro vivo e morte di tutti i rimasti; riserva medica distinta, consegnato conservato, inesistente non accreditato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 113,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC12",
+      "legacyId": "EC12",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Chiusura 149 con attività residue e blocchi obbligatori, procedura 106, riparazione straordinaria 102 e perdite percentuali secondo ordine; senza duplicare avanzamento.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 114,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC13",
+      "legacyId": "EC13",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Verifiche deterministiche di saldi/identità dopo disconnessione e nuova epoca; incertezza della ricevuta non genera consumo, nuovo sorteggio o replay.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 115,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "ECON-EC14",
+      "legacyId": "EC14",
+      "area": "ECON",
+      "gate": "F2",
+      "prerequisites": [
+        "Adattatore F2 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": null,
+      "oracle": "Futuro banco di scenari prudenti/medi/rischiosi, equipaggi e strategie distinti: registrare entrate consegnate, consumi, visite, esaurimenti, effetti, riserve e durata. Separare analisi da prove umane.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F2-PRE_B_Economia.md",
+        "line": 116,
+        "sha256": "efbe313e9d23b58fa87f61527f9843152719f388003f7f49fa7bd1ca28a82524"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU01",
+      "legacyId": "DU01",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Molti semi, quattro combinazioni, min/max 10/20 e 20/30",
+      "oracle": "Stanze entro limiti; ingresso sicuro; invarianti per mappa distinte dalle statistiche.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 92,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU02",
+      "legacyId": "DU02",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Stesso seme/versione con rete diversa, poi versione nuova",
+      "oracle": "Stessa mappa iniziale senza dipendenza dalla rete; salvataggio vecchio non rigenerato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 93,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU03",
+      "legacyId": "DU03",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Percorso esatto di 3, solo percorso di 4, stanza ostile sulla via",
+      "oracle": "Solo il primo accettato se aperto e sicuro.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 94,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU04",
+      "legacyId": "DU04",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Ciclo, porta aggirabile, ramo specialistico, ostacolo non sbloccato",
+      "oracle": "Ingresso raggiungibile dall'area accessibile; ramo opzionale può restare bloccato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 95,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU05",
+      "legacyId": "DU05",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Teletrasporto spento/acceso, specialista mancante e retry",
+      "oracle": "Arco interno bidirezionale unico; nessuna apertura o spostamento illegittimo.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 96,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU06",
+      "legacyId": "DU06",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Pesi e sovrapposizioni (42/45/145) su insieme ampio",
+      "oracle": "Misurare separatamente primarie, contenuti, filtri, rarità e interruzioni.",
+      "explicitRuleRefs": [
+        42,
+        45,
+        145
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 97,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU07",
+      "legacyId": "DU07",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Carburante nei quattro casi, due richieste sul medesimo deposito",
+      "oracle": "Range per classe, un beneficiario, 2/1/1 solo garantito, resto 3/2/1.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 98,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU08",
+      "legacyId": "DU08",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Tutte le dieci interazioni, ruolo corretto/errato e retry",
+      "oracle": "Requisiti rispettati; un effetto/ricompensa dove applicabile.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 99,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU09",
+      "legacyId": "DU09",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Stanza ignota, segnale, arrivo speciale e uscita di stanza",
+      "oracle": "Niente anticipazioni; dettaglio autorizzato, avviso privato, resoconto anche se tutti morti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 100,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU10",
+      "legacyId": "DU10",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Movimento, due invii concorrenti, controllo multiplo",
+      "oracle": "Bivi/separazioni/raggruppamento; non più di 4 posti; entrata dall'ingresso.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 101,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU11",
+      "legacyId": "DU11",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Interruzione narrativa e perdita Wi-Fi, anche entrambe",
+      "oracle": "La narrativa limita ordini; la tecnica congela tutto e non duplica.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 102,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU12",
+      "legacyId": "DU12",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Richiamo parziale poi ordine generale con due scontri e un libero",
+      "oracle": "Libero rientra; in scontro fuga e danni regolamentari; nessun invio ulteriore.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 103,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU13",
+      "legacyId": "DU13",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Senza comunicazioni, un giocatore non rientra e un altro torna",
+      "oracle": "Rientro autonomo; vivo a terra blocca chiusura.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 104,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU14",
+      "legacyId": "DU14",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Concorrenti su lotto, ultimo carburante, acquisto isolato",
+      "oracle": "Un effetto per lotto/oggetto; saldo corretto; niente sconfitta prematura o fuga dati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 105,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU15",
+      "legacyId": "DU15",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Rientri parziali concorrenti, riserva condivisa, nuovo invio, morte finale",
+      "oracle": "Consegna del non medico una volta; riserva solo all'ultimo vivo, perdita solo del non consegnato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 106,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU16",
+      "legacyId": "DU16",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Morte con oggetti, recupero concorrente/abbandono/sostituzione",
+      "oracle": "Unica collocazione; perdita se non recuperati; nuovo personaggio senza duplicato.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 107,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "DNG-DU17",
+      "legacyId": "DU17",
+      "area": "DNG",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Fallimento del generatore costruito a tavolino",
+      "oracle": "Rifiuto e diagnosi; nessun ciclo infinito, riclassificazione o dungeon invalido.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_A_Dungeon.md",
+        "line": 108,
+        "sha256": "21fefdfd20fc083f428cb75fc4d09569db9c4b0f70830456c34635cff63cce5e"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB01",
+      "legacyId": "CB01",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Permutare ordine di invio, due scelte per lo stesso posto, retry",
+      "oracle": "Identico esito a parità di scelte legali; un effetto e una scelta per posto (19, 27, 162, 165).",
+      "explicitRuleRefs": [
+        19,
+        27,
+        162,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 100,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB02",
+      "legacyId": "CB02",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Supporto/cura/attacchi nello stesso round",
+      "oracle": "Ordine 27; la cura può prevenire una morte, non risuscitare (38).",
+      "explicitRuleRefs": [
+        27,
+        38
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 101,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB03",
+      "legacyId": "CB03",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "A30 verso D10/20, minimo, immobilizzazione",
+      "oracle": "20/10, minimo 1 se attacco esiste, zero se impedito (21–22,165).",
+      "explicitRuleRefs": [
+        21,
+        22,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 102,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB04",
+      "legacyId": "CB04",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Effetti identici e diversi; frazioni prima della sottrazione",
+      "oracle": "Maggiore per identici, fasi per diversi; arrotondare solo a fine calcolo (39,165).",
+      "explicitRuleRefs": [
+        39,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 103,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB05",
+      "legacyId": "CB05",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Ogni abilità, bersagli fuori stanza e durata",
+      "oracle": "11 casi della tabella, un uso per posto e gruppo, rifiuto del secondo (19,26,38–39).",
+      "explicitRuleRefs": [
+        19,
+        26,
+        38,
+        39
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 104,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB06",
+      "legacyId": "CB06",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Due attacchi su N appena vivo, terzo bersaglio invalido",
+      "oracle": "Nessun travaso; solo superstiti attaccano (27–28,165).",
+      "explicitRuleRefs": [
+        27,
+        28,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 105,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB07",
+      "legacyId": "CB07",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Quattro comportamenti; pari e vendicativo senza aggressore",
+      "oracle": "Ammissibilità; casualità unica, ordine stabile per memoria; B03 (24,162,165).",
+      "explicitRuleRefs": [
+        24,
+        162,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 106,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB08",
+      "legacyId": "CB08",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Fuga singola/multipla; massimo in parità o immobilizzato",
+      "oracle": "Solo più forte capace per tutti i fuggitivi, ID stabile, nessun suo attacco ordinario (23,29–30,165).",
+      "explicitRuleRefs": [
+        23,
+        29,
+        30,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 107,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB09",
+      "legacyId": "CB09",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Tutti ostili morti/incapaci; variante fuggitivo a 0",
+      "oracle": "Nessun ultimo colpo senza attaccante; morto non esce (27,30,165).",
+      "explicitRuleRefs": [
+        27,
+        30,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 108,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB10",
+      "legacyId": "CB10",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Ritirata totale, ritorno e nuovo rinforzo",
+      "oracle": "Stesso gruppo, PV e usi; rinforzo solo nel prossimo round (25–26,165).",
+      "explicitRuleRefs": [
+        25,
+        26,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 109,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB11",
+      "legacyId": "CB11",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Ordine generale prima/dopo sigillo, con/senza comunicazioni",
+      "oracle": "Nessuna immunità, ingresso successivo o azione gratuita; esatto confine B01 (146–147).",
+      "explicitRuleRefs": [
+        146,
+        147
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 110,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB12",
+      "legacyId": "CB12",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Due stanze, due cure da 1 e una scorta; variante costo 1+2 e riserva 2",
+      "oracle": "Nessun saldo negativo o doppio impatto, criterio B02 stabile (37–38,165).",
+      "explicitRuleRefs": [
+        37,
+        38,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 111,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB13",
+      "legacyId": "CB13",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Un umano con due posti in stanze diverse; rinforzi e ritiri incrociati",
+      "oracle": "Round indipendenti, una scelta per posto, quattro a terra in totale (16,117–118,165).",
+      "explicitRuleRefs": [
+        16,
+        117,
+        118,
+        165
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 112,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB14",
+      "legacyId": "CB14",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Caduta durante scelte, prima/dopo sigillo e dopo ricevuta; ritorno/riavvio tablet",
+      "oracle": "Pausa senza azioni presunte, ripresa RAM senza duplicazioni; vecchia epoca rifiutata a freddo (150–151,162,164,167).",
+      "explicitRuleRefs": [
+        150,
+        151,
+        162,
+        164,
+        167
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 113,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB15",
+      "legacyId": "CB15",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Prima/seconda morte, comandante e non, oggetti lasciati e recupero ripetuto",
+      "oracle": "Conteggi, successione e unicità oggetti preservati (35,122,124–127,170,175).",
+      "explicitRuleRefs": [
+        35,
+        122,
+        124,
+        125,
+        126,
+        127,
+        170,
+        175
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 114,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB16",
+      "legacyId": "CB16",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Proiezioni per stanza inesplorata, lasciata e svuotata",
+      "oracle": "Solo simboli di nemici vivi scoperti; niente segreti o dati di scelta non autorizzati (13,188,190).",
+      "explicitRuleRefs": [
+        13,
+        188,
+        190
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 115,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB17",
+      "legacyId": "CB17",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Incroci 1–6 nemici, 1–4 esploratori, rarità e speciali",
+      "oracle": "Confrontare durate, PV, scorte, perdite, fughe; no adattamento a numerosità (31,40–45,111,145,182/184).",
+      "explicitRuleRefs": [
+        31,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        111,
+        145,
+        182,
+        184
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 116,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "COMBAT-CB18",
+      "legacyId": "CB18",
+      "area": "COMBAT",
+      "gate": "F3",
+      "prerequisites": [
+        "Adattatore F3 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Chiusura turno con vivo a terra, lotta in corso o procedura obbligatoria",
+      "oracle": "Chiusura negata; nessun nuovo turno o checkpoint tattico extra (146,149–151,163).",
+      "explicitRuleRefs": [
+        146,
+        149,
+        150,
+        151,
+        163
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F3-PRE_B_Combattimento.md",
+        "line": 117,
+        "sha256": "90bd27a7fd8ef7f855449157fe03e90ecb227cc269c014a1b3a31c50a43ef650"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA01",
+      "legacyId": "EA01",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "45 tipi, esclusi 88/105, 77–78 uno, ammutinamento fuori catalogo",
+      "oracle": "Conteggi esatti 10/10/15/10, categorie 10/15/40/35.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 147,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA02",
+      "legacyId": "EA02",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Gruppi vuoti, singolo residuo e omonimo attivo/concluso",
+      "oracle": "Pesi relativi, uniformità interna; tutte vuote senza extra; ripetibilità a conclusione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 148,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA03",
+      "legacyId": "EA03",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Richiesta/risposta duplicata in arrivo, scelta e turno",
+      "oracle": "Un sorteggio/effetto e una ricevuta; stesso esito a retry.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 149,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA04",
+      "legacyId": "EA04",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Estremi casuali e due effetti P10/N10",
+      "oracle": "Rispetta cap, minimi e campi indipendenti; conserva l'altro effetto.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 150,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA05",
+      "legacyId": "EA05",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Consultivo fisico pari, decisore dissente, sostituto/telefono disconnesso",
+      "oracle": "Sintesi registrata e autorità legittima, pausa senza astensioni o timer.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 151,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA06",
+      "legacyId": "EA06",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Procedure private con multi-controllo, reconnect e rivelazione",
+      "oracle": "Un voto per umano, bersaglio distinto dove previsto, nessuna fuga prima del confine.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 152,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA07",
+      "legacyId": "EA07",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Pirati: fallimenti ripetuti, costo dell'ultimo F, riserve nulle, scafo 1",
+      "oracle": "Conservazione bottino, nessun tiro aggiuntivo, esito terminale corretto.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 153,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA08",
+      "legacyId": "EA08",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Rapimento risolto, abbandono e ritorno senza accessorio",
+      "oracle": "PV e oggetti del caso corretto; nessuna duplicazione o morte artificiale.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 154,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA09",
+      "legacyId": "EA09",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Coppie del §6 e catene a tre/quattro del §7",
+      "oracle": "Precedenze da fonte; nessun comportamento assunto per lacune.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 155,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA10",
+      "legacyId": "EA10",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Debito e H sul decimo turno, F+H sotto/esatto/sopra 9",
+      "oracle": "Insolvenza/esaurimento/avanzo distinti, niente riuso della riserva.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 156,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA11",
+      "legacyId": "EA11",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Ultimo F e arrivo vincente con/senza scafo, debito ancora attivo",
+      "oracle": "Priorità 172 sul debito ma non sulla distruzione precedente.",
+      "explicitRuleRefs": [
+        172
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 157,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "EVENT-EA12",
+      "legacyId": "EA12",
+      "area": "EVENT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Interruzione a tablet vivo e riavvio freddo durante evento",
+      "oracle": "Punto corrente solo a tablet vivo; ultimo checkpoint a freddo; vecchi comandi non replicati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_A_Eventi.md",
+        "line": 158,
+        "sha256": "76007eb4e8f003a59d681d76c9b3d7c654912a9af81cd4d8a4a3b633d8fc2e39"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB01",
+      "legacyId": "TB01",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Presenza/assenza iniziale, 3/12 persone, multipli, comandante",
+      "oracle": "Al massimo uno, per umano, segreto e senza riestrazione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 119,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB02",
+      "legacyId": "TB02",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Scafo zero prima di arrivo; saldo zero all'arrivo integro; debito con saldo >0",
+      "oracle": "Sabotatore/Disertore/Usurpatore distinti; priorità 172.",
+      "explicitRuleRefs": [
+        172
+      ],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 120,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB03",
+      "legacyId": "TB03",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Assassino: prima morte, cambio ruolo/controllante, rimozione, seconda morte",
+      "oracle": "Solo seconda morte del posto stabile attiva 177.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 121,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB04",
+      "legacyId": "TB04",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Cospiratore: parità, conferma, successioni e tre veri cambi",
+      "oracle": "Solo tre ammutinamenti definitivi, un conteggio ciascuno.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 122,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB05",
+      "legacyId": "TB05",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Eliminazione contestuale al successo e poi in due risoluzioni diverse",
+      "oracle": "Successo contestuale 178, non postumo; prima riassegnazioni legittime.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 123,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB06",
+      "legacyId": "TB06",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Assenza, ritorno e finale durante assenza",
+      "oracle": "Niente progressi nuovi/ereditati; conserva acquisiti.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 124,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB07",
+      "legacyId": "TB07",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Quorum N=0,1,2,3,4,11; comandante provvisorio con più posti",
+      "oracle": "Soglia corretta, esclusione per umano, niente risposte presunte.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 125,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB08",
+      "legacyId": "TB08",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Elezione 3/2/2, 3/3/1 e voti concorrenti",
+      "oracle": "Pluralità, parità mantiene comandante, una scheda e candidatura.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 126,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB09",
+      "legacyId": "TB09",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Scambio con tre controlli e calcolo PV; morte definitiva separata",
+      "oracle": "PV proporzionali e oggetti unici, non assimilare successione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 127,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB10",
+      "legacyId": "TB10",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Legge marziale T+1…T+3 durante indisponibilità e successione 179",
+      "oracle": "Solo domanda iniziale sospesa.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 128,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB11",
+      "legacyId": "TB11",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Furto con saldi 0/1/2/9 e sospettati non umanamente distinti",
+      "oracle": "Primi saldi e non distinzione escludono; 2→1+1 e 9→5+4 se guardie valide.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 129,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB12",
+      "legacyId": "TB12",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Accusa corretta/errata, replay, doppio clic e conferme concorrenti",
+      "oracle": "Una chiusura, intero R solo corretta, prigione due turni al posto accusato in entrambi i casi, vero responsabile nascosto se errata.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 130,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB13",
+      "legacyId": "TB13",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Riserva T+10 e variante T+11",
+      "oracle": "Recupero solo in finestra e prima della decadenza di T+10.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 131,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB14",
+      "legacyId": "TB14",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Prima/seconda morte, rapimento, sacrificio, prigione, già comandante",
+      "oracle": "Riserva conservata in indisponibilità, persa nella morte definitiva anteriore; 179 senza riapparizione o scambio con sé.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 132,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB15",
+      "legacyId": "TB15",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Debito e riserva 4, comuni 4/5/6 a T+10; arrivo vincente alternativo",
+      "oracle": "Insufficiente / saldato con zero da verificare / saldato con uno; vittoria evita liquidazione.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 133,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB16",
+      "legacyId": "TB16",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Permanente/temporaneo distinti o coincidenti; nuova successione",
+      "oracle": "Nessuna esclusione, progresso o rivelazione incrociati.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 134,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB17",
+      "legacyId": "TB17",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Caso simmetrico 3–12 con neutrali aggiunti",
+      "oracle": "Due mondi compatibili, rifiuto della carta, niente prova nuova.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 135,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB18",
+      "legacyId": "TB18",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Caso condizionale con e senza premessa affidabile",
+      "oracle": "Solo A con premessa, B torna compatibile senza; non certificare da verità interna.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 136,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB19",
+      "legacyId": "TB19",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Interrogazioni ripetute, nessuna confessione, confessione ininfluente o utile",
+      "oracle": "Distinguere fatti ottenibili; nessun vantaggio logico da duplicare domande.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 137,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB20",
+      "legacyId": "TB20",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Comando provvisorio, assente, due posti dello stesso umano",
+      "oracle": "Conteggio umano, guardia 166, nessuna carta a un assente.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 138,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB21",
+      "legacyId": "TB21",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Caduta tecnica durante voto, carta, conferma e verdetto",
+      "oracle": "Pausa e ripresa senza nuova verità, carte, voti o accusa; ricevuta non rivelatrice.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 139,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    },
+    {
+      "id": "TRAIT-TB22",
+      "legacyId": "TB22",
+      "area": "TRAIT",
+      "gate": "F4",
+      "prerequisites": [
+        "Adattatore F4 e fixture di progetto",
+        "Risoluzione decisioni aperte pertinenti, se applicabile"
+      ],
+      "fixture": "Confrontare plancia, telefoni, Firebase, voce, diario, notifiche e log",
+      "oracle": "Solo dati autorizzati al confine, nessuna fuga diretta/indiretta.",
+      "explicitRuleRefs": [],
+      "levels": [
+        "domain",
+        "adapter"
+      ],
+      "source": {
+        "report": "UTR_F4-PRE_B_Indagini.md",
+        "line": 140,
+        "sha256": "40149563027a70414a3393ece3de929c8d0c092b0120bd35cd86f7a733171563"
+      },
+      "state": "not-implemented"
+    }
+  ]
+}

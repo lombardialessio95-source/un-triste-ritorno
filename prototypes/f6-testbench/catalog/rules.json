@@ -1,0 +1,2717 @@
+{
+  "revision": "2.24",
+  "commit": "936c11419da61483dae0d04fcb4302dbbfe2e9c5",
+  "path": "docs/CONTINUITA.md",
+  "blob": "f1747439361688a740a40b4b711edb0c8bac1280",
+  "rules": [
+    {
+      "id": 1,
+      "title": "Durata",
+      "sourceLine": 11,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 2,
+      "title": "Navigazione",
+      "sourceLine": 13,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 3,
+      "title": "Carburante",
+      "sourceLine": 15,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 4,
+      "title": "Galassia",
+      "sourceLine": 17,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 5,
+      "title": "Indizi",
+      "sourceLine": 19,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 6,
+      "title": "Sconfitta",
+      "sourceLine": 21,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 7,
+      "title": "Automazione integrale (Game Master eliminato)",
+      "sourceLine": 23,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 8,
+      "title": "Turno",
+      "sourceLine": 25,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 9,
+      "title": "Nave",
+      "sourceLine": 27,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 10,
+      "title": "Azioni a bordo",
+      "sourceLine": 29,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 11,
+      "title": "Efficacia",
+      "sourceLine": 31,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 12,
+      "title": "Dotazione iniziale",
+      "sourceLine": 33,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "ECON"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 13,
+      "title": "Esplorazione progressiva e comunicazioni",
+      "sourceLine": 36,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB16"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 14,
+      "title": "Movimento",
+      "sourceLine": 38,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 15,
+      "title": "Generazione dungeon",
+      "sourceLine": 40,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 16,
+      "title": "Sostituzioni e raccolta",
+      "sourceLine": 42,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB13"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 17,
+      "title": "Senza intestazione autonoma; consolidata nel riferimento 16",
+      "sourceLine": 42,
+      "documentState": "consolidated",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "documentary"
+    },
+    {
+      "id": 18,
+      "title": "Senza intestazione autonoma; consolidata nel riferimento 16",
+      "sourceLine": 42,
+      "documentState": "consolidated",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "documentary"
+    },
+    {
+      "id": 19,
+      "title": "Combattimento",
+      "sourceLine": 60,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB01",
+        "COMBAT-CB05"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 20,
+      "title": "Assente come numero autonomo: nessuna regola da inferire",
+      "sourceLine": null,
+      "documentState": "missing-heading",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "documentary"
+    },
+    {
+      "id": 21,
+      "title": "Danni deterministici",
+      "sourceLine": 63,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB03"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 22,
+      "title": "Azione di difesa",
+      "sourceLine": 66,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB03"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 23,
+      "title": "Fuga dal combattimento",
+      "sourceLine": 69,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB08"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 24,
+      "title": "Comportamento dei nemici",
+      "sourceLine": 72,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB07"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 25,
+      "title": "Persistenza dei danni ai nemici",
+      "sourceLine": 75,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB10"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 26,
+      "title": "Disponibilità delle abilità speciali",
+      "sourceLine": 78,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB05",
+        "COMBAT-CB10"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 27,
+      "title": "Ordine delle azioni del round",
+      "sourceLine": 81,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB01",
+        "COMBAT-CB02",
+        "COMBAT-CB06",
+        "COMBAT-CB09"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 28,
+      "title": "Attacchi multipli",
+      "sourceLine": 84,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB06"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 29,
+      "title": "Attacco nemico durante la fuga",
+      "sourceLine": 87,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB08"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 30,
+      "title": "Fuga simultanea",
+      "sourceLine": 90,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB08",
+        "COMBAT-CB09"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 31,
+      "title": "Statistiche di base ed equipaggiamenti",
+      "sourceLine": 93,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 32,
+      "title": "Equipaggiamenti",
+      "sourceLine": 96,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 33,
+      "title": "Armeria comune",
+      "sourceLine": 99,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 34,
+      "title": "Ritrovamento degli equipaggiamenti",
+      "sourceLine": 102,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 35,
+      "title": "Equipaggiamenti alla morte",
+      "sourceLine": 105,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15"
+      ],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 36,
+      "title": "Consegna del bottino",
+      "sourceLine": 108,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 37,
+      "title": "Cure durante le missioni",
+      "sourceLine": 111,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB12"
+      ],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 38,
+      "title": "Guardiamarina medico in combattimento",
+      "sourceLine": 114,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB02",
+        "COMBAT-CB05",
+        "COMBAT-CB12"
+      ],
+      "relatedAreas": [
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 39,
+      "title": "Abilità speciali dei guardiamarina",
+      "sourceLine": 117,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB04",
+        "COMBAT-CB05"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 40,
+      "title": "Categorie dei nemici",
+      "sourceLine": 120,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 41,
+      "title": "Numero di nemici per stanza",
+      "sourceLine": 123,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 42,
+      "title": "Distribuzione delle stanze e proposta dungeon speciali",
+      "sourceLine": 126,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "DNG-DU06",
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 43,
+      "title": "Informazioni riservate sui dungeon speciali",
+      "sourceLine": 129,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 44,
+      "title": "Frequenza dei dungeon speciali",
+      "sourceLine": 132,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 45,
+      "title": "Dimensioni e difficoltà dei dungeon speciali",
+      "sourceLine": 135,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "DNG-DU06",
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 46,
+      "title": "Distribuzione delle destinazioni galattiche",
+      "sourceLine": 138,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL",
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 47,
+      "title": "Categorie degli eventi a bordo",
+      "sourceLine": 141,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL",
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 48,
+      "title": "Ripetibilità degli eventi",
+      "sourceLine": 144,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "GAL",
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 49,
+      "title": "Sovrapposizione degli eventi persistenti",
+      "sourceLine": 147,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S05",
+        "EVT-S09",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "GAL",
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 50,
+      "title": "Una triste scelta",
+      "sourceLine": 150,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S01"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 51,
+      "title": "Comando temporaneo durante Una triste scelta",
+      "sourceLine": 153,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S01"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 52,
+      "title": "Universo dello specchio",
+      "sourceLine": 156,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S02"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 53,
+      "title": "Un traditore è tra di noi: indagine in progettazione",
+      "sourceLine": 159,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 54,
+      "title": "Carte private, testimonianze false e interrogatori",
+      "sourceLine": 162,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 55,
+      "title": "Confessione durante gli interrogatori",
+      "sourceLine": 165,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 56,
+      "title": "Accusa formale",
+      "sourceLine": 168,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 57,
+      "title": "Conseguenze dell'accusa",
+      "sourceLine": 171,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 58,
+      "title": "Condanna dell'innocente",
+      "sourceLine": 174,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 59,
+      "title": "Ammutinamento ed elezione del comandante",
+      "sourceLine": 176,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 60,
+      "title": "Diritto di voto e domanda automatica",
+      "sourceLine": 179,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 61,
+      "title": "Partecipazione del comandante all'ammutinamento",
+      "sourceLine": 182,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 62,
+      "title": "Elezione del comandante dopo ammutinamento",
+      "sourceLine": 185,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 63,
+      "title": "Scambio dei ruoli dopo elezione",
+      "sourceLine": 188,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 64,
+      "title": "Equipaggiamenti nello scambio dei ruoli",
+      "sourceLine": 191,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 65,
+      "title": "Attacco pirata (evento originale, in definizione)",
+      "sourceLine": 194,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 66,
+      "title": "Costo dell'inseguimento dei pirati",
+      "sourceLine": 197,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 67,
+      "title": "Probabilità degli esiti dell'inseguimento",
+      "sourceLine": 200,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 68,
+      "title": "Probabilità dell'attacco pirata iniziale",
+      "sourceLine": 203,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 69,
+      "title": "Risorse sottratte dai pirati e incentivo all'inseguimento",
+      "sourceLine": 206,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 70,
+      "title": "Bottino aggiuntivo dei pirati",
+      "sourceLine": 209,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 71,
+      "title": "Danni allo scafo durante Attacco pirata",
+      "sourceLine": 212,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 72,
+      "title": "Limite degli inseguimenti e rapporto tra rischio e bottino",
+      "sourceLine": 215,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 73,
+      "title": "Recupero del rapito",
+      "sourceLine": 218,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 74,
+      "title": "Voto consultivo per alzata di mano durante Attacco pirata",
+      "sourceLine": 221,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D14",
+        "EVT-S04",
+        "EVT-S05",
+        "EVT-S07",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 75,
+      "title": "Nessuna terza scelta nel voto consultivo",
+      "sourceLine": 224,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D14",
+        "EVT-S04",
+        "EVT-S05",
+        "EVT-S07",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 76,
+      "title": "Sostituzione temporanea del primo ufficiale",
+      "sourceLine": 227,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D14",
+        "EVT-S04",
+        "EVT-S05",
+        "EVT-S06",
+        "EVT-S07",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 77,
+      "title": "Un segnale disperato",
+      "sourceLine": 230,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D01"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 78,
+      "title": "Un segnale disperato: parametri operativi",
+      "sourceLine": 233,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D01"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 79,
+      "title": "Il prezzo della salvezza (approvato)",
+      "sourceLine": 236,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D02"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 80,
+      "title": "Contaminazione (approvato)",
+      "sourceLine": 239,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D03"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 81,
+      "title": "Un'offerta irrinunciabile (approvato)",
+      "sourceLine": 242,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D04"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 82,
+      "title": "La legge del più forte (approvato)",
+      "sourceLine": 245,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D05"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 83,
+      "title": "Il passeggero misterioso (approvato)",
+      "sourceLine": 248,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D06"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 84,
+      "title": "Il patto segreto (approvato)",
+      "sourceLine": 251,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D07"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 85,
+      "title": "L'informatore (approvato)",
+      "sourceLine": 254,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D08"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 86,
+      "title": "Il capro espiatorio (approvato)",
+      "sourceLine": 257,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D09"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 87,
+      "title": "L'asta al buio (approvato)",
+      "sourceLine": 260,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 88,
+      "title": "Il dilemma della fiducia (RESPINTO)",
+      "sourceLine": 263,
+      "documentState": "rejected",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "documentary"
+    },
+    {
+      "id": 89,
+      "title": "Il messaggio dal futuro (approvato con modifica)",
+      "sourceLine": 266,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D11"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 90,
+      "title": "Il verdetto alieno (approvato)",
+      "sourceLine": 269,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D12"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 91,
+      "title": "Il diritto di veto (approvato)",
+      "sourceLine": 272,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D13"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 92,
+      "title": "L'ultima parola (approvato)",
+      "sourceLine": 275,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D14"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 93,
+      "title": "L'ordine impossibile (approvato con modifica delle ricompense)",
+      "sourceLine": 278,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D15"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 94,
+      "title": "Diversificazione delle risorse negli eventi",
+      "sourceLine": 281,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D04",
+        "EVT-D07",
+        "EVT-D08",
+        "EVT-D09",
+        "EVT-D12",
+        "EVT-D15"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 95,
+      "title": "Un carico alla deriva (evento positivo approvato)",
+      "sourceLine": 284,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P01"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 96,
+      "title": "Tempesta ionica (evento negativo approvato)",
+      "sourceLine": 287,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-N01"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 97,
+      "title": "Catalogo di dieci eventi positivi",
+      "sourceLine": 290,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P01",
+        "EVT-P02",
+        "EVT-P03",
+        "EVT-P04",
+        "EVT-P05",
+        "EVT-P06",
+        "EVT-P07",
+        "EVT-P08",
+        "EVT-P09",
+        "EVT-P10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 98,
+      "title": "Catalogo di dieci eventi negativi",
+      "sourceLine": 302,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-N01",
+        "EVT-N02",
+        "EVT-N03",
+        "EVT-N04",
+        "EVT-N05",
+        "EVT-N06",
+        "EVT-N07",
+        "EVT-N08",
+        "EVT-N09",
+        "EVT-N10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 99,
+      "title": "Regole comuni per eventi positivi e negativi",
+      "sourceLine": 314,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P01",
+        "EVT-P02",
+        "EVT-P03",
+        "EVT-P04",
+        "EVT-P05",
+        "EVT-P06",
+        "EVT-P07",
+        "EVT-P08",
+        "EVT-P09",
+        "EVT-P10",
+        "EVT-N01",
+        "EVT-N02",
+        "EVT-N03",
+        "EVT-N04",
+        "EVT-N05",
+        "EVT-N06",
+        "EVT-N07",
+        "EVT-N08",
+        "EVT-N09",
+        "EVT-N10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 100,
+      "title": "Il debito alieno (evento speciale, approvato)",
+      "sourceLine": 317,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03",
+        "EVT-S05"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 101,
+      "title": "Doppio comando (evento speciale, approvato)",
+      "sourceLine": 320,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S02",
+        "EVT-S06"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 102,
+      "title": "La nave maledetta (evento speciale, approvato)",
+      "sourceLine": 323,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S07"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 103,
+      "title": "Il custode del segreto (evento speciale, approvato)",
+      "sourceLine": 326,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 104,
+      "title": "La legge marziale (evento speciale, approvato)",
+      "sourceLine": 329,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 105,
+      "title": "Il codice della discordia (RESPINTO)",
+      "sourceLine": 332,
+      "documentState": "rejected",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "documentary"
+    },
+    {
+      "id": 106,
+      "title": "Protocollo di emergenza (evento speciale, approvato)",
+      "sourceLine": 335,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 107,
+      "title": "Autorità commerciale presso i mercanti a bordo",
+      "sourceLine": 338,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 108,
+      "title": "Autorità commerciale nei dungeon",
+      "sourceLine": 341,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 109,
+      "title": "Carburante comune per il commercio planetario",
+      "sourceLine": 344,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 110,
+      "title": "Prezzi fissi e bilanciamento commerciale iniziale",
+      "sourceLine": 347,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 111,
+      "title": "Bonus iniziali degli equipaggiamenti (bilanciamento delegato)",
+      "sourceLine": 350,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 112,
+      "title": "Equipaggiamenti acquistati sul pianeta",
+      "sourceLine": 353,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 113,
+      "title": "Vendita di equipaggiamenti ai mercanti",
+      "sourceLine": 356,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 114,
+      "title": "Dettagli operativi del commercio delegati a PRELIMINARE",
+      "sourceLine": 359,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 115,
+      "title": "Carburante e visibilità delle transazioni",
+      "sourceLine": 362,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 116,
+      "title": "Numero di giocatori e soppressione definitiva del Game Master",
+      "sourceLine": 365,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 117,
+      "title": "Controllo di più personaggi indipendenti",
+      "sourceLine": 368,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB13"
+      ],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 118,
+      "title": "Un voto per giocatore negli ammutinamenti",
+      "sourceLine": 371,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB13"
+      ],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 119,
+      "title": "Comandante esclusivo e distribuzione non casuale",
+      "sourceLine": 374,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 120,
+      "title": "Scambio del controllo dei personaggi dopo ammutinamento",
+      "sourceLine": 377,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 121,
+      "title": "Eventi segreti con controllo multiplo",
+      "sourceLine": 380,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D07",
+        "EVT-D08"
+      ],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 122,
+      "title": "Due vite per personaggio e non per giocatore",
+      "sourceLine": 383,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 123,
+      "title": "Libera scelta iniziale dei personaggi",
+      "sourceLine": 386,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 124,
+      "title": "Successione militare al comando",
+      "sourceLine": 389,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 125,
+      "title": "Gerarchia militare unica",
+      "sourceLine": 392,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15",
+        "EVT-S01"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 126,
+      "title": "Successione definitiva: personaggi residui all'ex comandante",
+      "sourceLine": 395,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15",
+        "EVT-S01"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 127,
+      "title": "Comando temporaneo senza trasferimento dei personaggi",
+      "sourceLine": 398,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "PART-A04",
+        "COMBAT-CB15",
+        "EVT-S01"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 128,
+      "title": "Conservazione proporzionale dei punti vita nel cambio di ruolo",
+      "sourceLine": 401,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-N08"
+      ],
+      "relatedAreas": [
+        "PART",
+        "ECON",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 129,
+      "title": "Scelta del personaggio candidato al comando",
+      "sourceLine": 404,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 130,
+      "title": "Presenza incerta del traditore permanente",
+      "sourceLine": 407,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 131,
+      "title": "Qualsiasi giocatore può essere il traditore permanente",
+      "sourceLine": 410,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 132,
+      "title": "Obiettivi segreti del traditore permanente",
+      "sourceLine": 413,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 133,
+      "title": "Traditore permanente senza poteri speciali",
+      "sourceLine": 416,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 134,
+      "title": "Rivelazione finale e vittorie indipendenti",
+      "sourceLine": 419,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 135,
+      "title": "Persistenza ed eliminazione del traditore permanente",
+      "sourceLine": 422,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 136,
+      "title": "Tre livelli di precisione degli indizi",
+      "sourceLine": 425,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 137,
+      "title": "Conservazione degli indizi e destinazione immutabile",
+      "sourceLine": 429,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 138,
+      "title": "Ottenimento e distribuzione degli indizi",
+      "sourceLine": 432,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 139,
+      "title": "Stati funzionali della mappa galattica",
+      "sourceLine": 435,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 140,
+      "title": "Minigiochi di decifrazione",
+      "sourceLine": 438,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-P08",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 141,
+      "title": "Filosofia degli eventi planetari",
+      "sourceLine": 441,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 142,
+      "title": "Ostacoli e percorsi alternativi",
+      "sourceLine": 444,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 143,
+      "title": "Bilanciamento preliminare del carburante nei dungeon",
+      "sourceLine": 447,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 144,
+      "title": "Catalogo planetario collaborativo (baseline delegata)",
+      "sourceLine": 450,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 145,
+      "title": "Distribuzione preliminare degli incontri e ricompense",
+      "sourceLine": 453,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "DNG-DU06",
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 146,
+      "title": "Direzione della spedizione, rientro e divieto di abbandono",
+      "sourceLine": 456,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB11",
+        "COMBAT-CB18"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 147,
+      "title": "Ritirata generale durante i combattimenti",
+      "sourceLine": 459,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB11"
+      ],
+      "relatedAreas": [
+        "DNG",
+        "COMBAT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 148,
+      "title": "Attività a bordo e limite delle azioni operative",
+      "sourceLine": 462,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "GAL",
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 149,
+      "title": "Conclusione del turno su decisione del comandante",
+      "sourceLine": 465,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB18"
+      ],
+      "relatedAreas": [
+        "PRES",
+        "SAVE",
+        "CORE",
+        "GAL",
+        "ECON",
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 150,
+      "title": "Salvataggio automatico a fine turno",
+      "sourceLine": 468,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB14",
+        "COMBAT-CB18"
+      ],
+      "relatedAreas": [
+        "REC",
+        "SAVE",
+        "PART",
+        "CORE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 151,
+      "title": "Ripresa dall'ultimo turno e salvataggi locali",
+      "sourceLine": 471,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB14",
+        "COMBAT-CB18"
+      ],
+      "relatedAreas": [
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART",
+        "CORE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 152,
+      "title": "Pausa automatica per disconnessione accidentale",
+      "sourceLine": 474,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 153,
+      "title": "Accesso semplificato e riconnessione",
+      "sourceLine": 477,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 154,
+      "title": "Ripresa della partita con giocatori assenti",
+      "sourceLine": 480,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 155,
+      "title": "Traditore permanente assente",
+      "sourceLine": 483,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 156,
+      "title": "Comandante assente e minimo di partecipanti alla ripresa",
+      "sourceLine": 486,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE",
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 157,
+      "title": "Identità del gioco e durata della campagna",
+      "sourceLine": 489,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 158,
+      "title": "Diario di bordo della campagna",
+      "sourceLine": 492,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 159,
+      "title": "Equipaggio dinamico e partecipanti occasionali",
+      "sourceLine": 495,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 160,
+      "title": "Rimozione dei partecipanti occasionali senza riscrittura della storia",
+      "sourceLine": 498,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "REC",
+        "SAVE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 161,
+      "title": "Menu amministrativo della campagna separato dal comando",
+      "sourceLine": 501,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "REC",
+        "SAVE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 162,
+      "title": "Consolidamento: invarianti comuni (dettagli su delega)",
+      "sourceLine": 504,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB01",
+        "COMBAT-CB07",
+        "COMBAT-CB14",
+        "EVT-N01",
+        "EVT-N05",
+        "EVT-N08",
+        "EVT-N10",
+        "EVT-S07",
+        "EVT-S08"
+      ],
+      "relatedAreas": [
+        "SYNC",
+        "CORE",
+        "GAL",
+        "ECON",
+        "DNG",
+        "COMBAT",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 163,
+      "title": "Sequenza del turno e scadenze (dettagli su delega)",
+      "sourceLine": 507,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "CORE-M10",
+        "GAL-GA07",
+        "COMBAT-CB18",
+        "EVT-S01",
+        "EVT-S02",
+        "EVT-S05",
+        "EVT-S06",
+        "EVT-S07",
+        "EVT-S09",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "SAVE",
+        "PART",
+        "CORE",
+        "GAL",
+        "ECON",
+        "DNG",
+        "COMBAT",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 164,
+      "title": "Voti, presenza e informazioni (dettagli su delega)",
+      "sourceLine": 510,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB14",
+        "EVT-D07",
+        "EVT-D10",
+        "EVT-D12",
+        "EVT-D13",
+        "EVT-S01",
+        "EVT-S06",
+        "EVT-S07",
+        "EVT-S08",
+        "EVT-S09",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "PRES",
+        "PART",
+        "CORE",
+        "GAL",
+        "ECON",
+        "DNG",
+        "COMBAT",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 165,
+      "title": "Spedizione, bottino, azioni e combattimento (dettagli su delega)",
+      "sourceLine": 513,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB01",
+        "COMBAT-CB03",
+        "COMBAT-CB04",
+        "COMBAT-CB06",
+        "COMBAT-CB07",
+        "COMBAT-CB08",
+        "COMBAT-CB09",
+        "COMBAT-CB10",
+        "COMBAT-CB12",
+        "COMBAT-CB13",
+        "EVT-S01",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "CORE",
+        "GAL",
+        "ECON",
+        "DNG",
+        "COMBAT",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 166,
+      "title": "Eventi e catalogo: ammissibilità e risoluzione (dettagli su delega)",
+      "sourceLine": 516,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-D14",
+        "EVT-S01",
+        "EVT-S03",
+        "EVT-S04",
+        "EVT-S06",
+        "EVT-S08",
+        "EVT-S10"
+      ],
+      "relatedAreas": [
+        "CORE",
+        "GAL",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 167,
+      "title": "Campagna dinamica, salvataggi e amministrazione (dettagli su delega)",
+      "sourceLine": 519,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB14"
+      ],
+      "relatedAreas": [
+        "CORE",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 168,
+      "title": "Controlli di coerenza e questioni di bilanciamento",
+      "sourceLine": 522,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 169,
+      "title": "Decisioni sostanziali ancora aperte (non implementare ipotesi)",
+      "sourceLine": 525,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "CORE",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 170,
+      "title": "Prima morte del comandante e sostituzione",
+      "sourceLine": 537,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "PART-A04",
+        "COMBAT-CB15"
+      ],
+      "relatedAreas": [
+        "PART",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 171,
+      "title": "Doppio comando con un solo giocatore operativo",
+      "sourceLine": 540,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "PART-A09",
+        "EVT-S06"
+      ],
+      "relatedAreas": [
+        "GAL",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 172,
+      "title": "Priorità della vittoria sulla liquidazione degli eventi persistenti",
+      "sourceLine": 543,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "GAL-GA07",
+        "EVENT-EA11",
+        "TRAIT-TB02",
+        "EVT-S02",
+        "EVT-S05",
+        "EVT-S07"
+      ],
+      "relatedAreas": [
+        "CORE",
+        "GAL",
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 173,
+      "title": "Morte o indisponibilità del traditore temporaneo non scoperto",
+      "sourceLine": 546,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S03",
+        "EVT-S05"
+      ],
+      "relatedAreas": [
+        "EVENT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 174,
+      "title": "Continuazione e ripresa con meno di tre superstiti",
+      "sourceLine": 549,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "CORE",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 175,
+      "title": "Sostituzione dei personaggi non comandanti alla prima morte",
+      "sourceLine": 552,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB15"
+      ],
+      "relatedAreas": [
+        "PART",
+        "CORE",
+        "COMBAT",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 176,
+      "title": "Obiettivo del Cospiratore",
+      "sourceLine": 555,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "CORE",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 177,
+      "title": "Obiettivo dell'Assassino (traditore permanente)",
+      "sourceLine": 558,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "CORE",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 178,
+      "title": "Conseguimento dell'obiettivo del traditore permanente simultaneo alla morte",
+      "sourceLine": 561,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "PART",
+        "CORE",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 179,
+      "title": "Successione del traditore temporaneo indisponibile",
+      "sourceLine": 564,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S01",
+        "EVT-S03",
+        "EVT-S05",
+        "EVT-S06",
+        "EVT-S09"
+      ],
+      "relatedAreas": [
+        "PART",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 180,
+      "title": "Game Master narrativo vocale (narratore automatico)",
+      "sourceLine": 567,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "VOICE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 181,
+      "title": "Approvazione dell'architettura informatica",
+      "sourceLine": 570,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 182,
+      "title": "Direttiva di bilanciamento: campagna sfavorevole all'equipaggio",
+      "sourceLine": 573,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "REC",
+        "SAVE",
+        "VOICE",
+        "PART",
+        "ECON",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 183,
+      "title": "Rendimento differenziato dei giacimenti di carburante",
+      "sourceLine": 576,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "ECON",
+        "DNG",
+        "EVENT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 184,
+      "title": "Flessibilità del riferimento 40/60",
+      "sourceLine": 579,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB17"
+      ],
+      "relatedAreas": [
+        "PART",
+        "ECON",
+        "TRAIT"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 185,
+      "title": "Identità grafica e narrativa",
+      "sourceLine": 582,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 186,
+      "title": "Mappa galattica a settori",
+      "sourceLine": 585,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "EVT-S02"
+      ],
+      "relatedAreas": [
+        "GAL"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 187,
+      "title": "Rappresentazione bidimensionale e varietà grafica planetaria",
+      "sourceLine": 588,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 188,
+      "title": "Visibilità della mappa planetaria",
+      "sourceLine": 591,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB16"
+      ],
+      "relatedAreas": [
+        "DNG"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 189,
+      "title": "Ritratti illustrati e icone dei personaggi",
+      "sourceLine": 594,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 190,
+      "title": "Grafica dei combattimenti e indicatori dei nemici sulla plancia",
+      "sourceLine": 597,
+      "documentState": "indexed",
+      "explicitCriteria": [
+        "COMBAT-CB16"
+      ],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 191,
+      "title": "Illustrazioni degli eventi spaziali",
+      "sourceLine": 600,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 192,
+      "title": "Direzione artistica delle illustrazioni",
+      "sourceLine": 603,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 193,
+      "title": "Terminale personale e repertorio delle schermate",
+      "sourceLine": 606,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 194,
+      "title": "Direzione artistica dei ritratti dell'equipaggio",
+      "sourceLine": 609,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 195,
+      "title": "Tono del Game Master narrativo",
+      "sourceLine": 612,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "VOICE"
+      ],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 196,
+      "title": "Approvazione del piano di realizzazione e chiusura dello studio preliminare",
+      "sourceLine": 615,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [],
+      "verification": "not-implemented"
+    },
+    {
+      "id": 197,
+      "title": "Direttive operative del proprietario: modularità e prestazioni fin dall'inizio",
+      "sourceLine": 618,
+      "documentState": "indexed",
+      "explicitCriteria": [],
+      "relatedAreas": [
+        "SYNC",
+        "PRES",
+        "REC",
+        "SAVE",
+        "VOICE",
+        "CORE"
+      ],
+      "verification": "not-implemented"
+    }
+  ]
+}
