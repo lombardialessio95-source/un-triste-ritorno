@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "epoch": "old-epoch",
+  "counter": 3,
+  "accepted": ["old-phone:ping-1", "other-phone:ping-2", "old-phone:ping-3"]
+}
