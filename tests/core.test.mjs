@@ -355,7 +355,7 @@ test('F0DT E02 denied termination diagnostic',async()=>{
  console.log('F0DT ORIGINAL E02-denied '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,paused:h.seq.isPaused}));h.owner.close();
 });
 test('F0DT E02 committed termination with lost ACK and reads diagnostic',async()=>{
- const h=dOwner('lost');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.counts().writes,1);
+ const h=dOwner('lost');await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.remote().phase,'terminated');h.recover();h.owner.retry();await dWait(()=>!h.owner.running);await assert.rejects(h.owner.terminate());assert.equal(h.owner.phase,'active');assert.equal(h.counts().writes,1);
  console.log('F0DT ORIGINAL E02-lost '+JSON.stringify({local:h.owner.phase,remote:h.remote().phase,...h.counts()}));h.owner.close();
 });
 test('F0DT E03 lost concurrent reevaluation diagnostic',async()=>{
