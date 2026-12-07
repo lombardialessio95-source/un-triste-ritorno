@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Un triste ritorno · banco salvataggi</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./ui.mjs"></script>
+</head>
+<body>
+<main>
+<h1>Banco salvataggi locali</h1>
+<p>UN TRISTE RITORNO · prototipo isolato. Solo dati sintetici. Il salvataggio non è il gioco.</p>
+<h2>Stato</h2>
+<p id="status" role="status" aria-live="polite">Apertura dell’archivio locale…</p>
+<p id="view">Nessun dato della campagna mostrato.</p>
+<section aria-label="Comandi dimostrativi">
+<button id="new" disabled>Crea campagna sintetica</button>
+<button id="load" disabled>Riparti dal consolidato</button>
+<button id="action" disabled>Simula azione in RAM</button>
+<button id="close" disabled>Concludi turno dimostrativo</button>
+<button id="pause" disabled>Simula perdita di rete</button>
+<button id="resume" disabled>Simula riallineamento</button>
+<button id="drop" disabled>Chiudi sessione (perdi la RAM)</button>
+<button id="retry" disabled>Ritenta lo stesso checkpoint</button>
+</section>
+<h2>Backup riservato locale</h2>
+<p>Il JSON esportato dal tablet contiene segreti di gioco in chiaro; usa una cartella privata. Non condividere il file. I segreti dimostrativi non compaiono qui.</p>
+<button id="export" disabled>Esporta ultimo consolidato</button>
+<label>File dimostrativo da verificare <input id="import" type="file" accept=".json,application/json" disabled></label>
+<p id="preview"></p>
+<button id="confirm" disabled>Conferma importazione e sostituzione</button>
+</main>
+</body>
+</html>
