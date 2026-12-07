@@ -1,10 +1,10 @@
-import {roomRoot,type Transport,type Admission} from './rooms.js';
+import {roomRoot,denied,type Transport,type Admission} from './rooms.js';
 import {bounded,readAuthoritative} from './receipts.js';
 import {ConnectionPresence} from './presence.js';
 import type {SessionStatus,ReadyAck} from './session.js';
 export class PhoneReadiness{
  private readonly root:string;private readonly presence:ConnectionPresence;
- private session:SessionStatus|null=null;private tabletLive=false;private tabletFault=false;private readinessFault=false;private faultGeneration:string|undefined;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
+ private session:SessionStatus|null=null;private desiredAvailable=true;private readonly obsoleteTabletIds=new Set<string>();private tabletLive=false;private tabletFault=false;private readinessFault=false;private faultGeneration:string|undefined;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
  private live=true;private serial=0;private sessionFault=false;private sessionGeneration=0;private busy=false;private dirty=false;
  private readonly abort=new AbortController();
  constructor(private readonly t:Transport,code:string,private readonly playerId:string,private readonly reconcile:(session:SessionStatus)=>Promise<boolean>,
@@ -20,7 +20,7 @@ export class PhoneReadiness{
   this.sessionFault=false;const g=++this.sessionGeneration;
   this.stop=this.t.subscribe(this.root+'/session',v=>{
    const s=v as SessionStatus|null;
-   if(!this.live||g!==this.sessionGeneration||this.sessionFault)return;
+   if(!this.live||g!==this.sessionGeneration||this.sessionFault||s&&this.obsoleteTabletIds.has(s.ownerConnection))return;
    if(this.session?.generation!==s?.generation){this.ack=undefined;this.serial++;}
    this.session=s;if(!this.tabletFault)this.watchTablet(s?.ownerConnection);this.show();if(s?.phase==='terminated'){this.close();return;}this.kick();
   },e=>{if(this.live&&g===this.sessionGeneration){this.sessionFault=true;this.session=null;this.watchTablet(undefined);this.fault(e);}});
@@ -35,11 +35,23 @@ export class PhoneReadiness{
   if(!id||id==='none')return;
   const off=this.t.subscribe(this.root+'/tabletPresence/links/'+id,v=>{
    if(this.live&&g===this.tabletGeneration&&!this.tabletFault){this.tabletLive=v==='live';this.show();this.kick();}
-  },e=>{if(this.live&&g===this.tabletGeneration){this.tabletLive=false;this.tabletFault=true;this.tabletGeneration++;this.tabletOff?.();this.tabletOff=undefined;this.tabletId=undefined;this.fault(e);}});
+  },e=>{if(this.live&&g===this.tabletGeneration){this.tabletLive=false;this.tabletFault=true;this.tabletGeneration++;this.tabletOff?.();this.tabletOff=undefined;this.tabletId=undefined;this.fault(e);if(denied(e))void this.recoverRetiredMarker(id,this.tabletGeneration);}});
   if(this.live&&g===this.tabletGeneration)this.tabletOff=off;else off();
  }
+ private async recoverRetiredMarker(id:string,generation:number){
+  // The old tablet marker becomes unreadable when the ownerConnection rotates.
+  // Fail closed first. Only an authoritative DIFFERENT marker permits automatic
+  // reattachment; same marker, revoked membership or failed read stays offline.
+  try{
+   const actual=await this.read('session') as SessionStatus|null;
+   if(!this.live||!this.desiredAvailable||!this.tabletFault||generation!==this.tabletGeneration||!actual||actual.ownerConnection===id||actual.epoch!==this.session?.epoch)return;
+   this.obsoleteTabletIds.add(id);this.session=actual;
+   if(actual.phase==='terminated'){this.show();this.close();return;}
+   this.availability(true);
+  }catch{/* explicit recovery only */}
+ }
  availability(v:boolean){
-  if(!this.live)return;
+  if(!this.live)return;this.desiredAvailable=v;
   if(v){this.readinessFault=false;if(this.sessionFault){this.sessionGeneration++;this.stop?.();this.attachSession();}if(this.tabletFault){this.tabletFault=false;this.watchTablet(this.session?.ownerConnection);}}
   this.presence.availability(v&&!this.readinessFault&&!this.tabletFault&&!this.sessionFault);this.kick();
  }

@@ -696,7 +696,7 @@ for(const size of [3,12])test('F0-D '+size+' real SDK clients presence, readines
      readServer:(p,a)=>{ops.reads++;return raw.readServer(p,a);},write:(p,v)=>{ops.writes++;return raw.write(p,v);},update:(p,v)=>{ops.updates++;return raw.update(p,v);},
      armDisconnect:(p,v)=>{ops.arms++;return raw.armDisconnect(p,v);},subscribe:(p,n,e)=>{ops.subs++;const off=raw.subscribe(p,n,e);let live=true;return()=>{if(live){live=false;ops.stops++;off();}};}};};
    const until=async(fn,label,ms=20000)=>{const deadline=Date.now()+ms;while(!fn()){if(Date.now()>deadline)throw Error('Timeout '+label+' phase='+controller?.phase+' states='+JSON.stringify(phoneStates.map(x=>({phase:x.phase,can:x.can,detail:x.detail})))+' owner='+JSON.stringify(ownerLog.slice(-5)));await new Promise(ok=>setTimeout(ok,20));}};
-   const ownerLog=[],hold=new Set();
+   const ownerLog=[],hold=new Set();let finalResult;
    try{
     const owner=await open(),code=await createSessionRoom(owner,'e1'),root='rooms/'+code;
     const phones=await Promise.all(Array.from({length:size},()=>open()));
@@ -752,9 +752,9 @@ for(const size of [3,12])test('F0-D '+size+' real SDK clients presence, readines
     await deny(()=>phones[0].readServer(root+'/session'));await deny(()=>phones[0].readServer(root+'/receipts/'+phones[0].uid+'/one'));
     check((await owner.readServer(root+'/members/'+phones[0].uid))===null,'revocation only explicit');
     check((await owner.readServer(root+'/public')).counter===size*2,'revoked no rollback');
-    const result={clients:size,accepted:s.snapshot.counter,receipts:Object.values(receipts).flatMap(Object.values).length,measurements,ops:{...ops},sameUID:true,staleRejected:true};
-    return result;
-   }finally{controller?.close();tabletPresence?.close();readiness.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));console.log('F0DT CLEANUP '+JSON.stringify({size,subs:ops.subs,stops:ops.stops,residual:ops.subs-ops.stops}));if(ops.subs!==ops.stops)throw Error('Residual D subscriptions');}
+    finalResult={clients:size,accepted:s.snapshot.counter,receipts:Object.values(receipts).flatMap(Object.values).length,measurements,ops:{...ops},sameUID:true,staleRejected:true};
+    return finalResult;
+   }finally{controller?.close();tabletPresence?.close();readiness.forEach(p=>p.close());s?.close();await Promise.all(opened.map(t=>t.close()));if(finalResult)finalResult.cleanup={subs:ops.subs,stops:ops.stops,residual:ops.subs-ops.stops};if(ops.subs!==ops.stops)throw Error('Residual D subscriptions');}
   },size);
   console.log('F0-D SDK '+JSON.stringify(result));assert.equal(result.clients,size);assert.equal(result.accepted,size*2);assert.equal(result.receipts,size*2);assert.equal(result.sameUID,true);assert.equal(result.staleRejected,true);
  }finally{await ctx.close();}
@@ -986,7 +986,7 @@ test('F0DT L03 actual UI same-page pending PING, lost response, stale submission
   const resume=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('resume')));await active();};
   await active();const id=await p.locator('#player-id').textContent(),uid=await p.evaluate(()=>dPending.uid);
   await p.evaluate(()=>dPending.mode='after');await p.locator('#send-ping').click();
-  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.length===1);
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.some(r=>r.id===dPending.writes[0]?.id));
   await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===1);
   const first=await p.evaluate(()=>dPending.writes[0].id);assert.equal(await p.locator('#send-ping').isDisabled(),true);
   await pause();await p.evaluate(()=>dPending.release());await resume();
@@ -1004,7 +1004,7 @@ test('F0DT L03 actual UI same-page pending PING, lost response, stale submission
   // Third intention reaches the server, but the phone never consumes its receipt.
   // Reload removes the local RAM intention, not the already consolidated effect.
   await p.evaluate(()=>{dPending.mode='after';dPending.committed=false;dPending.release=null;});await p.locator('#send-ping').click();
-  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.length===2);
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.some(r=>r.id===dPending.writes[2]?.id));
   await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
   await p.reload();await join(0);await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');await active();
   assert.equal(await p.locator('#player-id').textContent(),id);assert.equal(await p.evaluate(()=>dPending.uid),uid);
