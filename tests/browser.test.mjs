@@ -1118,14 +1118,12 @@ for(const [name,invalidation,result,authorized] of terminalCases)test('F0DCT E01
   const receipt=await p.locator('#receipt-status').textContent(),alignment=await p.locator('#projection-status').textContent();
   if(authorized&&result==='valid'){assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));}
   else if(authorized)assert.equal(receipt,'Sessione terminata; intenzione senza ricevuta verificata');
-  else if(invalidation==='hide'){assert.equal(receipt,'');assert.equal(alignment,'');}
-  else if(result==='valid'){assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));assert.notEqual(alignment,'');} // ORIGINAL defect
-  else assert.equal(receipt,'Sessione terminata; intenzione senza ricevuta verificata'); // ORIGINAL defect
+  else {assert.equal(receipt,'');assert.equal(alignment,'');}
   assert.equal(await p.locator('#send-ping').isDisabled(),true);
   const after=await p.evaluate(()=>({subs:terminalHarness.subs.length,reads:terminalHarness.reads,commands:terminalHarness.commands.length,stops:terminalHarness.stops,residual:terminalHarness.subs.filter(s=>s.active).length,closes:terminalHarness.closes}));
   assert.equal(after.subs,before.subs);assert.equal(after.reads,before.reads);assert.equal(after.commands,before.commands);assert.equal(after.residual,0);assert.equal(after.stops,after.subs);assert.equal(after.closes,1);
   assert.deepEqual(errors,[]);
-  console.log('F0DCT ORIGINAL '+JSON.stringify({name,authorized,result,receipt:receipt?result==='valid'?'accepted':'unverified':'empty',alignment:!!alignment,...after}));
+  console.log('F0DCT FIXED '+JSON.stringify({name,authorized,result,receipt:receipt?result==='valid'?'accepted':'unverified':'empty',alignment:!!alignment,...after}));
  }finally{await ctx.close();}
 });
 
@@ -1187,12 +1185,12 @@ test('F0DCT E01 real SDK revocation during final receipt response already author
   const before=await p.evaluate(()=>({subs:terminalSdk.subs,reads:terminalSdk.reads,commands:terminalSdk.commands.length}));
   await p.evaluate(()=>terminalSdk.release());await p.waitForFunction(()=>terminalSdk.closes===1);await p.waitForTimeout(30);
   const receipt=await p.locator('#receipt-status').textContent(),alignment=await p.locator('#projection-status').textContent();
-  assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));assert.notEqual(alignment,''); // ORIGINAL defect
+  assert.equal(receipt,'');assert.equal(alignment,'');
   const after=await p.evaluate(()=>({subs:terminalSdk.subs,stops:terminalSdk.stops,reads:terminalSdk.reads,commands:terminalSdk.commands.length,closes:terminalSdk.closes,offlineDeferred:terminalSdk.offlineDeferred}));
   assert.equal(after.subs,before.subs);assert.equal(after.reads,before.reads);assert.equal(after.commands,before.commands);assert.equal(after.subs,after.stops);assert.equal(after.closes,1);assert.ok(after.offlineDeferred>=1);
   assert.equal(await p.locator('#send-ping').isDisabled(),true);
   const server=await ownerPage.evaluate(async({uid,id})=>({member:await terminalOwner.owner.readServer(terminalOwner.root+'/members/'+uid),receipt:await terminalOwner.owner.readServer(terminalOwner.root+'/receipts/'+uid+'/'+id),public:await terminalOwner.owner.readServer(terminalOwner.root+'/public')}),{uid,id});
   assert.equal(server.member,null);assert.equal(server.receipt.id,id);assert.equal(server.public.counter,1);assert.deepEqual(errors,[]);
-  console.log('F0DCT SDK ORIGINAL '+JSON.stringify({revoked:true,newReadDenied:true,heldAuthorized:true,receiptVisible:!!receipt,alignmentVisible:!!alignment,counter:server.public.counter,residual:after.subs-after.stops,...after}));
+  console.log('F0DCT SDK FIXED '+JSON.stringify({revoked:true,newReadDenied:true,heldAuthorized:true,receiptVisible:!!receipt,alignmentVisible:!!alignment,counter:server.public.counter,residual:after.subs-after.stops,...after}));
  }finally{await ownerPage.evaluate(()=>globalThis.terminalOwner?.close()).catch(()=>{});await Promise.all([ownerCtx.close(),phoneCtx.close()]);}
 });
