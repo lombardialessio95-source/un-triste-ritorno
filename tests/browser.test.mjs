@@ -1057,3 +1057,74 @@ test('F0DT L01 actual activation publication in flight while termination is requ
  });console.log('F0DT ACTIVATION RACE '+JSON.stringify(evidence));assert.deepEqual(evidence,{activationWrites:1,terminalWrites:1,resumes:0,finalPhase:'terminated',counter:0});}
  finally{await ctx.close();}
 });
+
+ // F0-D-C2: controlled transport using the actual compiled phone and readiness UI.
+ // No backend authorization is inferred from this fixture.
+const terminalReceiptMock=`
+export async function openEmulator(){
+ const h=globalThis.terminalHarness={subs:[],reads:0,closes:0,commands:[],terminalRead:false,released:false,connections:[],stops:0};
+ const epoch='e1',uid='mock-phone',playerId='12345678-1234-1234-1234-123456789abc';
+ const status=(phase,generation)=>({phase,epoch,generation,revision:'r-'+generation,previous:'r0',counter:0,count:3,ownerConnection:'tablet1'});
+ let session=status('aligning','g1');
+ const admission={status:'accepted',playerId};
+ function value(p){if(p.endsWith('/session'))return session;if(p.endsWith('/admissions/'+uid))return admission;if(p.endsWith('/members/'+uid))return true;if(p.endsWith('/public'))return {epoch,counter:0};if(p.includes('/private/'))return {notice:''};if(p.includes('/tabletPresence/links/'))return 'live';if(p==='.info/connected')return true;return null;}
+ h.emit=(suffix,v)=>{for(const s of h.subs.filter(x=>x.active&&x.path.endsWith(suffix)))s.next(v);};
+ h.error=suffix=>{for(const s of h.subs.filter(x=>x.active&&x.path.endsWith(suffix)))s.error(Error('controlled subscription error'));};
+ h.terminate=()=>{session=status('terminated','g2');h.emit('/session',session);};
+ return {uid,
+ read:async p=>value(p),readServer:async p=>{
+  if(p.includes('/receipts/')){h.reads++;h.terminalRead=true;return new Promise((ok,fail)=>{h.release=kind=>{h.released=true;if(kind==='error')fail(Error('controlled final read failed'));else if(kind==='absent')ok(null);else ok({id:h.commands[0].id,epoch,status:'accepted',reason:'ok',counter:1,notice:'PING accettato: '+h.commands[0].id});};});}
+  return value(p);
+ },
+ write:async(p,v)=>{if(p.includes('/acks/')){session=status('active','g1');queueMicrotask(()=>h.emit('/session',session));}},
+ update:async(p,patch)=>{const cmd=Object.values(patch).find(v=>v?.kind==='PING');if(cmd)h.commands.push(cmd);},
+ armDisconnect:async()=>{},connection:v=>h.connections.push(v),
+ subscribe:(path,next,error)=>{const s={path,next,error,active:true};h.subs.push(s);queueMicrotask(()=>{if(s.active)next(value(path));});return()=>{if(s.active){s.active=false;h.stops++;}};},
+ close:async()=>{h.closes++;}
+ };
+}
+`;
+const terminalCases=[
+ ['valid','none','valid',true],
+ ['revoked','revoke','valid',false],
+ ['subscription-error','error','valid',false],
+ ['pagehide','hide','valid',false],
+ ['data-invalidated','data','valid',false],
+ ['revoked-absent','revoke','absent',false],
+ ['revoked-read-error','revoke','error',false],
+ ['authorized-absent','none','absent',true],
+ ['authorized-read-error','none','error',true]
+];
+for(const [name,invalidation,result,authorized] of terminalCases)test('F0DCT E01 controlled final receipt '+name,{timeout:30000},async()=>{
+ const ctx=await browser.newContext(),p=await ctx.newPage(),errors=[];
+ try{
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/network/firebase-sdk.mjs',route=>route.fulfill({contentType:'text/javascript',body:terminalReceiptMock}));
+  await p.goto(origin+'/phone-presence.html');await p.locator('#join-code').fill('0123456789ABCDEF');await p.locator('#player-name').fill('Alex');await p.locator('#join-room').click();
+  await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  await p.locator('#send-ping').click();await p.waitForFunction(()=>terminalHarness.commands.length===1);
+  await p.evaluate(()=>terminalHarness.terminate());await p.waitForFunction(()=>terminalHarness.terminalRead);
+  const id=await p.evaluate(()=>terminalHarness.commands[0].id);
+  if(invalidation==='revoke')await p.evaluate(()=>terminalHarness.emit('/members/mock-phone',null));
+  if(invalidation==='error')await p.evaluate(()=>terminalHarness.error('/admissions/mock-phone'));
+  if(invalidation==='data')await p.evaluate(()=>terminalHarness.error('/public'));
+  if(invalidation==='hide')await freezeMock(p);
+  if(!authorized){
+   assert.equal(await p.locator('#receipt-status').textContent(),'');assert.equal(await p.locator('#projection-status').textContent(),'');assert.equal(await p.locator('#room-public').textContent(),'');assert.equal(await p.locator('#room-private').textContent(),'');assert.equal(await p.locator('#player-id').textContent(),'');
+  }
+  const before=await p.evaluate(()=>({subs:terminalHarness.subs.length,reads:terminalHarness.reads,commands:terminalHarness.commands.length}));
+  await p.evaluate(kind=>terminalHarness.release(kind),result);
+  await p.waitForFunction(()=>terminalHarness.closes===1);await p.waitForTimeout(30);
+  const receipt=await p.locator('#receipt-status').textContent(),alignment=await p.locator('#projection-status').textContent();
+  if(authorized&&result==='valid'){assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));}
+  else if(authorized)assert.equal(receipt,'Sessione terminata; intenzione senza ricevuta verificata');
+  else if(invalidation==='hide'){assert.equal(receipt,'');assert.equal(alignment,'');}
+  else if(result==='valid'){assert.match(receipt,/^Accettato/);assert.ok(receipt.includes(id));assert.notEqual(alignment,'');} // ORIGINAL defect
+  else assert.equal(receipt,'Sessione terminata; intenzione senza ricevuta verificata'); // ORIGINAL defect
+  assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  const after=await p.evaluate(()=>({subs:terminalHarness.subs.length,reads:terminalHarness.reads,commands:terminalHarness.commands.length,stops:terminalHarness.stops,residual:terminalHarness.subs.filter(s=>s.active).length,closes:terminalHarness.closes}));
+  assert.equal(after.subs,before.subs);assert.equal(after.reads,before.reads);assert.equal(after.commands,before.commands);assert.equal(after.residual,0);assert.equal(after.stops,after.subs);assert.equal(after.closes,1);
+  assert.deepEqual(errors,[]);
+  console.log('F0DCT ORIGINAL '+JSON.stringify({name,authorized,result,receipt:receipt?result==='valid'?'accepted':'unverified':'empty',alignment:!!alignment,...after}));
+ }finally{await ctx.close();}
+});
