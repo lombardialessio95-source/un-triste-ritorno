@@ -955,3 +955,61 @@ test('F0DT L01 emulator terminal commit lost response, pending PING and irrevers
  });console.log('F0DT TERMINAL '+JSON.stringify(evidence));assert.deepEqual(evidence,{terminalWrites:1,confirmed:true,counter:1,irreversible:true});}
  finally{await ctx.close();}
 });
+
+const pendingSdkModule=`
+import {openEmulator as original} from '/network/firebase-sdk.mjs?real=1';
+export async function openEmulator(role,active){
+ const raw=await original(role,active),h=globalThis.dPending={mode:'normal',writes:[],receipts:[],readReceipts:[],release:null,late:null,uid:raw.uid};
+ return {...raw,readServer:async(p,s)=>{const v=await raw.readServer(p,s);if(p.includes('/receipts/'))h.readReceipts.push(v);return v;},
+ subscribe:(p,next,error)=>raw.subscribe(p,v=>{if(p.includes('/receipts/')&&v){h.receipts.push(v);return;}next(v);},error),
+ update:async(p,patch)=>{
+  if(!Object.keys(patch).some(k=>k.startsWith('commands/')))return raw.update(p,patch);
+  const c=Object.values(patch).find(v=>v?.kind==='PING'),mode=h.mode;h.writes.push(c);
+  if(mode==='after'){await raw.update(p,patch);h.committed=true;return new Promise(ok=>h.release=()=>ok());}
+  if(mode==='before')return new Promise((ok,fail)=>{h.release=async()=>{try{await raw.update(p,patch);h.late='accepted';ok();}catch(e){h.late=String(e);fail(e);}};});
+  return raw.update(p,patch);
+ }};
+}
+`;
+test('F0DT L03 actual UI same-page pending PING, lost response, stale submission and reload RAM limit',{timeout:120000},async()=>{
+ const contexts=await Promise.all(Array.from({length:4},()=>browser.newContext()));const [tablet,...phones]=await Promise.all(contexts.map(c=>c.newPage()));const p=phones[0],errors=[];
+ try{
+  for(const page of [tablet,...phones])page.on('pageerror',e=>errors.push(e.message));
+  await p.route(url=>url.pathname.endsWith('/network/firebase-sdk.mjs')&&!url.search,route=>route.fulfill({contentType:'text/javascript',body:pendingSdkModule}));
+  await tablet.goto(origin+'/tablet-presence.html');await tablet.locator('#create-room').click();await tablet.waitForFunction(()=>document.querySelector('#room-code').textContent.length===16);
+  const code=await tablet.locator('#room-code').textContent();
+  const join=async(i)=>{const x=phones[i];await x.locator('#join-code').fill(code);await x.locator('#player-name').fill('P'+i);await x.locator('#join-room').click();};
+  for(let i=0;i<3;i++){await phones[i].goto(origin+'/phone-presence.html');await join(i);await phones[i].waitForFunction(()=>document.querySelector('#join-status').textContent==='In attesa di autorizzazione');await tablet.getByRole('button',{name:'Accetta',exact:true}).click();await phones[i].waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');}
+  await tablet.waitForFunction(()=>!document.querySelector('#begin-session').disabled);await tablet.locator('#begin-session').click();
+  const active=async()=>{await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);};
+  const pause=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('freeze')));await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent.startsWith('Sospesa'));};
+  const resume=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('resume')));await active();};
+  await active();const id=await p.locator('#player-id').textContent(),uid=await p.evaluate(()=>dPending.uid);
+  await p.evaluate(()=>dPending.mode='after');await p.locator('#send-ping').click();
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.length===1);
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===1);
+  const first=await p.evaluate(()=>dPending.writes[0].id);assert.equal(await p.locator('#send-ping').isDisabled(),true);
+  await pause();await p.evaluate(()=>dPending.release());await resume();
+  assert.match(await p.locator('#receipt-status').textContent(),new RegExp(first));assert.match(await p.locator('#receipt-status').textContent(),/^Accettato/);
+  assert.equal(await p.evaluate(()=>dPending.writes.length),1);assert.ok(await p.evaluate(()=>dPending.readReceipts.some(r=>r?.id===dPending.writes[0].id)));
+  await p.evaluate(()=>{dPending.mode='before';dPending.release=null;});await p.locator('#send-ping').click();await p.waitForFunction(()=>dPending.writes.length===2&&!!dPending.release);
+  const second=await p.evaluate(()=>dPending.writes[1].id);assert.notEqual(first,second);
+  await pause();await p.evaluate(()=>document.dispatchEvent(new Event('resume')));
+  await tablet.waitForFunction(()=>document.querySelector('#session-state').textContent==='Attiva');
+  await p.waitForFunction(()=>document.querySelector('#receipt-status').textContent.includes('generazione chiusa'));
+  await p.evaluate(()=>{void dPending.release();});await p.waitForFunction(()=>dPending.late!==null);
+  assert.match(await p.evaluate(()=>dPending.late),/permission.denied|permission_denied/i);
+  await p.waitForFunction(()=>!document.querySelector('#send-ping').disabled);
+  assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,1);
+  // Third intention reaches the server, but the phone never consumes its receipt.
+  // Reload removes the local RAM intention, not the already consolidated effect.
+  await p.evaluate(()=>{dPending.mode='after';dPending.committed=false;dPending.release=null;});await p.locator('#send-ping').click();
+  await p.waitForFunction(()=>dPending.committed&&dPending.release&&dPending.receipts.length===2);
+  await tablet.waitForFunction(()=>JSON.parse(document.querySelector('#sync-state').textContent).counter===2);
+  await p.reload();await join(0);await p.waitForFunction(()=>document.querySelector('#join-status').textContent==='Autorizzato');await active();
+  assert.equal(await p.locator('#player-id').textContent(),id);assert.equal(await p.evaluate(()=>dPending.uid),uid);
+  assert.equal(await p.locator('#receipt-status').textContent(),'');assert.equal(await p.evaluate(()=>dPending.writes.length),0);
+  assert.equal(JSON.parse(await tablet.locator('#sync-state').textContent()).counter,2);
+  assert.deepEqual(errors,[]);console.log('F0DT INTENT '+JSON.stringify({samePageReceipt:true,originalId:true,staleSubmissionDenied:true,reloadSameUID:true,reloadReceiptCorrelationLost:true,finalCounter:2}));
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
