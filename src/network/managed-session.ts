@@ -4,9 +4,9 @@ import {total,type Durable} from '../saves/persistent.js';
 import {LocalAuthority,RetrySave,type SaveKind,type SaveBoundary} from '../saves/local-authority.js';
 import {verifyRecovery} from '../saves/recovery.js';
 import {roomCode,roomRoot,isRoomCode,isPlayerId,decide,type Transport,type Admission} from './rooms.js';
-import {initialSession,SessionCoordinator,type Phase} from './session.js';
+import {initialSession,SessionCoordinator,readyRoster,type SessionStatus,type ReadyAck,type Phase} from './session.js';
 import {RoomSequencer} from './sequencer.js';
-import {ConnectionPresence} from './presence.js';
+import {ConnectionPresence,currentConnection,type PresenceMap,type PresenceRecord} from './presence.js';
 import {bounded,readAuthoritative} from './receipts.js';
 
 type Registry=Readonly<{ownerUid:string;room:string;epoch:string;revision:string;previous:string}>;
@@ -55,11 +55,12 @@ export class ManagedSession{
  }
  async verifiedGameplayBindings():Promise<readonly VerifiedBinding[]>{
   await this.check();
-  const [session,players,members,admissions]=await Promise.all(['session','players','members','admissions'].map(p=>this.read(this.root+'/'+p)));
-  const s=session as {phase?:string;epoch?:string;generation?:string}|null;
+  const [session,players,members,admissions,presence,acks,tablet]=await Promise.all(['session','players','members','admissions','presence','acks','tabletPresence'].map(p=>this.read(this.root+'/'+p)));
+  const s=session as SessionStatus|null;
   if(this.session.phase!=='active'||s?.phase!=='active'||s.epoch!==this.remote.epoch||!token(s.generation))throw Error('Session not aligned');
   const generation=s.generation;
   const p=(players??{}) as Record<string,string>,m=(members??{}) as Record<string,boolean>,a=(admissions??{}) as Record<string,Admission>;
+  if(!readyRoster(this.session.roster,m,a,p,(presence??{}) as PresenceMap,(acks??{}) as Record<string,ReadyAck>,s)||currentConnection({tablet:(tablet??{}) as PresenceRecord},'tablet')!==s.ownerConnection)throw Error('Presence not verified');
   const result=this.session.roster.map(uid=>{
    const admission=a[uid];
    if(!admission||admission.status!=='accepted'||m[uid]!==true||p[admission.playerId]!==uid)throw Error('Binding not confirmed');
@@ -98,9 +99,9 @@ export class ManagedSession{
    if(!registryEqual(await readAuthoritative(t,path,timeout),remote))throw Error('Remote authority not confirmed');
    await a.assertCurrent();
    const initial=initialSession(ticket.epoch),root=roomRoot(remote.room);
-   try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial}),timeout);}catch{/* exact readback */}
-   const [owner,pub,session,current]=await Promise.all(['ownerUid','public','session'].map(p=>readAuthoritative(t,root+'/'+p,timeout)).concat(readAuthoritative(t,path,timeout)));
-   if(owner!==t.uid||!pub||typeof pub!=='object'||(pub as {epoch?:string}).epoch!==ticket.epoch||(pub as {counter?:number}).counter!==0||
+   try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial,...(a.consolidated.schema===4?{gameMode:true}:{})}),timeout);}catch{/* exact readback */}
+   const [owner,pub,session,mode,current]=await Promise.all(['ownerUid','public','session','gameMode'].map(p=>readAuthoritative(t,root+'/'+p,timeout)).concat(readAuthoritative(t,path,timeout)));
+   if(owner!==t.uid||(a.consolidated.schema===4?mode!==true:mode!==null)||!pub||typeof pub!=='object'||(pub as {epoch?:string}).epoch!==ticket.epoch||(pub as {counter?:number}).counter!==0||
       !session||typeof session!=='object'||(session as {revision?:string}).revision!==initial.revision||!registryEqual(current,remote))throw Error('New room not confirmed');
    await a.assertCurrent();
    managed=new ManagedSession(t,a,remote,changed,timeout);
@@ -156,7 +157,7 @@ export class ManagedSession{
    const p=(players??{}) as Record<string,string>,m=(members??{}) as Record<string,boolean>,ad=(admissions??{}) as Record<string,Admission>;
    const active=Object.keys(m).filter(u=>m[u]===true);
    const ids=new Set(roster.map(x=>x.playerId));
-   if(active.length<3||active.length>12||active.some(u=>{const a=ad[u];return a?.status!=='accepted'||!ids.has(a.playerId)||p[a.playerId]!==u;}))throw Error('Roster not verified');
+   if(active.length<3||active.length>12||(this.authority.consolidated.schema===4&&(!this.gameplay||active.length!==roster.length))||active.some(u=>{const a=ad[u];return a?.status!=='accepted'||!ids.has(a.playerId)||p[a.playerId]!==u;}))throw Error('Roster not verified');
    await this.session.begin();
   }finally{this.busy=false;}
  }
