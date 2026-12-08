@@ -18,28 +18,47 @@ export class GameplayWire{
  private pending:Pending|undefined;private acknowledged=false;private needsSave=false;private work:Promise<void>|undefined;
  private readonly root:string;
  private hostInFlight=false;
+ private clockAt:number|undefined;private clockGeneration:string|undefined;private clockTimer:ReturnType<typeof setTimeout>|undefined;
  constructor(private readonly t:Transport,private readonly managed:ManagedSession,private readonly bridge:GameplayBridge,private readonly changed:()=>void=()=>{}){
   this.root=roomRoot(managed.code);
  }
  get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.needsSave&&this.managed.session.phase==='active'&&!!this.current&&this.acknowledged;}
  get view(){return this.bridge.tabletView();}
+ get hostView(){return this.bridge.hostView();}
+ private stopClock(){if(this.clockTimer!==undefined)clearTimeout(this.clockTimer);this.clockTimer=undefined;this.clockAt=undefined;this.clockGeneration=undefined;}
+ private scheduleClock(){
+  const configured=(this.hostView as {clockActive?:boolean}).clockActive===true;
+  if(!this.ready||!configured||!this.current){this.stopClock();return;}
+  const generation=this.current.generation;
+  if(this.clockGeneration!==generation){this.stopClock();this.clockGeneration=generation;}
+  this.clockAt??=performance.now();
+  if(this.clockTimer!==undefined)return;
+  this.clockTimer=setTimeout(()=>{
+   this.clockTimer=undefined;
+   if(!this.ready||this.current?.generation!==generation||this.clockAt===undefined){this.stopClock();return;}
+   const elapsedMs=Math.floor(performance.now()-this.clockAt);this.clockAt=undefined;
+   if(elapsedMs>0)void this.hostAction({kind:'tick',elapsedMs}).catch(()=>{});
+   else this.scheduleClock();
+  },1000);
+ }
  get failed(){return this.fault;}
  private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,5000);}
  start(){
   for(const path of ['gameInbox','gameAcks','session'])this.offs.push(this.t.subscribe(this.root+'/'+path,()=>this.kick(),()=>this.fail()));
   this.kick();
  }
- private fail(){this.fault=true;this.bridge.suspend();this.managed.session.syncUncertain();this.changed();}
- close(){this.live=false;this.bridge.suspend();this.offs.splice(0).forEach(f=>f());}
+ private fail(){this.stopClock();this.fault=true;this.bridge.suspend();this.managed.session.syncUncertain();this.changed();}
+ close(){this.stopClock();this.live=false;this.bridge.suspend();this.offs.splice(0).forEach(f=>f());}
  kick(){
   if(!this.live||this.fault)return;
+  if(this.managed.session.phase!=='active')this.stopClock();
   this.dirty=true;
   if(!this.busy){this.busy=true;this.work=this.loop();}
  }
  private async loop(){
   try{while(this.live&&!this.fault&&this.dirty){this.dirty=false;await this.step();}}
   catch{if(this.pending||this.needsSave||this.hostInFlight||this.managed.session.phase==='active')this.fail();else{this.bridge.suspend();this.current=undefined;this.acknowledged=false;}}
-  finally{this.busy=false;this.changed();}
+  finally{this.busy=false;this.changed();this.scheduleClock();}
  }
  private async align():Promise<readonly VerifiedBinding[]>{
   const bindings=await this.managed.verifiedGameplayBindings();
@@ -99,21 +118,22 @@ export class GameplayWire{
  }
  private isBoundary(){
   const v=this.bridge.tabletView() as {phase?:string;turn?:number};
-  return v.phase==='terminal'||v.phase==='boundary';
+  return (v.phase==='terminal'||v.phase==='boundary')&&this.bridge.canCheckpoint;
  }
- async host(id:string){
+ async host(id:string){return this.hostAction({id});}
+ async hostAction(action:Json){
   if(!this.ready||!this.current)throw Error('Gameplay not ready');
-  this.busy=true;
+  this.stopClock();this.busy=true;
   try{
    const b=await this.align(),first=b[0]!;
    const a=(await this.read('gameAcks')??{}) as Record<string,string>;
    if(!b.every(x=>a[x.uid]===this.current?.stamp)){this.acknowledged=false;return {status:'stale',revision:this.bridge.revision};}
    this.hostInFlight=true;
-   const r=this.bridge.host(first.generation,{epoch:first.epoch,id:crypto.randomUUID(),revision:this.bridge.revision,action:{id}});
+   const r=this.bridge.host(first.generation,{epoch:first.epoch,id:crypto.randomUUID(),revision:this.bridge.revision,action});
    await this.publish(b);
    if(r.status==='accepted'&&this.isBoundary())await this.saveBoundary();
    this.hostInFlight=false;return r;
   }catch(e){if(this.hostInFlight||this.managed.session.phase==='active')this.fail();else this.bridge.suspend();throw e;}
-  finally{this.busy=false;this.changed();this.kick();}
+  finally{this.busy=false;this.changed();this.kick();this.scheduleClock();}
  }
 }
