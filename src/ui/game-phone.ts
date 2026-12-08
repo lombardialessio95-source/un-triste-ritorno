@@ -31,13 +31,15 @@ function draw(){
  for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle);extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta');button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
  if(pending){const b=document.createElement('button');b.textContent='Verifica esito precedente';b.onclick=()=>void reconcile();extra.append(b);}
 }
+let ackWriting='';
 async function acknowledge(){
  const p=pub,v=priv,transport=t;
- if(!transport||!active||!member||!p||!v||p.stamp!==v.stamp||p.generation!==readiness?.generation||v.generation!==p.generation||v.epoch!==p.epoch||v.revision!==p.revision||acked===p.stamp)return;
- try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(pub===p&&priv===v&&active&&member){acked=p.stamp;draw();}}catch{if(pub===p)say('Vista non ancora confermata');}
+ if(!transport||!active||!member||!p||!v||p.stamp!==v.stamp||p.generation!==readiness?.generation||v.generation!==p.generation||v.epoch!==p.epoch||v.revision!==p.revision||acked===p.stamp||ackWriting===p.stamp)return;
+ ackWriting=p.stamp;
+ try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(pub===p&&priv===v&&active&&member){acked=p.stamp;draw();}}catch{if(pub===p)say('Vista non ancora confermata');}finally{if(ackWriting===p.stamp)ackWriting='';}
 }
 async function reconcile(){
- if(!t||!pending)return;const q=pending;
+ if(!t||!pending||!member||closed)return;const q=pending;
  try{const r=await readAuthoritative(t,root+'/gameReceipts/'+t.uid+'/'+q.id,5000);
  if(pending!==q||!member)return;
  if(typeof r==='string'){const result=JSON.parse(r) as {status:string};pending=undefined;say('Esito: '+result.status);}
@@ -59,7 +61,7 @@ function clear(){active=false;pub=null;priv=null;acked='';selected=undefined;rea
 function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
- readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else{void refresh();}if(detail)say(detail);draw();});
+ readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say(detail);draw();});
  const error=()=>{clear();say('Accesso non disponibile');};
  for(const [path,update] of [['gamePublic',(v:unknown)=>{pub=photo(v);}],['gamePrivate/'+tr.uid,(v:unknown)=>{priv=photo(v);}]] as const){
   offs.push(tr.subscribe(root+'/'+path,v=>{if(!member)return;update(v);void acknowledge();draw();void reconcile();},error));
