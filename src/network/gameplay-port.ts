@@ -16,6 +16,11 @@ export function canonical(value:unknown):string {
   return JSON.stringify(normalize(value));
 }
 export const copyJson=(value:unknown):Json=>JSON.parse(canonical(value)) as Json;
+export function immutableJson(value:unknown):Json {
+  const v=copyJson(value);
+  function freeze(x:Json):Json {if(x&&typeof x==='object'){for(const item of Object.values(x))freeze(item);Object.freeze(x);}return x;}
+  return freeze(v);
+}
 export type GameRequest=Readonly<{epoch:string;id:string;revision:number;action:Json}>;
 export type GameReceipt=Readonly<{status:string;revision:number;original?:string}>;
 export type DomainBoundary=Readonly<{kind:string;snapshot:unknown}>;
