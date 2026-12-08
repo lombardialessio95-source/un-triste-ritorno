@@ -36,8 +36,10 @@ export class GameplayBridge {
   private bindings=new Map<string,VerifiedBinding>();
   private busy=false;
   private failed=false;
-  constructor(private readonly engine:GameplayPort,epoch:string,private readonly players:ReadonlySet<string>){
+  private readonly players:ReadonlySet<string>;
+  constructor(private readonly engine:GameplayPort,epoch:string,players:ReadonlySet<string>){
     if(!token(epoch))throw Error('Invalid epoch');
+    this.players=new Set(players);
     this.gate={epoch,generation:'none',active:false};
     engine.setPaused(true);
   }
@@ -63,7 +65,7 @@ export class GameplayBridge {
     const invalid=()=>({status:'invalid',revision:this.engine.revision()});
     if(this.busy||!this.authorized(binding)||!input||typeof input!=='object')return invalid();
     const q=input as Partial<GameRequest>;
-    if(Object.keys(q).length!==4||q.epoch!==this.gate.epoch||!token(q.id)||!Number.isSafeInteger(q.revision)||q.revision!<0||!Object.hasOwn(q,'action'))return invalid();
+    if(Object.keys(q).length!==4||q.epoch!==this.gate.epoch||!token(q.id)||q.id.length>64||!Number.isSafeInteger(q.revision)||(q.revision as number)<0||!Object.hasOwn(q,'action'))return invalid();
     let action:Json;
     try{action=copyJson(q.action);}catch{return invalid();}
     this.busy=true;
