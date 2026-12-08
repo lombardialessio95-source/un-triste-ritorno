@@ -10,6 +10,8 @@ export type Slot = Readonly<{
   location: 'ship' | Readonly<{ room: ID }>;
   hp: number; maxHp: number; equipment: readonly ID[]; usedTurn: number;
   unavailable: boolean;
+  /** Historical commander slot, excluded from future military succession. */
+  formerCommander?: boolean;
 }>;
 export type Player = Readonly<{ id: ID; name: string; absent: boolean }>;
 export type Ship = Readonly<{ hull:number; fuel:number; materials:number; medical:number }>;
@@ -17,6 +19,17 @@ export const procedures = ['opening','mutiny','emergency','navigation','encounte
   'return','commanderConfirm','mirrorPenalty','alienDebt','hiddenFuel','survival','expiry','journal','boundary'] as const;
 export type Phase = typeof procedures[number] | 'terminal';
 export type Entry = Readonly<{ turn:number; kind:'death'|'commandChanged'|'turnClosed'|'victory'|'defeat'; slot?:ID }>;
+export type ControlTransfer = Readonly<{slot:ID; holder:ID}>;
+export type TemporaryTransfer = Readonly<{slot:ID; controller:ID}>;
+export type AdministrativeChange =
+  | Readonly<{kind:'definitiveControl'; transfers:readonly ControlTransfer[]}>
+  | Readonly<{kind:'temporaryControl'; absent:readonly ID[]; transfers:readonly TemporaryTransfer[]}>;
+export type CrewDecisions = Readonly<{
+  votes:readonly Readonly<{ballot:string; player:ID; choice:ID}>[];
+  replacements:readonly Readonly<{slot:ID; player:ID; role:Specialty}>[];
+  administration?:Readonly<{id:ID; change:AdministrativeChange}>;
+  closedAdministration?: readonly ID[];
+}>;
 export type Campaign = Readonly<{
   schema:'utr-f1/1'; id:ID; players:readonly Player[]; slots:readonly Slot[];
   turn:number; phase:Phase; ship:Ship; journal:readonly Entry[];
@@ -24,6 +37,7 @@ export type Campaign = Readonly<{
   personal:readonly Readonly<{ recipient: ID; text:string }>[]; outcome:'victory'|'defeat'|null;
   /** Distinguishes initial boundary from ordinary turn closure. */
   initialBoundary:boolean;
+  crewDecisions?: CrewDecisions;
 }>;
 export type Setup = Readonly<{
   id:ID; players:readonly Readonly<{id:ID;name:string}>[];

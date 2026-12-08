@@ -58,7 +58,7 @@ export function observePeople(before:Campaign,after:Campaign,people:People,cause
   if(hidden&&getSlot(after,hidden.slot)?.life==='eliminated')hidden=null;
   if(!permanent||permanent.status!=='pending')return hidden===people.hidden?people:{...people,hidden};
   const owner=permanent.player, absent=getPlayer(before,owner)?.absent||getPlayer(after,owner)?.absent;
-  let progress=permanent.progress, achieved=false, decisionRequired=false;
+  let progress=permanent.progress, achieved=false;
   if(!absent) {
     if(cause==='mutiny'&&permanent.objective==='conspirator'&&finalCommand(before)!==finalCommand(after)) progress++;
     const a=permanent.target?getSlot(after,permanent.target):undefined;
@@ -68,22 +68,14 @@ export function observePeople(before:Campaign,after:Campaign,people:People,cause
       case 'assassin': achieved=Boolean(b&&b.life!=='eliminated'&&a?.life==='eliminated'&&a.deaths===2);break;
       case 'saboteur': achieved=cause==='hull'&&after.outcome==='defeat'&&after.ship.hull===0;break;
       case 'deserter': achieved=cause==='fuel'&&after.outcome==='defeat'&&after.ship.fuel===0;break;
-      case 'usurper': {
-        if(after.outcome!=='victory')break;
-        const title=finalCommand(after);
-        const acting=command(after);
-        if(acting) {
-          achieved=title===owner&&acting.player===owner;
-          decisionRequired=(title===owner)!==(acting.player===owner);
-        } else decisionRequired=title===owner;
-        break;
-      }
+      case 'usurper': achieved=after.outcome==='victory'&&
+        after.slots.some(x=>x.role==='commander'&&x.life!=='eliminated'&&x.holder===owner);break;
     }
   }
   // Check a legitimate simultaneous success before declaring a player's elimination.
   const eliminated=participantStatus(after,owner)==='eliminated';
   permanent={...permanent,progress,status:achieved?'achieved':
-    decisionRequired?'pending':eliminated||after.outcome?'failed':'pending'};
+    eliminated||after.outcome?'failed':'pending'};
   return {...people,permanent,hidden};
 }
 
@@ -95,8 +87,7 @@ export function peoplePublic(c:Campaign,p:People) {
   const i=p.investigation;
   return {mutiny:result,investigation:i?{participants:i.participants.map(x=>x.slot),accused:i.accused,correct:i.correct}:null,
     ...(c.outcome?{permanent:p.permanent?{player:p.permanent.player,objective:p.permanent.objective,
-      target:p.permanent.target,achieved:p.permanent.status==='pending'?null:p.permanent.status==='achieved',
-      ...(p.permanent.status==='pending'&&p.permanent.objective==='usurper'?{decision:'usurper-effective-or-titular' as const}:{})}:null}:{})};
+      target:p.permanent.target,achieved:p.permanent.status==='pending'?null:p.permanent.status==='achieved'}:null}:{})};
 }
 export function peoplePersonal(c:Campaign,p:People,actor:ID) {
   if(getPlayer(c,actor)?.absent!==false)return null;
@@ -171,7 +162,7 @@ function specialSuccession(c:Campaign,promoted:Slot):Campaign|string {
   const swap=(x:Slot,y:Slot):Slot=>({...x,role:y.role,specialty:y.specialty,maxHp:y.maxHp,equipment:y.equipment,
     hp:x.hp===0?0:Math.max(1,Number(BigInt(x.hp)*BigInt(y.maxHp)/BigInt(x.maxHp)))});
   const slots=c.slots.map(x=>x===promoted?swap(x,incumbent):x===incumbent?swap(x,promoted):
-    x.life!=='eliminated'&&x.controller===promoted.controller?{...x,controller:incumbent.controller,assigned:incumbent.controller}:x);
+    x.life!=='eliminated'&&x.controller===promoted.controller?{...x,holder:incumbent.controller,controller:incumbent.controller,assigned:incumbent.controller}:x);
   return append({...c,slots},'commandChanged',promoted.id);
 }
 function hiddenFuel(c:Campaign,p:People,debtNeedsFuel:boolean):PeopleResult {

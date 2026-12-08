@@ -3,6 +3,7 @@ import type { Coordinate, Digit, PuzzleKind, Voyage } from '../f2/index.js';
 import { createDungeon } from '../f3/expedition-dungeon.js';
 import { expeditionAction, expeditionPersonal, expeditionPublic, prepareExpedition, reconcileExpedition } from '../f3/expedition.js';
 import type { Expedition, ExpeditionCommand } from '../f3/expedition.js';
+import { combatRoundSealed } from '../f3/combat.js';
 import type { Battle, BattleAction } from '../f3/combat.js';
 import type { CombatCatalog } from '../f3/combat-expedition.js';
 import { admitBattles, chooseExpeditionBattle, resolveExpeditionBattles } from '../f3/combat-expedition.js';
@@ -10,8 +11,9 @@ import { newPeople, observePeople, peoplePersonal, peoplePublic, reducePeople, e
 import type { People, PeopleAction, ResolutionCause } from '../f4/people-state.js';
 import { emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
 import { markAct, ordinarySignal } from './local-signals.js';
-import { commandAuthority } from '../f1/crew.js';
-import type { Campaign, ID, Setup } from '../f1/index.js';
+import { commandAuthority, crewBallots, participantStatus, replacementOptions, resolveSuccession } from '../f1/crew.js';
+import { operational, positive } from '../f1/model.js';
+import type { AdministrativeChange, Campaign, ID, Setup, Specialty } from '../f1/index.js';
 import type { Choice, PublicRoom } from '../../ui/f5/index.js';
 import { localLayout, localSettings, random } from './local-config.js';
 
@@ -40,7 +42,14 @@ const receipt=(r:{status:string;reason?:string})=>r.status==='accepted'||r.statu
 const commander=(s:Campaign)=>{
  const a=commandAuthority(s);return a.kind==='ordinary'||a.kind==='temporary'?a.player:null;
 };
-function observe(before:W,after:W):W {
+function observe(before:W,after:W,baseHp:Setup['baseHp']):W {
+ if(before.campaign!==after.campaign&&after.campaign.phase!=='terminal'){
+   const authority=commandAuthority(after.campaign);
+   if(authority.kind==='pending'&&authority.question==='Q06'){
+     const promoted=resolveSuccession(after.campaign,baseHp);
+     if(!promoted.reason)after={...after,campaign:promoted.state};
+   }
+ }
  let m=read(after);if(!m)return after;
  const previous=read(before);
  if(after.campaign.turn!==before.campaign.turn)m={...m,exp:null,battles:[],marks:[],advice:undefined,curseAdvice:undefined};
@@ -142,8 +151,11 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
  function isEventDone(e:EventView) {const w=now(),m=mod();return !e.pending&&!m.events.pending&&m.events.encounterTurn===w.campaign.turn;}
  function boardChoices():Choice[] {
    const w=now(), m=mod(), p=w.campaign.phase, vote=peoplePublic(w.campaign,m.people).mutiny;
+   const pending=commandAuthority(w.campaign);
+   if(pending.kind==='pending'&&pending.question==='Q06')return [c('succession','Consolida la successione militare')];
    switch(p) {
-     case 'boundary':return [c('begin',w.campaign.initialBoundary?'Inizia il primo turno':'Apri il turno seguente')];
+     case 'boundary':return w.campaign.crewDecisions?.administration?[c('resolveAdmin','Verifica la maggioranza amministrativa')]:
+       [c('begin',w.campaign.initialBoundary?'Inizia il primo turno':'Apri il turno seguente')];
      case 'opening':return [...(w.campaign.slots.some(x=>x.life==='awaitingReplacement')?[c('replacement','Applica le sostituzioni dovute')]:[]),c('step','Vai all’ammutinamento')];
      case 'mutiny':return !vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
        [c('mutiny-election','Chiudi le candidature dopo il confronto')]:['passed','retained','elected'].includes(vote.stage)?[c('mutiny-apply','Consolida esito')]:[];
@@ -166,6 +178,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    const w=now(),m=mod(),p=w.campaign.phase;
    switch(id) {
      case 'begin':return f1({kind:'begin'});
+     case 'succession':return f1({kind:'resolveSuccession'});
+     case 'resolveAdmin':{const id=w.campaign.crewDecisions?.administration?.id;
+       return id?f1({kind:'resolveAdministrationVote',id}):reason('votazione');}
      case 'replacement':return f1({kind:'replaceOpening',choices:[]});
      case 'mutiny-open':return people(null,{kind:'mutiny-open',martial:suppressesMutiny(m.events,w.campaign.turn)});
      case 'mutiny-election':return people(null,{kind:'mutiny-election'});
@@ -223,6 +238,17 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
        for(const item of stock.items)q('planetBuy:'+room+':'+item.id+':'+member.id,'Compra '+itemName[item.slot]+' per '+member.label);
      }
    };
+   const present=participantStatus(w.campaign,player)==='survivor';
+   if(present){
+     const ballotLabel=(id:string)=>id.startsWith('administration:')?'Amministrazione':
+       id.startsWith('replacement:')?'Sostituzione':'Successione militare';
+     for(const [i,b] of crewBallots(w.campaign).entries())
+       if(!w.campaign.crewDecisions?.votes.some(x=>x.player===player&&x.ballot===b.id))
+         for(const pick of b.choices)q('crewVote:'+i+':'+pick,ballotLabel(b.id)+': '+(pick==='approve'?'Approva':pick==='reject'?'Respingi':name(pick)));
+     for(const option of replacementOptions(w.campaign,player))for(const role of option.roles)
+       q('replacement:'+option.slot+':'+role,'Sostituzione '+name(option.slot)+': '+role);
+   }
+   const solitary=new Set(w.campaign.slots.filter(s=>operational(w.campaign,s)).map(s=>s.controller)).size===1;
    const ev=privateEvent(player);
    if(p==='encounter'&&ev) {
      for(const id of ev.substitutes)q('eventAppoint:'+id,'Nomina come sostituto: '+name(id));
@@ -236,12 +262,12 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    }
    if(curseDue(w,m)){
      if(player===deputy(w)&&!m.curseAdvice)for(const opt of ['repair','decline'])q('curseAdvice:'+opt,'Registra parere sulla maledizione: '+opt);
-     if(player===a&&m.curseAdvice)for(const opt of ['repair','decline'])q('curse:'+opt,'Riparazione straordinaria: '+opt);
+     if(player===a&&(m.curseAdvice||solitary))for(const opt of ['repair','decline'])q('curse:'+opt,'Riparazione straordinaria: '+opt);
    }
    if(!curseDue(w,m)&&p==='emergency'&&!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal')){
      const deputy=w.campaign.slots.find(s=>s.role==='firstOfficer'&&s.life==='active'&&!s.unavailable&&s.controller!==a)?.controller;
      if(player===deputy&&!m.advice)for(const opt of ['repair','heal'])q('serviceAdvice:'+opt,'Registra consultazione: '+opt);
-     if(a===player&&m.advice)for(const opt of ['repair','heal'])q('service:'+opt,'Attiva '+opt);
+     if(a===player&&(m.advice||solitary))for(const opt of ['repair','heal'])q('service:'+opt,'Attiva '+opt);
    }
    if(p==='mutiny'){
      const b=peoplePersonal(w.campaign,m.people,player)?.ballots;
@@ -268,6 +294,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    if(r&&live) {
      const b=m.battles.find(x=>x.active.includes(live.id));
      if(b){
+       if(!m.exp?.retreat){
        q('defend','Difenditi');
        for(const enemy of b.enemies.filter(e=>e.hp>0)){
          q('attack:'+enemy.id,'Attacca '+enemy.id+' · '+enemy.hp+' PV');
@@ -275,9 +302,10 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
        }
        for(const ally of b.active)if(['commander','firstOfficer','medic'].includes(live.specialty??live.role))
          q('ability:'+ally,'Abilità su '+name(ally));
-       for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
+       }
+       if(!m.exp?.retreat||!combatRoundSealed(b))for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
            (!x.gate||m.exp?.resolved.includes(x.gate)))??[]){
-         const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to)q('flee:'+to,'Fuggi verso '+to);
+         const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to&&(!m.exp?.retreat||m.exp.visited.includes(to)))q('flee:'+to,'Fuggi verso '+to);
        }
      }else{
        for(const dest of r.destinations)q('move:'+dest,'Entra in '+dest);
@@ -309,6 +337,19 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    }
    if((p==='operations'||p==='passiveIntercept')&&live?.location==='ship')
      for(const x of w.clues.filter(x=>!x.decoded&&x.attemptedTurn!==w.campaign.turn&&!w.challenges.some(k=>k.clue===x.id)))q('decrypt:'+x.id,'Decifra '+x.id);
+   if(p==='operations'){
+     for(const dispute of w.armoryCases??[])if(dispute.turn===w.campaign.turn){
+       const owner=w.campaign.slots.find(s=>s.id===dispute.slot&&operational(w.campaign,s)&&s.equipment.includes(dispute.item));
+       if(!owner)continue;
+       if(live&&live.location==='ship'&&live.controller!==owner.controller&&!dispute.claimants.includes(live.id))
+         q('contestEquip:'+dispute.item,'Contesta assegnazione: '+dispute.item);
+       if(a===player&&dispute.claimants.length){
+         q('resolveEquip:'+dispute.item+':'+owner.id,'Conferma assegnazione a '+owner.label);
+         for(const candidate of dispute.claimants)q('resolveEquip:'+dispute.item+':'+candidate,'Assegna '+dispute.item+' a '+name(candidate));
+       }
+     }
+   }
+   for(const ch of game.personalView(player)?.challenges??[])q('abandonPuzzle:'+ch.clue,'Abbandona decifrazione · consuma il tentativo');
    if(p==='commanderConfirm'&&a===player)q('confirm','Conferma fine turno');
    return all;
  }
@@ -327,9 +368,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
          if(!curseDue(w,m))return 'fase';
          if(name==='curseAdvice')return deputy(w)===player&&!m.curseAdvice?
            pack(w,{...m,curseAdvice:{official:player,option:key}}):'autorità';
-         if(!m.curseAdvice)return 'consultazione';
+
          const r=decideCurseRepair({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},
-           player,key,m.curseAdvice.official,m.curseAdvice.option,markAct(w));
+           player,key,m.curseAdvice?.official??null,m.curseAdvice?.option??null,markAct(w));
          return r.ok?pack({...w,campaign:r.world.campaign,effects:r.clear?{...w.effects,curseFrom:null}:w.effects},
            {...m,events:r.world.events}):r.reason;
        });
@@ -343,11 +384,20 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
            const deputy=w.campaign.slots.find(s=>s.role==='firstOfficer'&&s.life==='active'&&!s.unavailable&&s.controller!==commander(w.campaign))?.controller;
            return player!==deputy||m.advice?'autorità':pack(w,{...m,advice:{official:player,service:key}});
          }
-         if(!m.advice)return 'consultazione';
-         const r=chooseBoardService({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},player,key,m.advice.official,m.advice.service,markAct(w));
+
+         const r=chooseBoardService({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},player,key,m.advice?.official??null,m.advice?.service??null,markAct(w));
          return r.ok?pack(w,{...m,events:r.world.events}):r.reason;
        });
      }
+     case 'crewVote':{
+       const ballot=key!==undefined&&/^\d+$/.test(key)?crewBallots(now().campaign)[Number(key)]:undefined;
+       return ballot&&detail&&ballot.choices.includes(detail)?
+         receipt(game.submitF1(player,req({kind:'crewVote',ballot:ballot.id,choice:detail}))):reason('voto');
+     }
+     case 'replacement':return key&&detail?receipt(game.submitF1(player,req({kind:'replacementChoice',slot:key,role:detail as Specialty}))):reason('sostituzione');
+     case 'contestEquip':return key?withSlot(actor=>submit(player,{kind:'contestEquip',item:key,actor})):reason('armeria');
+     case 'resolveEquip':return key&&detail?submit(player,{kind:'resolveEquip',item:key,winner:detail}):reason('armeria');
+     case 'abandonPuzzle':return key?submit(player,{kind:'abandonPuzzle',clue:key}):reason('decifrazione');
      case 'request':return people(player,{kind:'mutiny-request',yes:key==='yes'});
      case 'nominate':return withSlot(slot=>people(player,{kind:'mutiny-nominate',slot}));
      case 'vote':return key?people(player,{kind:'mutiny-vote',candidate:key}):reason('candidato');
@@ -443,6 +493,15 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    },
    narrationSummary:()=>{const ev=publicEvent().result;return ev?.turn===now().campaign.turn?
      {scope:'public',confirmed:true,epoch,occurrence:'turn-'+ev.turn,key:ev.id,text:ev.summary}:null;},
+   administration:()=>{
+     const state=now().campaign;
+     if(state.phase!=='boundary'||state.initialBoundary||state.outcome)return null;
+     return {players:state.players.filter(p=>['survivor','absent'].includes(participantStatus(state,p.id))),
+       slots:state.slots.filter(s=>s.life!=='eliminated').map(({id,label,role,holder,controller})=>({id,label,role,holder,controller})),
+       pending:state.crewDecisions?.administration??null};
+   },
+   administer:(change:AdministrativeChange,contested:boolean)=>contested?f1({kind:'openAdministrationVote',id:'table_'+(seq+1),change}):f1(change),
+   advancePuzzleClock:(elapsedMs:number)=>positive(elapsedMs)?f2({kind:'tickPuzzles',elapsedMs}):undefined,
    checkpoint:game.checkpoint,
  };
 }

@@ -1,5 +1,6 @@
 import { frozen, getPlayer, positive, roles, stable, validId } from './model.js';
 import type { Campaign, Setup, Slot, ID } from './model.js';
+import { participantStatus } from './crew.js';
 
 const allocation:Readonly<Record<number,readonly number[]>>={3:[2,3],4:[1,2,2],5:[1,1,1,2]};
 function check(condition:unknown,reason:string):asserts condition { if(!condition)throw Error(reason); }
@@ -44,7 +45,7 @@ export function publicProjection(s:Campaign) {
 /** Caller binds playerId to an already authenticated and authorized human; this is not authentication. */
 export function personalProjection(s:Campaign,playerId:ID) {
   const player=getPlayer(s,playerId);
-  if(!player||player.absent)return null;
+  if(!player||player.absent||participantStatus(s,playerId)==='eliminated')return null;
   return frozen({playerId,slots:s.slots.filter(x=>x.controller===playerId&&x.life!=='eliminated')
     .map(({id,label,role,specialty,life,hp,maxHp,equipment,unavailable,usedTurn,incarnation})=>
       ({id,label,role,specialty,life,hp,maxHp,equipment:[...equipment],unavailable,used:usedTurn===s.turn,incarnation})),

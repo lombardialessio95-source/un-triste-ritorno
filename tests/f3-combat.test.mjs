@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createBattle, chooseBattle, forceBattleFlee, queueBattleEntry, resumeBattle,
-  resolveBattles, publicBattle } from '../dist/game/f3/combat.js';
+  resolveBattles, publicBattle, combatRoundSealed, stageCombatRetreat } from '../dist/game/f3/combat.js';
 
 const port={between:(state,lo,hi)=>({state:state+1,value:lo+state%(hi-lo+1)})};
 const fighter=(id,role='security',props={})=>({id,role,specialty:null,hp:100,maxHp:100,
@@ -58,7 +58,8 @@ test('simultaneous fleeing uses strongest exactly once per fleeing character, th
   const b=seal(createBattle('s','hall',[foe('hi',{hp:49}),foe('lo',{attack:15})],p.map(f=>f.id)),p,[
     ['a',{kind:'flee',room:'entry'}],['b',{kind:'flee',room:'entry'}],['c',{kind:'defend'}]
   ]);
-  assert.equal(forceBattleFlee(b,p).reason,'CB-B01');
+  assert.equal(forceBattleFlee(b,p).outcome,'replay');
+  assert.deepEqual(forceBattleFlee(b,p).battle,b);
   const out=resolveBattles([request(b,p)],0,port,4);
   assert.equal(out.outcome,'resolved',JSON.stringify(out));
   assert.deepEqual(out.rounds[0].dead,['a']);assert.deepEqual(out.rounds[0].escaped,[{id:'b',room:'entry'}]);
@@ -80,7 +81,10 @@ test('reinforcement waits, independent battles contend for one shared medical re
   const queued=queueBattleEntry(a,['newcomer']).battle;
   assert.equal(chooseBattle(queued,1,'newcomer',{kind:'defend'},p).reason,'round');
   const batch=[request(queued,p),request(bb,q)];
-  assert.deepEqual(resolveBattles(batch,2,port,0),{outcome:'blocked',reason:'CB-B02'});
+  const limited=resolveBattles(batch,2,port,0);
+  assert.equal(limited.outcome,'resolved');
+  assert.equal(limited.medical,0);
+  assert.deepEqual(limited.rounds.map(x=>x.battle.used),[[],['b']]);
   assert.deepEqual(resolveBattles(batch,3,port,0,true),{outcome:'blocked',reason:'paused'});
   const out=resolveBattles(batch,3,port,0);
   assert.equal(out.outcome,'resolved',JSON.stringify(out));
@@ -140,4 +144,96 @@ test('expedition combat commits a first death, preserves equipment custody and c
   assert.deepEqual(moved.campaign.drops,[]);
   assert.equal(moved.campaign.ship.medical,12);
   assert.equal(moved.expedition.medical,0);
+});
+
+
+test('general retreat discards open choices, requires a known route, and lets sealed actions resolve once',()=>{
+  const p=[fighter('a','security',{attack:20}),fighter('b','engineer',{exits:['entry','other']})];
+  const first=createBattle('fight','hall',[foe('foe')],['a','b']);
+  const opened=seal(first,p,[['a',{kind:'attack',target:'foe'}]]);
+  const staged=stageCombatRetreat(opened);
+  assert.deepEqual(staged.choices,[]);
+  assert.equal(combatRoundSealed(staged),false);
+  assert.equal(forceBattleFlee(staged,p).reason,'CB-B01');
+  assert.equal(chooseBattle(staged,1,'b',{kind:'flee',room:'unknown'},p).reason,'choice');
+  const fleeing=seal(staged,p,[['b',{kind:'flee',room:'other'}]]);
+  const forced=forceBattleFlee(fleeing,p).battle;
+  const out=resolveBattles([request(forced,p)],0,port,0).rounds[0];
+  assert.equal(out.battle.enemies[0].hp,60);
+  assert.deepEqual(out.hp.map(x=>x.hp),[85,85]);
+  assert.deepEqual(out.escaped.map(x=>x.room),['entry','other']);
+  const sealed=seal(opened,p,[['b',{kind:'defend'}]]);
+  assert.equal(combatRoundSealed(sealed),true);
+  assert.equal(stageCombatRetreat(sealed),sealed);
+  const next=resolveBattles([request(sealed,p)],0,port,0).rounds[0].battle;
+  assert.equal(next.enemies[0].hp,50);
+  assert.equal(next.round,2);
+  assert.equal(stageCombatRetreat(next).forcedRetreat,true);
+});
+
+test('scarce healing uses PV fraction, never full PV, does not break unresolved exact ties',()=>{
+  const p=[fighter('a','medic',{hp:55,maxHp:200}),fighter('b','ensign',{specialty:'medic',hp:28,maxHp:100})];
+  const choices=[['a',{kind:'ability',target:'a'}],['b',{kind:'ability',target:'b'}]];
+  function round(p) {return seal(createBattle('fight','hall',[foe('disabled',{attack:0})],['a','b']),p,choices);}
+  const low=resolveBattles([request(round(p),p)],2,port,0);
+  assert.equal(low.medical,1);
+  assert.deepEqual(low.rounds[0].battle.used,['a']);
+  const tie=[p[0],{...p[1],hp:55,maxHp:200}];
+  assert.deepEqual(resolveBattles([request(round(tie),tie)],2,port,0),{outcome:'blocked',reason:'CB-B02'});
+  const healthy=[{...p[0],hp:200},p[1]];
+  const out=resolveBattles([request(round(healthy),healthy)],2,port,0);
+  assert.equal(out.medical,0);
+  assert.deepEqual(out.rounds[0].battle.used,['b']);
+});
+
+test('equipment and temporary modifiers drive effective targets and the strongest escape attack',()=>{
+  const p=[fighter('a','commander',{attack:30,baseAttack:30}),fighter('b','security',{attack:25,baseAttack:10})];
+  const b=seal(createBattle('fight','hall',[foe('n')],['a','b']),p,[
+    ['a',{kind:'ability',target:'b'}],['b',{kind:'defend'}],
+  ]);
+  const aimed=resolveBattles([request(b,p)],0,port,0);
+  assert.deepEqual(aimed.rounds[0].hp.map(x=>x.hp),[100,95]);
+  const q=[fighter('a','ensign',{specialty:'engineer'}),fighter('b')];
+  const flee=seal(createBattle('fight','hall',[foe('n',{attack:40}),foe('m')],['a','b']),q,[
+    ['a',{kind:'ability',target:'n'}],['b',{kind:'flee',room:'entry'}],
+  ]);
+  const escaped=resolveBattles([request(flee,q)],0,port,0);
+  assert.deepEqual(escaped.rounds[0].hp.map(x=>x.hp),[90,85]);
+});
+
+test('general retreat is applied in the expedition adapter without bypassing the escape attack',()=>{
+  const roles=['commander','firstOfficer','security','engineer','communications','medic'];
+  const baseHp=Object.fromEntries([...roles,'ensign'].map(role=>[role,100]));
+  const c=createCampaign({id:'c',players:roles.map((x,i)=>({id:'p'+i,name:x})),
+    assignments:roles.map((role,i)=>({id:'s'+i,label:role,holder:'p'+i,role})),baseHp});
+  const room='battle';
+  const campaign={...c,phase:'encounter',slots:c.slots.map(s=>['s2','s3'].includes(s.id)?{...s,location:{room}}:s)};
+  const exp={...prepareExpedition({id:'d',turn:1,special:false,favorable:false,connected:true,theme:'wreck',entry:'entry',
+    rooms:[
+      {id:'entry',column:0,row:0,kind:'entry',foes:[],deposits:[]},
+      {id:room,column:1,row:0,kind:'hostile',foes:[{id:'hostile',strength:'normal'}],deposits:[]},
+      {id:'unknown',column:2,row:0,kind:'empty',foes:[],deposits:[]},
+    ],paths:[{id:'p',a:'entry',b:room},{id:'q',a:room,b:'unknown'}]}),
+    status:'active',visited:['entry',room],medical:2};
+  const stats={crew:Object.fromEntries([...roles,'ensign'].map(role=>[role,{attack:10,defense:10}])),
+    enemies:{weak:{hp:30,attack:25,defense:5},normal:{hp:60,attack:25,defense:5}},behavior:()=> 'aggressive'};
+  for(const sealed of [false,true]) {
+    let battles=admitBattles(campaign,c,exp,[],[],port,0,stats).battles;
+    battles=chooseExpeditionBattle(campaign,exp,battles,[],'p2','s2',{kind:'attack',target:'hostile'},stats);
+    if(sealed)battles=chooseExpeditionBattle(campaign,exp,battles,[],'p3','s3',{kind:'defend'},stats);
+    let r=expeditionAction(campaign,exp,'p0',{kind:'retreat'},combatContext([],battles));
+    assert.equal(r.expedition.retreat,true);
+    battles=admitBattles(r.campaign,campaign,r.expedition,battles,[],port,0,stats).battles;
+    if(!sealed)assert.equal(chooseExpeditionBattle(r.campaign,r.expedition,battles,[],'p2','s2',
+      {kind:'flee',room:'unknown'},stats),'choice');
+    r=resolveExpeditionBattles(r.campaign,r.expedition,battles,[],port,0,stats);
+    assert.equal(r.battles[0].enemies[0].hp,sealed?55:60);
+    if(sealed){
+      assert.equal(r.battles[0].active.length,2);
+      r=resolveExpeditionBattles(r.campaign,r.exp,r.battles,[],port,r.rng,stats);
+    }
+    assert.equal(r.battles[0].active.length,0);
+    assert(r.campaign.slots.filter(s=>['s2','s3'].includes(s.id)).every(s=>s.hp<=85));
+    assert(!r.exp.visited.includes('unknown'));
+  }
 });

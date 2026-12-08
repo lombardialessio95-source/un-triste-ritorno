@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createGalaxy } from '../dist/game/f2/index.js';
+import { localLayout,localSettings } from '../dist/game/f5/local-config.js';
 import { Narrator } from '../static/local-game/audio/narrator.mjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +33,10 @@ test('local tablet and phones complete a real planetary turn on the application 
  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(problems.push('external'),route.abort()));
  await page.goto(origin+'/local-game/index.html');
  const hit=label=>page.getByRole('button',{name:label,exact:true}).click({timeout:3500});
+ const routes=createGalaxy(localSettings.random,1234567,localLayout).galaxy.locations;
+ const planet=Object.keys(routes).find(k=>k.startsWith('1')&&routes[k]==='planet');
+ const event=Object.keys(routes).find(k=>k.startsWith('1')&&routes[k]==='event');
+ assert.ok(planet&&event);
  async function surface(id){await page.getByLabel('Superficie locale').selectOption(id);}
  await hit('Avvia partita locale');
  assert.equal(await page.getByRole('img',{name:'Introduzione della campagna'}).count(),1);
@@ -43,8 +49,8 @@ test('local tablet and phones complete a real planetary turn on the application 
  await surface('p1');await hit('Non chiedere ammutinamento');
  await surface('p2');await hit('Non chiedere ammutinamento');
  await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
- await page.getByRole('button',{name:'113 · candidata',exact:true}).click();
- await surface('p0');await hit('Proponi 113');
+ await page.getByRole('button',{name:planet+' · candidata',exact:true}).click();
+ await surface('p0');await hit('Proponi '+planet);
  await surface('tablet');
  assert.equal(await page.getByRole('group',{name:'Settori galattici'}).count(),0);
  await hit('Prepara spedizione');
@@ -68,7 +74,7 @@ test('local tablet and phones complete a real planetary turn on the application 
  await surface('p1');await hit('Non chiedere ammutinamento');
  await surface('p2');await hit('Non chiedere ammutinamento');
  await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
- await page.getByRole('button',{name:'112 · candidata',exact:true}).click();await surface('p0');await hit('Proponi 112');
+ await page.getByRole('button',{name:event+' · candidata',exact:true}).click();await surface('p0');await hit('Proponi '+event);
  await surface('tablet');await hit('Estrai evento');
  assert.equal(await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).count(),1);
  assert.match(await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).getAttribute('src'),/event-[pdns]\d\d\.svg$/);

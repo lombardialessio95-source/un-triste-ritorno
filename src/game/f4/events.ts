@@ -1,6 +1,6 @@
-import {append,frozen,getSlot,operational,validId} from '../f1/model.js';
+import {append,frozen,getSlot,validId} from '../f1/model.js';
 import {changeBalances} from '../f2/ship.js';
-import type {ID} from '../f1/model.js';
+import type {Campaign,ID} from '../f1/model.js';
 import type {Item} from '../f2/ship.js';
 import {EVENTS,CATEGORY_WEIGHTS} from './events-catalogue.js';
 import type {Category,EventId} from './events-catalogue.js';
@@ -17,13 +17,20 @@ const council:readonly EventId[]=['D01','D02','D03','D05','D06','D09','D11','D14
 const ballots:readonly EventId[]=['D07','D10','D12','D13'];
 const binary=['accept','decline'];
 const humans=(slots:ReturnType<typeof crew>)=>[...new Set(slots.map(s=>s.controller))].sort();
+const soleOperator=(c:Campaign,player:ID)=>
+  leader(c)?.player===player&&humans(crew(c)).length===1;
+function requiresAdvice<S>(w:SpaceWorld<S>,o:Offer,player:ID){
+  return council.includes(o.id)&&(o.id==='D14'||!soleOperator(w.campaign,player));
+}
 export const emptySpaceEvents=():SpaceEvents=>frozen({encounterTurn:0,pending:null,timed:[],log:[],service:null,serviceTurn:0});
 export function isSpaceEventAdmissible<S>(w:SpaceWorld<S>,id:EventId,cx:SpaceContext<S>){
-  const c=w.campaign, pcs=crew(c), command=leader(c)?.player, others=pcs.filter(s=>s.controller!==command);
+  const c=w.campaign, pcs=crew(c), authority=leader(c), command=authority?.player;
+  const others=pcs.filter(s=>s.controller!==command), otherCharacters=pcs.filter(s=>s.id!==authority?.slot);
   const h=humans(pcs).length, other=humans(others).length, prize=!!cx.rewardPool?.length,z=c.ship;
   const safe=(v:Partial<Pick<typeof z,'materials'|'medical'|'fuel'>>)=>!!changeBalances(z,v);
   if(c.phase!=='encounter'||c.outcome||w.events.pending||w.events.encounterTurn===c.turn||
-    w.events.timed.some(e=>e.id===id)||council.includes(id)&&(!command||!deputy(c,cx)))return false;
+    w.events.timed.some(e=>e.id===id)||council.includes(id)&&!command||
+    id==='D14'&&!deputy(c,cx))return false;
   switch(id){
     case 'P01':return safe({fuel:5,materials:6,medical:6});
     case 'P02':return safe({fuel:4});
@@ -43,22 +50,23 @@ export function isSpaceEventAdmissible<S>(w:SpaceWorld<S>,id:EventId,cx:SpaceCon
     case 'N09':return z.materials>0||z.medical>0;
     case 'D01':return z.fuel<2||cx.canGrantHint===true&&safe({fuel:4,materials:4,medical:4});
     case 'D02':return itemsOn(w,pcs).length>0&&safe({fuel:6});
-    case 'D03':return h>=2;
+    case 'D03':return pcs.length>=2;
     case 'D04':return !!command&&prize&&safe({materials:5});
     case 'D05':return other>=2&&prize;
     case 'D06':return safe({fuel:5});
     case 'D07':return !!command&&other>=2&&prize&&safe({materials:3,medical:3});
     case 'D08':return !!command&&prize&&safe({medical:4})&&others.some(x=>itemsOn(w,others.filter(y=>y.controller!==x.controller)).length);
-    case 'D09':return z.medical>=4&&other>=1;
+    case 'D09':return z.medical>=4&&otherCharacters.length>=1;
     case 'D10':return h>=2&&z.fuel>=5&&prize;
     case 'D11':return z.materials>=4;
-    case 'D12':return h>=3&&safe({materials:4});
-    case 'D13':return h>=3&&safe({fuel:6});
+    case 'D12':return h>=3&&safe({materials:4}); // Social judgment.
+    case 'D13': // Physical sacrifice: count affected characters, vote once per human.
+      return pcs.length>=3&&safe({fuel:6});
     case 'D14':return safe({fuel:3,medical:4,materials:4});
     case 'D15':return !!command&&itemsOn(w,others).length>0&&safe({materials:3,medical:3});
     case 'S01':return !!command&&pcs.length>0;
     case 'S03':return false; // No approved investigative model proves unique resolution.
-    case 'S04':return prize&&(canSteal(c)||other>0);
+    case 'S04':return prize&&(canSteal(c)||otherCharacters.length>0);
     case 'S05':return safe({fuel:6});
     case 'S02':case 'S06':case 'S07':return !cx.activeNavigation?.includes(simple[id]!);
     case 'S08':return !!command&&other>0&&prize&&cx.canGrantPrivateHint===true;
@@ -84,7 +92,8 @@ export function openSpaceEvent<S>(w:SpaceWorld<S>,cx:SpaceContext<S>):EventResul
   if(id[0]==='P'||id[0]==='N')return automatic(out,id,cx);
   if(simple[id])return finish(out,id,'Effetto sulla navigazione attivato.',[{kind:'activate',effect:simple[id]!}]);
   if(id==='S10')return finish(timed(out,id,3),id,'Protocollo attivo per i prossimi tre turni.');
-  const rng=roller(cx,out.random), pcs=crew(c), captain=leader(c)?.player??null, others=pcs.filter(s=>s.controller!==captain);
+  const rng=roller(cx,out.random), pcs=crew(c), authority=leader(c), captain=authority?.player??null;
+  const others=pcs.filter(s=>s.controller!==captain), otherCharacters=pcs.filter(s=>s.id!==authority?.slot);
   let options:readonly string[]=binary,candidates:readonly ID[]=[],item:Item|null=null,target:ID|null=null,
     stolen:Offer['stolen']=null,prisoner:ID|null=null;
   const signals:Signal[]=[];
@@ -92,14 +101,14 @@ export function openSpaceEvent<S>(w:SpaceWorld<S>,cx:SpaceContext<S>):EventResul
     const q=rng.pick(itemsOn(out,id==='D02'?pcs:others));target=q.slot;item=q.item;
   }
   if(id==='D03'||id==='D05'||id==='D07'){
-    const list=id==='D03'?pcs:others,a=rng.pick(list),b=rng.pick(list.filter(s=>s.controller!==a.controller));
+    const list=id==='D03'?pcs:others,a=rng.pick(list),b=rng.pick(list.filter(s=>id==='D03'?s.id!==a.id:s.controller!==a.controller));
     candidates=[a.id,b.id];options=id==='D03'?candidates:id==='D05'?[...candidates,'decline']:['cooperate','betray'];
   }
   if(['D04','D05','D07','D08','D10','S08'].includes(id))item=reward(out,cx,rng,id);
   if(id==='D01'&&c.ship.fuel<2)options=['decline'];
   if(id==='D04')options=['item','materials'];
   if(id==='D08'){target=rng.pick(others.filter(x=>itemsOn(w,others.filter(y=>y.controller!==x.controller)).length)).id;options=['item','medical'];}
-  if(id==='D09'){options=['pay','detain'];candidates=others.map(s=>s.id);}
+  if(id==='D09'){options=['pay','detain'];candidates=otherCharacters.map(s=>s.id);}
   if(id==='D10'){options=['0','1','2','3'];candidates=humans(pcs);}
   if(id==='D12'||id==='D13'){candidates=humans(pcs);if(id==='D12')options=candidates;}
   if(id==='D14')options=['fuel','supplies'];
@@ -107,8 +116,8 @@ export function openSpaceEvent<S>(w:SpaceWorld<S>,cx:SpaceContext<S>):EventResul
   if(id==='S01'){candidates=pcs.map(x=>x.id);options=candidates;}
   if(id==='S04'){
     options=['chase','retreat'];stolen=zero;
-    if(canSteal(c)&&(!others.length||rng.roll(1,100)<=70)){const x=theft(out,rng);out=x.world;stolen=x.loot;}
-    else {prisoner=rng.pick(others).id;out=slot(out,prisoner,s=>({...s,unavailable:true}));}
+    if(canSteal(c)&&(!otherCharacters.length||rng.roll(1,100)<=70)){const x=theft(out,rng);out=x.world;stolen=x.loot;}
+    else {prisoner=rng.pick(otherCharacters).id;out=slot(out,prisoner,s=>({...s,unavailable:true}));}
   }
   if(id==='S08'){target=rng.pick(others).id;options=['share','keep'];
     signals.push({kind:'hint',decoded:true,recipient:getSlot(c,target)!.controller});}
@@ -170,7 +179,7 @@ function ballotChoice<S>(w:SpaceWorld<S>,o:Offer,player:ID,a:EventChoice):EventR
     'Favorevoli: '+yes+'; contrari: '+(values.length-yes)+'.');
 }
 function pirates<S>(w:SpaceWorld<S>,o:Offer,a:EventChoice,cx:SpaceContext<S>):EventResult<S>{
-  const verdict='Il comandante '+(a.option===o.advice?'segue':'contraddice')+' il suggerimento. ';
+  const verdict=o.advice&&currentAdviser(w,o)?'Il comandante '+(a.option===o.advice?'segue':'contraddice')+' il suggerimento. ':'';
   if(a.option==='retreat')return finish(o.prisoner?timed(w,'S04',5,o.prisoner):w,'S04',verdict+'Inseguimento abbandonato.');
   if(w.campaign.ship.fuel<1)return reject('fuel');
   const r=roller(cx,w.random),p=r.roll(1,100),x=change(w,{fuel:-1});let out=x;
@@ -201,7 +210,7 @@ export function resolveSpaceEvent<S>(w:SpaceWorld<S>,player:ID,a:EventChoice,cx:
     ?ok(pending(w,{...o,advice:a.option})):reject('consultation');
   if(!actors(w,o).includes(player)||!o.options.includes(a.option))return reject('authority-or-choice');
   if(ballots.includes(o.id))return ballotChoice(w,o,player,a);
-  if(a.kind!=='choose'||council.includes(o.id)&&!o.advice)return reject('consultation');
+  if(a.kind!=='choose'||requiresAdvice(w,o,player)&&(!o.advice||!currentAdviser(w,o)))return reject('consultation');
   const r=roller(cx,w.random),d=r.roll,opt=a.option, declined=opt==='decline',signals:Signal[]=[];
   let out=w, summary='';
   const damage=()=>hull(out,-Math.ceil(c.ship.hull*d(5,20)/100));
@@ -257,7 +266,7 @@ export function resolveSpaceEvent<S>(w:SpaceWorld<S>,player:ID,a:EventChoice,cx:
   }
   // The declined private proposal never becomes a public event result.
   if(o.id==='S09'&&declined)return ok({...out,events:{...out.events,pending:null}});
-  const detail=[o.advice?'Suggerimento '+(o.advice===opt?'seguito.':'non seguito.'):'',summary,outcome(c,out.campaign)].filter(Boolean).join(' ');
+  const detail=[o.advice&&currentAdviser(w,o)?'Suggerimento '+(o.advice===opt?'seguito.':'non seguito.'):'',summary,outcome(c,out.campaign)].filter(Boolean).join(' ');
   return finish({...out,random:r.state()},o.id,detail||'Nessun altro effetto.',signals);
 }
 export type EventStep='opening'|'emergency'|'alienDebt'|'expiry'|'terminal';
@@ -268,13 +277,14 @@ export function permitsBoardService(events:SpaceEvents,turn:number,service:'repa
   return !events.timed.some(e=>e.id==='S10'&&turn>e.until-3&&turn<=e.until)||events.serviceTurn===turn&&events.service===service;
 }
 export function chooseBoardService<S>(w:SpaceWorld<S>,player:ID,service:'repair'|'heal',
-  official:ID,advice:'repair'|'heal',cx:SpaceContext<S>):EventResult<S>{
-  const c=w.campaign;
-  if(c.phase!=='emergency'||leader(c)?.player!==player||deputy(c,cx)!==official||w.events.serviceTurn===c.turn||
-    !['repair','heal'].includes(service)||!['repair','heal'].includes(advice)||
+  official:ID|null,advice:'repair'|'heal'|null,cx:SpaceContext<S>):EventResult<S>{
+  const c=w.campaign, solo=soleOperator(c,player);
+  if(c.phase!=='emergency'||c.outcome||leader(c)?.player!==player||w.events.serviceTurn===c.turn||
+    !['repair','heal'].includes(service)||(solo?official!==null||advice!==null:
+      !official||deputy(c,cx)!==official||advice!=='repair'&&advice!=='heal')||
     !w.events.timed.some(e=>e.id==='S10'&&c.turn>e.until-3&&c.turn<=e.until))return reject('service');
   return ok({...w,events:{...w.events,service,serviceTurn:c.turn,log:[...w.events.log,
-    {id:'S10',turn:c.turn,summary:'Servizio '+(service==='heal'?'infermeria':'riparazione')+'. Suggerimento '+(service===advice?'seguito.':'non seguito.')}] }});
+    {id:'S10',turn:c.turn,summary:'Servizio '+(service==='heal'?'infermeria':'riparazione')+'.'+(solo?'':' Suggerimento '+(service===advice?'seguito.':'non seguito.'))}] }});
 }
 export function advanceSpaceEvents<S>(w:SpaceWorld<S>,step:EventStep,cx:SpaceContext<S>):EventResult<S>{
   const c=w.campaign;
@@ -307,7 +317,7 @@ export function publicSpaceEvent<S>(w:SpaceWorld<S>){
   const result=last?{...last,title:info(last.id).title}:null;
   if(!o||hidden.includes(o.id))return {pending:null,result};
   return {pending:{...info(o.id),options:ballots.includes(o.id)||o.id==='D15'&&o.options.includes('obey')?[]:
-    o.id==='S04'&&w.campaign.ship.fuel===0?o.options.filter(x=>x!=='chase'):o.options,suggestion:o.advice,
+    o.id==='S04'&&w.campaign.ship.fuel===0?o.options.filter(x=>x!=='chase'):o.options,suggestion:currentAdviser(w,o)?o.advice:null,
     ...(o.id==='D01'&&w.campaign.ship.fuel<2?{unavailable:'Carburante insufficiente per intervenire.'}:{}),
     target:o.id==='D02'||o.id==='D15'?o.target:null,
     candidates:o.id==='D03'||o.id==='D05'?o.candidates:[],
@@ -323,7 +333,7 @@ export function privateSpaceEvent<S>(w:SpaceWorld<S>,player:ID){
   return {id:o.id,title:info(o.id).title,
     substitutes:substitutes(w,o,player),
     consult:adviser&&!o.advice?adviceOptions(o):[],
-    choice:allowed&&(!council.includes(o.id)||o.advice)&&!Object.hasOwn(o.votes,player)
+    choice:allowed&&(!requiresAdvice(w,o,player)||o.advice&&currentAdviser(w,o))&&!Object.hasOwn(o.votes,player)
       ?o.options.filter(x=>(o.id!=='D12'||x!==player)&&(o.id!=='S04'||x!=='chase'||w.campaign.ship.fuel>0)):[],
     kind:ballots.includes(o.id)?'secret' as const:'choose' as const,
     ownSlots:pcs.filter(s=>s.controller===player).map(s=>s.id),
@@ -334,15 +344,16 @@ export function privateSpaceEvent<S>(w:SpaceWorld<S>,player:ID){
 /** Rule 102. The caller commits the returned campaign and clears its F2 curse
  * marker in the same authoritative transaction when clear is true. */
 export function decideCurseRepair<S>(w:SpaceWorld<S>,player:ID,choice:'repair'|'decline',
-  official:ID,suggestion:'repair'|'decline',cx:SpaceContext<S>):
+  official:ID|null,suggestion:'repair'|'decline'|null,cx:SpaceContext<S>):
     Readonly<{ok:true;world:SpaceWorld<S>;clear:boolean}>|Readonly<{ok:false;reason:string}>{
-  const c=w.campaign;
-  if(c.phase!=='emergency'||!cx.activeNavigation?.includes('curse')||c.ship.materials<5||
-    leader(c)?.player!==player||deputy(c,cx)!==official||!['repair','decline'].includes(choice)||
-    !['repair','decline'].includes(suggestion)||w.events.log.some(x=>x.id==='S07'&&x.turn===c.turn))
+  const c=w.campaign, solo=soleOperator(c,player);
+  if(c.phase!=='emergency'||c.outcome||!cx.activeNavigation?.includes('curse')||c.ship.materials<5||
+    leader(c)?.player!==player||!['repair','decline'].includes(choice)||
+    (solo?official!==null||suggestion!==null:!official||deputy(c,cx)!==official||
+      suggestion!=='repair'&&suggestion!=='decline')||w.events.log.some(x=>x.id==='S07'&&x.turn===c.turn))
     return reject('extraordinary-repair');
   const clear=choice==='repair',out=clear?change(w,{materials:-5}):w;
   const summary=(clear?'Riparazione straordinaria: cinque materiali; PV dello scafo invariati.':'Riparazione straordinaria rifiutata.')
-    +' Suggerimento '+(choice===suggestion?'seguito.':'non seguito.');
+    +(solo?'':' Suggerimento '+(choice===suggestion?'seguito.':'non seguito.'));
   return frozen({ok:true,clear,world:{...out,events:{...out.events,log:[...out.events.log,{id:'S07',turn:c.turn,summary}]}}});
 }

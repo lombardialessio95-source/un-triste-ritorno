@@ -72,3 +72,35 @@ export function pickHint<S>(g:Galaxy,clues:readonly Cipher[],kind:Hint['kind'],p
   const draw=sample(port,state,0,pool.length-1);
   return {state:draw.state,hint:pool[draw.value]!};
 }
+
+/** Rule 46 as settled in rev. 2.67: global counts, shuffled across the galaxy. */
+export function quotaLayout<S>(port:RandomPort<S>):Layout<S> {
+  return (initial,cells)=>{
+    if(cells.length!==728)throw Error('layout-quotas');
+    const kinds:Destination[]=[...Array<Destination>(473).fill('planet'),...Array<Destination>(219).fill('event'),
+      ...Array<Destination>(36).fill('merchant')];
+    let state=initial;
+    for(let i=kinds.length-1;i>0;i--){
+      const j=sample(port,state,0,i);state=j.state;
+      [kinds[i],kinds[j.value]]=[kinds[j.value]!,kinds[i]!];
+    }
+    return {state,kinds};
+  };
+}
+
+/** After an unusable advertised level, condition the existing 50/35/15 draw on the remaining useful levels. */
+export function drawUsefulHint<S>(g:Galaxy,clues:readonly Cipher[],port:RandomPort<S>,initial:S) {
+  const weights=[['coordinate',50],['prefix',35],['digit',15]] as const;
+  const original=sample(port,initial,1,100);
+  const first=original.value<=50?'coordinate':original.value<=85?'prefix':'digit';
+  const primary=pickHint(g,clues,first,port,original.state);
+  if(primary.hint)return primary;
+  const choices=weights.filter(([kind])=>kind!==first&&usefulHints(g,clues,kind).length);
+  if(!choices.length)return {state:primary.state,hint:null};
+  const draw=sample(port,primary.state,1,choices.reduce((n,[,weight])=>n+weight,0));
+  let remainder=draw.value;
+  for(const [kind,weight] of choices) {
+    remainder-=weight;if(remainder<=0)return pickHint(g,clues,kind,port,draw.state);
+  }
+  throw Error('hint-selection');
+}

@@ -223,18 +223,30 @@ export function expeditionFlee(c:Campaign,e:Expedition,slot:ID,to:ID) {
   return put(c,e,slot,to);
 }
 
-export function expeditionPublic(c:Campaign,e:Expedition,ctx:ExpeditionContext={catalog:[]}) {
+type PublicMap=Readonly<{
+  rooms:readonly Readonly<{id:ID;column:number;row:number;known:boolean;hasResources:boolean;enemies:number;occupants:readonly ID[]}>[];
+  paths:readonly Readonly<{a:ID;b:ID}>[];
+}>;
+function publicMap(c:Campaign,e:Expedition,ctx:ExpeditionContext):PublicMap {
   const visible=new Set(e.visited),unknown=new Set(e.visited.flatMap(id=>neighbors(e.dungeon,id,p=>isOpen(e,p))));
   return {
-    status:e.status,retreat:e.retreat,connected:e.status==='active'?e.dungeon.connected:null,
-    theme:e.status==='active'||e.status==='closed'?e.dungeon.theme:null,
-    report:e.status==='closed'&&e.dungeon.special?'dungeon-special-avviso-precedente':null,
-    rooms:e.dungeon.rooms.flatMap(r=>visible.has(r.id)?[{
+    rooms:e.dungeon.rooms.flatMap<PublicMap["rooms"][number]>(r=>visible.has(r.id)?[{
       id:r.id,column:r.column+1,row:r.row+1,known:true,hasResources:r.deposits.some(d=>!e.collected.includes(d.id)),
       enemies:enemiesIn(r,ctx),occupants:onSurface(c,e).filter(s=>s.location!=='ship'&&s.location.room===r.id).map(s=>s.id)
     }]:unknown.has(r.id)?[{id:r.id,column:r.column+1,row:r.row+1,known:false,hasResources:false,enemies:0,occupants:[]}]:[]),
-    paths:e.dungeon.paths.filter(p=>isOpen(e,p)&&(visible.has(p.a)||visible.has(p.b))).map(({a,b})=>({a,b})),
-    trades:e.visibleTrade
+    paths:e.dungeon.paths.filter(p=>isOpen(e,p)&&(visible.has(p.a)||visible.has(p.b))).map(({a,b})=>({a,b}))
+  };
+}
+
+export function expeditionPublic(c:Campaign,e:Expedition,ctx:ExpeditionContext={catalog:[]}) {
+  // The generic map is public (13, 190), not an inter-room channel for
+  // detailed local observations. Keep discovered paths when the link is lost.
+  const map=publicMap(c,e,ctx);
+  return {
+    status:e.status,retreat:e.retreat,connected:e.status==='active'?e.dungeon.connected:null,
+    theme:(e.status==='active'||e.status==='closed')?e.dungeon.theme:null,
+    report:e.status==='closed'&&e.dungeon.special?'dungeon-special-avviso-precedente':null,
+    ...map,trades:e.visibleTrade
   };
 }
 export function expeditionPersonal(c:Campaign,e:Expedition,player:ID,ctx:ExpeditionContext={catalog:[]}) {

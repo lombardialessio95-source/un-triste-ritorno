@@ -1,11 +1,13 @@
 import { append, getPlayer, getSlot, natural, operational, positive, procedures, reject } from './model.js';
-import type { Campaign, Decision, ID, Phase, Setup, Slot } from './model.js';
-import { applyMutiny, commandAuthority, participantStatus, recordDeaths, replaceCrew, transferTemporary } from './crew.js';
+import type { AdministrativeChange, Campaign, Decision, ID, Phase, Setup, Slot, Specialty } from './model.js';
+import { applyMutiny, commandAuthority, participantStatus, recordDeaths, replaceCrew, transferTemporary, transferDefinitive, resolveSuccession, recordCrewVote, recordReplacementChoice, openAdministrationVote, resolveAdministrationVote } from './crew.js';
 
 export type Operation =
   | Readonly<{ kind:'heal'; actor:ID; target:ID }>
   | Readonly<{ kind:'repair'; actor:ID }>
-  | Readonly<{ kind:'confirmEnd' }>;
+  | Readonly<{ kind:'confirmEnd' }>
+  | Readonly<{ kind:'crewVote'; ballot:string; choice:ID }>
+  | Readonly<{ kind:'replacementChoice'; slot:ID; role:Specialty }>;
 type ExternalStep = Exclude<Phase,'boundary'|'terminal'|'commanderConfirm'|'survival'|'journal'|'operations'>;
 export type HostEffect =
   | Readonly<{ kind:'begin' }>
@@ -20,11 +22,25 @@ export type HostEffect =
   | Readonly<{ kind:'death'; deaths:Parameters<typeof recordDeaths>[1] }>
   | Readonly<{ kind:'mutinyResolved'; candidate:ID }>
   | Readonly<{ kind:'temporaryControl'; absent:readonly ID[]; transfers:Parameters<typeof transferTemporary>[2] }>
+  | Readonly<{ kind:'definitiveControl'; transfers:Parameters<typeof transferDefinitive>[1] }>
+  | Readonly<{ kind:'resolveSuccession' }>
+  | Readonly<{ kind:'openAdministrationVote'; id:ID; change:AdministrativeChange }>
+  | Readonly<{ kind:'resolveAdministrationVote'; id:ID }>
   | Readonly<{ kind:'privateMessage'; recipient:ID; text:string }>;
 
 function next(s:Campaign):Decision {
   const phase=s.phase==='terminal'?undefined:procedures[procedures.indexOf(s.phase)+1];
   return phase?{state:{...s,phase}}:reject(s,'phase');
+}
+function settleMilitary(d:Decision,catalog:Setup['baseHp']):Decision {
+  if(d.reason||d.state.phase==='terminal')return d;
+  const authority=commandAuthority(d.state);
+  if(authority.kind!=='pending'||authority.question!=='Q06')return d;
+  const settled=resolveSuccession(d.state,catalog);
+  // The death is valid independently of a blocked succession (e.g. invalid
+  // imported role stats); never turn a dead character back into a live one.
+  return settled.reason?d:settled;
+
 }
 function terminal(s:Campaign,outcome:'victory'|'defeat'):Decision {
   return {state:append({...s,phase:'terminal',outcome},outcome)};
@@ -32,6 +48,8 @@ function terminal(s:Campaign,outcome:'victory'|'defeat'):Decision {
 
 export function applyOperation(s:Campaign,player:ID,op:Operation):Decision {
   if(!getPlayer(s,player)||getPlayer(s,player)?.absent)return reject(s,'player');
+  if(op.kind==='crewVote')return recordCrewVote(s,player,op.ballot,op.choice);
+  if(op.kind==='replacementChoice')return recordReplacementChoice(s,player,op.slot,op.role);
   if(op.kind==='confirmEnd') {
     if(s.phase!=='commanderConfirm')return reject(s,'phase');
     const authority=commandAuthority(s);
@@ -67,9 +85,10 @@ export function applyHostEffect(s:Campaign,e:HostEffect,catalog:Setup['baseHp'])
   switch(e.kind) {
     case 'begin': {
       if(s.phase!=='boundary')return reject(s,'phase');
+      if(s.crewDecisions?.administration)return reject(s,'administration-pending');
       const turn=s.initialBoundary?s.turn:s.turn+1;
       if(!positive(turn))return reject(s,'turn-overflow');
-      return {state:{...s,turn,phase:'opening',initialBoundary:false}};
+      return {state:{...s,turn,phase:'opening',initialBoundary:false,crewDecisions:{votes:[],replacements:[]}}};
     }
     case 'replaceOpening':return replaceCrew(s,e.choices,catalog);
     case 'complete': {
@@ -121,11 +140,15 @@ export function applyHostEffect(s:Campaign,e:HostEffect,catalog:Setup['baseHp'])
         else damage.set(slot.id,target.damage);
       }
       const partial={...s,slots:s.slots.map(p=>({...p,hp:p.hp-(damage.get(p.id)??0)}))};
-      return deaths.length?recordDeaths(partial,deaths):{state:partial};
+      return deaths.length?settleMilitary(recordDeaths(partial,deaths),catalog):{state:partial};
     }
-    case 'death':return recordDeaths(s,e.deaths);
+    case 'death':return settleMilitary(recordDeaths(s,e.deaths),catalog);
     case 'mutinyResolved':return applyMutiny(s,e.candidate);
-    case 'temporaryControl':return transferTemporary(s,e.absent,e.transfers);
+    case 'resolveSuccession':return resolveSuccession(s,catalog);
+    case 'openAdministrationVote':return openAdministrationVote(s,e.id,e.change);
+    case 'resolveAdministrationVote':return resolveAdministrationVote(s,e.id);
+    case 'definitiveControl':return s.crewDecisions?.administration?reject(s,'administration-pending'):transferDefinitive(s,e.transfers);
+    case 'temporaryControl':return s.crewDecisions?.administration?reject(s,'administration-pending'):transferTemporary(s,e.absent,e.transfers);
     case 'privateMessage': {
       if(getPlayer(s,e.recipient)?.absent!==false||typeof e.text!=='string')return reject(s,'recipient');
       return {state:{...s,personal:[...s.personal,{recipient:e.recipient,text:e.text}]}};

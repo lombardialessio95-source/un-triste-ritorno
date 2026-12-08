@@ -1,8 +1,7 @@
-import { pickHint, usefulHints } from '../f2/galaxy.js';
+import { drawUsefulHint, usefulHints } from '../f2/galaxy.js';
 import type { Hint } from '../f2/galaxy.js';
 import type { Voyage } from '../f2/index.js';
 import type { Signal, SpaceContext } from '../f4/events.js';
-import { sample } from '../f1/model.js';
 import { random } from './local-config.js';
 type W=Voyage<number>;
 type PrivateHint=Readonly<{recipient:string;hint:Hint;turn:number}>;
@@ -13,7 +12,7 @@ const title=(h:Hint)=>h.kind==='coordinate'?'Non è la coordinata '+h.value:
 export function markAct(w:W):SpaceContext<number> {
  const e=w.effects;
  // This local configuration avoids claiming a final policy if a level cannot produce a clue.
- const available=kinds.every(k=>usefulHints(w.galaxy,w.clues,k).length>0);
+ const available=kinds.some(k=>usefulHints(w.galaxy,w.clues,k).length>0);
  return {random,canGrantHint:available,canGrantPrivateHint:available,
    activeNavigation:[...(e.mirror?['mirror' as const]:[]),...(e.dualFrom!==null?['dual' as const]:[]),
      ...(e.curseFrom!==null?['curse' as const]:[])],
@@ -27,9 +26,7 @@ export function ordinarySignal(w:W,signal:Extract<Signal,{kind:'hint'}>):W|strin
    return {...w,clues:[...w.clues,{id,hint:own.hint,decoded:true,attemptedTurn:null}],
      modules:{...w.modules,privateHints:cache(w).filter(x=>x!==own)}};
  }
- const accuracy=sample(random,w.random,1,100);
- const kind=accuracy.value<=50?'coordinate':accuracy.value<=85?'prefix':'digit';
- const chosen=pickHint(w.galaxy,w.clues,kind,random,accuracy.state);
+ const chosen=drawUsefulHint(w.galaxy,w.clues,random,w.random);
  if(!chosen.hint)return 'accuratezza-indizio-da-definire';
  if(signal.recipient) {
    const item={recipient:signal.recipient,hint:chosen.hint,turn:w.campaign.turn};
