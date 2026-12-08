@@ -33,7 +33,7 @@ export class ManagedSession{
  private constructor(private readonly transport:Transport,readonly authority:LocalAuthority,private readonly remote:Registry,
   private readonly changed:(phase:Phase,remaining:number,detail:string)=>void,private readonly timeout:number){
   this.root=roomRoot(remote.room);this.registryPath='campaignSessions/'+authority.ticket.campaignId;
-  this.sequencer=new RoomSequencer(transport,remote.room,remote.epoch,(_s,status)=>{if(status==='uncertain')this.session.syncUncertain();},()=>this.active,timeout,{
+  this.sequencer=new RoomSequencer(transport,remote.room,remote.epoch,(_s,status)=>{if(status==='uncertain')this.session.syncUncertain();else if(status==='ready'&&this.active)this.changed(this.session.phase,this.session.timer.remaining,'');},()=>this.active,timeout,{
    beforePublish:()=>this.check(),
    allow:s=>this.active&&Number.isSafeInteger(authority.snapshot.anchor+s.counter),
    accepted:(uid,input,next)=>authority.adoptConfirmed(uid,input,next)

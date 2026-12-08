@@ -219,6 +219,7 @@ export class LocalAuthority{
     return p;
   }
   async assertCurrent():Promise<void>{
+    this.ensure();while(this.busy){await Promise.allSettled([...this.operations]);this.ensure();}
     return this.operation(async()=>{await this.checked(()=>{});this.ensure();});
   }
   async exportConsolidated():Promise<string>{
