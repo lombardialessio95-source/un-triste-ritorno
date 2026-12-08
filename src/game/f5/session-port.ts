@@ -1,7 +1,7 @@
 import {startLocal,restoreLocal} from './local-session.js';
 import {setup,suggest,specialties,names} from './local-config.js';
-import type {Digit,Coordinate,PuzzleKind} from '../f2/index.js';
-import type {Specialty} from '../f1/index.js';
+import type {Digit,Coordinate,PuzzleKind,PuzzleTiming} from '../f2/index.js';
+import type {Specialty,AdministrativeChange} from '../f1/index.js';
 import {prepareRoster} from '../../saves/recovery.js';
 import {genesisDomain} from '../../saves/persistent.js';
 import {canonical,type GameRequest,type GameReceipt,type GameplayPort} from '../../network/gameplay-port.js';
@@ -11,13 +11,13 @@ type Motor=ReturnType<typeof startLocal>;
 const digits=['1','2','3','4','5','6','7','8','9'] as const;
 const isCoordinate=(v:unknown):v is Coordinate=>typeof v==='string'&&/^[1-9]{3}$/.test(v);
 const string=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160;
-export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory'){
+export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming){
  const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names);
  const roster=prepared.checkpoint.players!;
  const base=setup(names.length,names,holders,focus);
  const mapped={...base,id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
   assignments:base.assignments.map(a=>({...a,holder:roster[Number(a.holder.slice(1))]?.playerId??''}))};
- const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1});
+ const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,...(puzzleTiming?{puzzleTiming}:{})});
  const initial=motor.checkpoint();if(!initial||initial.kind!=='initial')throw Error('Missing initial boundary');
  return {...prepared,checkpoint:await genesisDomain(campaignId,roster,DOMAIN_VERSION,initial.snapshot)};
 }
@@ -29,14 +29,15 @@ export class SessionMotor implements GameplayPort{
  revision(){return this.motor.revision();}
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
  checkpoint(){return this.motor.checkpoint();}
+ hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable()};}
  publicView(){
   const m=this.motor,p=m.publicView('1');
   return {turn:p.turn,phase:p.phase,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:m.publicDungeon(),narration:m.narration()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:m.publicDungeon(),narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  personalView(player:string){
   const m=this.motor,p=m.personalView(player);if(!p)return null;
-  return {name:m.playerName(player),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
+  return {name:m.playerName(player),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
    choices:p.slots.map(s=>({slot:s.id,actions:m.phoneChoices(player,s.id)})),general:m.phoneChoices(player,undefined),
    messages:m.personalMessages(player),challenges:p.challenges,dispatch:m.dispatchOptions(player)};
  }
@@ -73,8 +74,17 @@ export class SessionMotor implements GameplayPort{
  // Tablet-only trusted procedure; never reachable from phone inbox.
  host(q:GameRequest):GameReceipt{
   return this.run(null,q,()=>{
-   const a=q.action as {id?:unknown}|null;
-   return a&&string(a.id)&&this.motor.boardChoices().some(c=>c.id===a.id&&!c.disabled)?this.motor.boardAction(a.id):'choice';
+   const a=q.action as {id?:unknown;kind?:unknown;change?:unknown;contested?:unknown;elapsedMs?:unknown}|null;
+   if(!a)return 'invalid';
+   if(a.kind==='tick')return this.motor.puzzleClockActive()&&typeof a.elapsedMs==='number'&&Number.isSafeInteger(a.elapsedMs)&&a.elapsedMs>0?this.motor.advancePuzzleClock(a.elapsedMs):'timer';
+   if(a.kind==='automatic')return this.motor.autoAvailable()?this.motor.continueAutomatic():'phase';
+   if(a.kind==='administration'){
+    if(!this.motor.administration()||typeof a.contested!=='boolean'||!a.change||typeof a.change!=='object')return 'administration';
+    const c=a.change as AdministrativeChange;
+    if(!['temporaryControl','definitiveControl'].includes(c.kind)||!Array.isArray(c.transfers)||c.kind==='temporaryControl'&&!Array.isArray(c.absent))return 'administration';
+    return this.motor.administer(c,a.contested);
+   }
+   return string(a.id)&&this.motor.boardChoices().some(c=>c.id===a.id&&!c.disabled)?this.motor.boardAction(a.id):'choice';
   });
  }
 }
