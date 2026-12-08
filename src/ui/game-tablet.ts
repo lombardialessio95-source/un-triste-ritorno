@@ -5,6 +5,8 @@ import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/
 import {previewBackup,importBackup,downloadBackup,requestPersistentStorage} from '../saves/backup.js';
 import {ManagedSession} from '../network/managed-session.js';
 import {PageLifetime} from './lifecycle.js';
+import type {AdministrativeChange} from '../game/f1/index.js';
+import {canonical,type Json} from '../network/gameplay-port.js';
 import type {Durable} from '../saves/persistent.js';
 import type {Transport,JoinRequest} from '../network/rooms.js';
 const scope=new PageLifetime();
@@ -16,11 +18,40 @@ let a:LocalAuthority|undefined,m:ManagedSession|undefined,t:Transport|undefined,
 let prepared:Awaited<ReturnType<typeof prepareGame>>|undefined,delivery=0,off:()=>void=()=>{};
 let wire:GameplayWire|undefined,sector:SectorId=1;
 const board=mountTablet(el('game-board')),dungeon=mountTablet(el('game-dungeon'));
-type BoardData={turn:number;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[]};
+type BoardData={turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[]};
+type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
+let adminKey='';
+function drawAdmin(){
+ const panel=el('game-admin'),data=wire?.hostView as unknown as {administration:Admin|null;autoAvailable:boolean}|undefined;
+ const admin=data?.administration,ready=!!wire?.ready&&!busy;
+ const key=canonical({admin:admin??null,auto:data?.autoAvailable??false,ready});
+ if(key===adminKey)return;adminKey=key;panel.replaceChildren();
+ const addButton=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!ready;b.onclick=fn;panel.append(b);};
+ const action=(a:Json)=>run(async()=>{const r=await wire!.hostAction(a);message('Esito: '+r.status);});
+ if(data?.autoAvailable)addButton('Avanza passaggi automatici',()=>action({kind:'automatic'}));
+ if(!admin)return;
+ const heading=document.createElement('h2');heading.textContent='Amministrazione equipaggio';panel.append(heading);
+ if(admin.pending){const p=document.createElement('p'),c=admin.pending.change;
+ const name=(id:string)=>admin.players.find(x=>x.id===id)?.name??id;
+ const slotName=(id:string)=>admin.slots.find(x=>x.id===id)?.label??id;
+ p.textContent='Proposta in votazione: '+(c.kind==='definitiveControl'?c.transfers.map(x=>slotName(x.slot)+' → '+name(x.holder)).join('; '):'Assenze: '+(c.absent.map(name).join(', ')||'nessuna')+'; deleghe: '+c.transfers.map(x=>slotName(x.slot)+' → '+name(x.controller)).join('; '));panel.append(p);return;}
+ const field=(label:string,x:HTMLElement)=>{const l=document.createElement('label');l.textContent=label;l.append(x);panel.append(l);};
+ const select=(label:string,items:readonly (readonly [string,string])[])=>{const x=document.createElement('select');for(const [id,name] of items){const o=document.createElement('option');o.value=id;o.textContent=name;x.append(o);}x.disabled=!ready;field(label,x);return x;};
+ const presence=admin.players.map(p=>{const x=document.createElement('input');x.type='checkbox';x.value=p.id;x.checked=p.absent;x.disabled=!ready;field('Assenza volontaria · '+p.name,x);return x;});
+ const slot=select('Posto da trasferire',[['','Nessun trasferimento'],...admin.slots.filter(x=>x.role!=='commander').map(x=>[x.id,x.label] as const)]);
+ const person=select('Nuovo controllante',admin.players.map(p=>[p.id,p.name] as const));
+ const contested=document.createElement('input');contested.type='checkbox';contested.disabled=!ready;field('Proposta contestata',contested);
+ const submit=(change:AdministrativeChange)=>action({kind:'administration',change:JSON.parse(canonical(change)) as Json,contested:contested.checked});
+ addButton('Conferma assenze e deleghe temporanee',()=>{const absent=presence.filter(x=>x.checked).map(x=>x.value);
+  const transfers=admin.slots.filter(x=>x.controller!==x.holder&&x.id!==slot.value&&absent.includes(x.holder)&&!absent.includes(x.controller)).map(x=>({slot:x.id,controller:x.controller}));
+  if(slot.value)transfers.push({slot:slot.value,controller:person.value});
+  submit({kind:'temporaryControl',absent,transfers});});
+ addButton('Trasferisci definitivamente il posto',()=>{if(slot.value)submit({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]});else message('Selezionare il posto da trasferire');});
+}
 function drawGame(){
- if(!wire)return;
+ drawAdmin();if(!wire)return;
  const p=wire.view as unknown as BoardData;
- board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message('Esito: '+r.status);})});
+ board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message('Esito: '+r.status);})});
  dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon},{});
 }
 let timer:ReturnType<typeof setTimeout>|undefined;
@@ -102,7 +133,7 @@ button('recover-seat').onclick=()=>run(async()=>{
 button('begin-managed').onclick=()=>run(async()=>{await m?.begin();message('Riallineamento iniziale');});
 button('retry-managed').onclick=()=>{m?.availability(document.visibilityState==='visible');m?.session.retry();};
 
-button('terminate-managed').onclick=()=>run(async()=>{await m?.terminate();wire?.close();wire=undefined;off();m=undefined;checkpointId=undefined;message('Sessione terminata. Riprendere dal consolidato.');});
+button('terminate-managed').onclick=()=>run(async()=>{await m?.terminate();wire?.close();wire=undefined;drawAdmin();off();m=undefined;checkpointId=undefined;message('Sessione terminata. Riprendere dal consolidato.');});
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>m?.availability(false));document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
 function close(){wire?.close();clearSecret();prepared=undefined;off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
