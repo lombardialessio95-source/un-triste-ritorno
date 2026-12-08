@@ -1,0 +1,80 @@
+import {startLocal,restoreLocal} from './local-session.js';
+import {setup,suggest,specialties,names} from './local-config.js';
+import type {Digit,Coordinate,PuzzleKind} from '../f2/index.js';
+import type {Specialty} from '../f1/index.js';
+import {prepareRoster} from '../../saves/recovery.js';
+import {genesisDomain} from '../../saves/persistent.js';
+import {canonical,type GameRequest,type GameReceipt,type GameplayPort} from '../../network/gameplay-port.js';
+
+export const DOMAIN_VERSION='utr-f5-1';
+type Motor=ReturnType<typeof startLocal>;
+const digits=['1','2','3','4','5','6','7','8','9'] as const;
+const isCoordinate=(v:unknown):v is Coordinate=>typeof v==='string'&&/^[1-9]{3}$/.test(v);
+const string=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160;
+export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory'){
+ const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names);
+ const roster=prepared.checkpoint.players!;
+ const base=setup(names.length,names,holders,focus);
+ const mapped={...base,id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
+  assignments:base.assignments.map(a=>({...a,holder:roster[Number(a.holder.slice(1))]?.playerId??''}))};
+ const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1});
+ const initial=motor.checkpoint();if(!initial||initial.kind!=='initial')throw Error('Missing initial boundary');
+ return {...prepared,checkpoint:await genesisDomain(campaignId,roster,DOMAIN_VERSION,initial.snapshot)};
+}
+export class SessionMotor implements GameplayPort{
+ private readonly motor:Motor;
+ private readonly seen=new Map<string,{intent:string;receipt:GameReceipt}>();
+ private paused=true;
+ constructor(snapshot:unknown,private readonly epoch:string){this.motor=restoreLocal(snapshot,epoch);this.motor.setPaused(true);}
+ revision(){return this.motor.revision();}
+ setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
+ checkpoint(){return this.motor.checkpoint();}
+ publicView(){
+  const m=this.motor,p=m.publicView('1');
+  return {turn:p.turn,phase:p.phase,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:m.publicDungeon(),narration:m.narration()};
+ }
+ personalView(player:string){
+  const m=this.motor,p=m.personalView(player);if(!p)return null;
+  return {name:m.playerName(player),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
+   choices:p.slots.map(s=>({slot:s.id,actions:m.phoneChoices(player,s.id)})),general:m.phoneChoices(player,undefined),
+   messages:m.personalMessages(player),challenges:p.challenges,dispatch:m.dispatchOptions(player)};
+ }
+ private run(actor:string|null,q:GameRequest,apply:()=>string|undefined):GameReceipt{
+  const reply=(status:string):GameReceipt=>({status,revision:this.revision()});
+  if(q.epoch!==this.epoch)return reply('invalid');
+  const key=JSON.stringify([actor,q.id]),intent=canonical(q.action),old=this.seen.get(key);
+  if(old)return old.intent===intent?{...old.receipt,status:'replay',original:old.receipt.status}:reply('collision');
+  if(this.paused)return reply('paused');
+  if(q.revision!==this.revision())return reply('stale');
+  const result=apply(),r=reply(result?'rejected':'accepted');this.seen.set(key,{intent,receipt:r});return r;
+ }
+ submit(player:string,q:GameRequest):GameReceipt{
+  return this.run(player,q,()=>{
+   const a=q.action as {kind?:unknown;id?:unknown;slot?:unknown;coordinate?:unknown;slots?:unknown;medical?:unknown;clue?:unknown;answer?:unknown};
+   const m=this.motor,p=m.personalView(player);
+   if(!a||!p)return 'invalid';
+   const slot=string(a.slot)&&p.slots.some(s=>s.id===a.slot)?a.slot:undefined;
+   if(a.slot!==undefined&&!slot)return 'slot';
+   switch(a.kind){
+    case 'choice':if(!string(a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';return m.phoneAction(player,slot,a.id);
+    case 'propose':return isCoordinate(a.coordinate)?m.propose(player,a.coordinate):'coordinate';
+    case 'dispatch':{
+     const d=m.dispatchOptions(player);
+     if(!d||!Array.isArray(a.slots)||a.slots.length<1||a.slots.length>4||new Set(a.slots).size!==a.slots.length||!a.slots.every(id=>d.slots.some(s=>s.id===id))||typeof a.medical!=='number'||!Number.isSafeInteger(a.medical)||a.medical<0||a.medical>d.medical)return 'dispatch';
+     return m.dispatch(player,a.slots as string[],a.medical);
+    }
+    case 'hide':return string(a.clue)&&p.challenges.some(c=>c.clue===a.clue&&c.stage==='reveal')?m.hide(a.clue):'challenge';
+    case 'answer':return string(a.clue)&&p.challenges.some(c=>c.clue===a.clue&&c.stage==='answer')?m.answer(player,a.clue,a.answer):'challenge';
+    default:return 'invalid';
+   }
+  });
+ }
+ // Tablet-only trusted procedure; never reachable from phone inbox.
+ host(q:GameRequest):GameReceipt{
+  return this.run(null,q,()=>{
+   const a=q.action as {id?:unknown}|null;
+   return a&&string(a.id)&&this.motor.boardChoices().some(c=>c.id===a.id&&!c.disabled)?this.motor.boardAction(a.id):'choice';
+  });
+ }
+}
