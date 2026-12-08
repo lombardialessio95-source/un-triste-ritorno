@@ -1,7 +1,7 @@
 import {initial,apply} from '../core/engine.js';
 import {token,isCommand,type State} from '../core/schema.js';
 import {decode,encode} from './checkpoint.js';
-import {copyJson,type Json} from '../network/gameplay-port.js';
+import {immutableJson,type Json} from '../network/gameplay-port.js';
 
 export type Boundary='initial'|'migration'|'consolidated';
 export type DurablePlayer=Readonly<{playerId:string;name:string;verifier:string}>;
@@ -49,7 +49,7 @@ function domain(x:unknown,campaignId:string,players:readonly DurablePlayer[]):No
   const d=x as {version?:unknown;snapshot?:unknown};
   if(!token(d.version))return fail();
   let snapshot:Json;
-  try{snapshot=copyJson(d.snapshot);}catch{return fail();}
+  try{snapshot=immutableJson(d.snapshot);}catch{return fail();}
   // F1/F2 shape: direct campaign or a world containing campaign.
   if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return fail();
   const obj=snapshot as Record<string,Json>;
