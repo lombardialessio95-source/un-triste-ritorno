@@ -7,11 +7,15 @@ export type Durable=Readonly<{schema:2;campaignId:string;checkpointId:string;pre
 type Body=Omit<Durable,'digest'>;
 export type LivePing=Readonly<{campaignId:string;anchor:number;session:State}>;
 const safe=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
-const fail=():never=>{throw Error('Invalid or incompatible persistent checkpoint');};
+export class InvalidCheckpoint extends Error {
+  constructor(){super('Invalid or incompatible persistent checkpoint');}
+}
+const fail=():never=>{throw new InvalidCheckpoint();};
 // JSON.parse checks grammar. Scan string tokens independently to reject duplicate object keys,
 // including escaped spellings; do not change the legacy codec.
 function uniqueJson(json:string):unknown{
-  const value:unknown=JSON.parse(json);
+  let value:unknown;
+  try{value=JSON.parse(json);}catch{return fail();}
   const stack:(Set<string>|null)[]=[];
   const tokens=json.match(/"(?:[^"\\]|\\[\s\S])*"|[{}\[\]:,]/g)??[];
   for(let i=0;i<tokens.length;i++){
@@ -21,7 +25,7 @@ function uniqueJson(json:string):unknown{
     else if(t==='}'||t===']')stack.pop();
     else if(t?.startsWith('"')&&tokens[i+1]===':'){
       const keys=stack.at(-1),key=JSON.parse(t) as string;
-      if(!keys||keys.has(key))throw Error('Duplicate checkpoint key');keys.add(key);
+      if(!keys||keys.has(key))throw new InvalidCheckpoint();keys.add(key);
     }
   }
   return value;
@@ -49,10 +53,10 @@ export async function parseDurable(json:string):Promise<Durable>{
   if(typeof d!=='string'||!/^[a-f0-9]{64}$/.test(d)||d!==await digest(b))return fail();
   return Object.freeze({...b,digest:d});
 }
-export async function genesis(campaignId:string,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function genesis(campaignId:string,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   return seal({schema:2,campaignId,checkpointId,previousId:null,generation:0,boundary:'initial',pingTotal:0});
 }
-export async function migrateLegacy(json:string,campaignId:string,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function migrateLegacy(json:string,campaignId:string,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   uniqueJson(json);
   const old=decode(json);
   return seal({schema:2,campaignId,checkpointId,previousId:null,generation:0,boundary:'migration',pingTotal:old.counter});
@@ -61,7 +65,7 @@ export function lineage(parent:Durable,child:Durable):boolean{
   return child.campaignId===parent.campaignId&&child.previousId===parent.checkpointId&&child.checkpointId!==parent.checkpointId&&
     parent.generation<Number.MAX_SAFE_INTEGER&&child.generation===parent.generation+1&&child.boundary==='consolidated'&&child.pingTotal>=parent.pingTotal;
 }
-export async function successor(parent:Durable,pingTotal:number,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function successor(parent:Durable,pingTotal:number,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   const p=await parseDurable(JSON.stringify(parent));
   const child=await seal({schema:2,campaignId:p.campaignId,checkpointId,previousId:p.checkpointId,generation:p.generation+1,boundary:'consolidated',pingTotal});
   if(!lineage(p,child))return fail();return child;

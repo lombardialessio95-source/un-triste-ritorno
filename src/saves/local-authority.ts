@@ -1,24 +1,86 @@
 import {token,isCommand,type Command} from '../core/schema.js';
-import {parseDurable,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
+import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
 
-// E-A only: isolated metadata + ONE proof record. Not the two-copy archive E-B.
-// No game UI, Firebase, recovery, autosave, or journal is connected to this module.
+// Local E-B/C archive. No game UI, RTDB, import/export, replay or automatic save.
 export const LOCAL_DB='utr-f0-e-a-local-v1';
 const STORE='authority';
-type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string};
-type Ticket=Readonly<Omit<Meta,'proof'>>;
+export type SaveKind='end-turn'|'administrative';
+export type SaveBoundary=Readonly<{kind:SaveKind;epoch:string;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
+type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null;boundaryEpoch:string|null;previousBoundaryEpoch:string|null};
+type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string|null;archive?:Copies};
+type Ticket=Readonly<Omit<Meta,'proof'|'archive'>>;
 export type PingPlan=Readonly<{sender:string;command:Command}>;
 type Pending={plan:PingPlan;base:LivePing;next:LivePing};
+type SavePending={request:SaveBoundary;base:LivePing;parent:Durable;candidate:Durable;next:Meta};
+export type FallbackChoice=Readonly<{checkpointId:string;digest:string}>;
+export type ArchiveStatus='single'|'healthy'|'degraded'|'fallback';
+export class FallbackRequired extends Error {
+  readonly choice:FallbackChoice;
+  constructor(readonly previous:Durable){super('Latest checkpoint invalid; explicit previous-copy confirmation required');this.choice=Object.freeze({checkpointId:previous.checkpointId,digest:previous.digest});}
+}
+export class RetrySave extends Error {
+  constructor(readonly cause:unknown){super('Save not committed; retry the same immutable boundary');}
+}
 const invalid=()=>Error('Local authority unavailable, stale or uncertain');
+const kind=(v:unknown):v is SaveKind=>v==='end-turn'||v==='administrative';
+function copies(m:Meta):Copies{
+  return m.archive??{schema:1,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null};
+}
 function meta(x:unknown):Meta{
   if(!x||typeof x!=='object')throw invalid();
-  const m=x as Meta;
-  if(Object.keys(m).length!==6||!token(m.campaignId)||!token(m.incarnation)||!token(m.owner)||!token(m.epoch)||
-     !Number.isSafeInteger(m.fence)||m.fence<1||typeof m.proof!=='string')throw invalid();
+  const m=x as Meta,keys=Object.keys(m);
+  if(keys.length!==(Object.hasOwn(m,'archive')?7:6)||keys.some(k=>!['campaignId','incarnation','owner','fence','epoch','proof','archive'].includes(k))||
+     !token(m.campaignId)||!token(m.incarnation)||!token(m.owner)||!token(m.epoch)||
+     !Number.isSafeInteger(m.fence)||m.fence<1||(m.proof!==null&&typeof m.proof!=='string'))throw invalid();
+  if(Object.hasOwn(m,'archive')){
+    const a=m.archive;
+    if(!a||typeof a!=='object'||Object.keys(a).length!==6||a.schema!==1||
+       (a.previous!==null&&typeof a.previous!=='string')||(a.kind!==null&&!kind(a.kind))||
+       (a.previousKind!==null&&!kind(a.previousKind))||
+       (a.boundaryEpoch!==null&&!token(a.boundaryEpoch))||(a.previousBoundaryEpoch!==null&&!token(a.previousBoundaryEpoch))||
+       ((a.kind===null)!==(a.boundaryEpoch===null))||((a.previousKind===null)!==(a.previousBoundaryEpoch===null)))throw invalid();
+  }
   return m;
 }
 function same(a:Meta,b:Meta):boolean{
-  return a.campaignId===b.campaignId&&a.incarnation===b.incarnation&&a.owner===b.owner&&a.fence===b.fence&&a.epoch===b.epoch&&a.proof===b.proof;
+  const x=copies(a),y=copies(b);
+  return a.campaignId===b.campaignId&&a.incarnation===b.incarnation&&a.owner===b.owner&&a.fence===b.fence&&a.epoch===b.epoch&&a.proof===b.proof&&
+    Object.hasOwn(a,'archive')===Object.hasOwn(b,'archive')&&x.schema===y.schema&&x.previous===y.previous&&x.kind===y.kind&&x.previousKind===y.previousKind&&x.boundaryEpoch===y.boundaryEpoch&&x.previousBoundaryEpoch===y.previousBoundaryEpoch;
+}
+function requestValid(r:SaveBoundary):boolean{
+  return !!r&&kind(r.kind)&&token(r.epoch)&&token(r.checkpointId)&&token(r.expectedParent)&&Number.isSafeInteger(r.expectedGeneration)&&r.expectedGeneration>=0&&
+    r.proceduresComplete===true&&r.effectsResolved===true&&r.checkpointId!==r.expectedParent;
+}
+function sameRequest(a:SaveBoundary,b:SaveBoundary):boolean{
+  return a.kind===b.kind&&a.epoch===b.epoch&&a.checkpointId===b.checkpointId&&a.expectedParent===b.expectedParent&&a.expectedGeneration===b.expectedGeneration&&
+    a.proceduresComplete===b.proceduresComplete&&a.effectsResolved===b.effectsResolved;
+}
+// A future schema is not corruption: do not roll back or overwrite it.
+// Operational errors (e.g. Web Crypto failure) also do not justify fallback.
+async function readCopy(json:string|null,campaign:string):Promise<Durable|undefined>{
+  if(json===null)return undefined;
+  let raw:unknown;
+  try{raw=JSON.parse(json);}catch{return undefined;}
+  if(raw&&typeof raw==='object'&&Object.hasOwn(raw,'schema')&&typeof (raw as {schema:unknown}).schema==='number'&&
+      (raw as {schema:number}).schema>2)throw Error('Future checkpoint schema; archive untouched');
+  try{
+    const cp=await parseDurable(json);
+    if(cp.campaignId!==campaign)throw Error('Checkpoint campaign mismatch');
+    return cp;
+  }catch(e){if(e instanceof InvalidCheckpoint)return undefined;throw e;}
+}
+async function inspect(m:Meta,campaign:string,choice?:FallbackChoice):Promise<{checkpoint:Durable;proof:string;archive:Copies;status:ArchiveStatus}>{
+  const a=copies(m),latest=await readCopy(m.proof,campaign),previous=await readCopy(a.previous,campaign);
+  if(latest&&previous&&!lineage(previous,latest))throw Error('Conflicting valid checkpoint lineage; archive untouched');
+  if(latest){
+    if(choice)throw Error('Fallback choice no longer applicable');
+    return {checkpoint:latest,proof:m.proof!,archive:a,status:previous?'healthy':a.previous!==null||latest.generation>0?'degraded':'single'};
+  }
+  if(!previous)throw Error('No valid checkpoint; archive untouched');
+  if(!choice)throw new FallbackRequired(previous);
+  if(choice.checkpointId!==previous.checkpointId||choice.digest!==previous.digest)throw Error('Fallback choice changed; archive untouched');
+  // Only after explicit confirmation: retain the valid copy, discard the invalid one.
+  return {checkpoint:previous,proof:a.previous!,archive:{schema:1,previous:null,kind:a.previousKind,previousKind:null,boundaryEpoch:a.previousBoundaryEpoch,previousBoundaryEpoch:null},status:'fallback'};
 }
 function openDB():Promise<IDBDatabase>{
   return new Promise((ok,fail)=>{
@@ -29,7 +91,8 @@ function openDB():Promise<IDBDatabase>{
     r.onsuccess=()=>{if(abandoned)r.result.close();else ok(r.result);};
   });
 }
-// No await in the protected callback: fence/CAS check and write share one transaction.
+// The entire cursor (current/previous), expected photo and fence share one IDB record,
+// readwrite transaction and completion event. No async work inside the protected callback.
 function transact<T>(db:IDBDatabase,campaign:string,track:Set<IDBTransaction>,fn:(old:unknown,store:IDBObjectStore)=>T):Promise<T>{
   return new Promise((ok,fail)=>{
     const tx=db.transaction(STORE,'readwrite',{durability:'strict'});track.add(tx);
@@ -43,61 +106,72 @@ export class LocalAuthority{
   private live=true;
   private busy=false;
   private pending:Pending|undefined;
+  private savePending:SavePending|undefined;
   private readonly activeTx=new Set<IDBTransaction>();
   private readonly operations=new Set<Promise<unknown>>();
   private closing:Promise<void>|undefined;
   private record:Meta;
   private checkpoint:Durable;
   private state:LivePing;
-  private constructor(private readonly db:IDBDatabase,record:Meta,checkpoint:Durable,state:LivePing,private readonly unlock:()=>Promise<void>){
-    this.record=record;this.checkpoint=checkpoint;this.state=state;
+  private status:ArchiveStatus;
+  private constructor(private readonly db:IDBDatabase,record:Meta,checkpoint:Durable,state:LivePing,status:ArchiveStatus,private readonly unlock:()=>Promise<void>){
+    this.record=record;this.checkpoint=checkpoint;this.state=state;this.status=status;
     db.onversionchange=()=>{void this.close();};db.onclose=()=>{void this.close();};
   }
-  static async open(campaign:string,seed?:Durable):Promise<LocalAuthority>{
+  // A seed is an explicitly prepared initial/migration checkpoint from the trusted
+  // coordinator after creation is complete. Never use it to replace an existing archive.
+  static async open(campaign:string,seed?:Durable,fallback?:FallbackChoice):Promise<LocalAuthority>{
     if(!token(campaign)||!globalThis.isSecureContext||!navigator.locks?.request||!globalThis.indexedDB||!globalThis.crypto?.subtle||!crypto.randomUUID)throw invalid();
     const epoch=crypto.randomUUID();
     const verifiedSeed=seed?await parseDurable(JSON.stringify(seed)):undefined;
-    if(verifiedSeed&&(verifiedSeed.campaignId!==campaign||verifiedSeed.generation!==0))throw invalid();
+    const choice=fallback?Object.freeze({...fallback}):undefined;
+    if(verifiedSeed&&(verifiedSeed.campaignId!==campaign||verifiedSeed.generation!==0||choice))throw invalid();
     return new Promise((resolve,reject)=>{
-      let release!:()=>void;
+      let release!:()=>void,opened=false,failure:unknown=invalid();
       const held=new Promise<void>(ok=>{release=ok;});
       const request:Promise<void>=navigator.locks.request('utr:local-authority:'+campaign,{mode:'exclusive',ifAvailable:true},async lock=>{
-        if(!lock){reject(invalid());return;}
+        if(!lock)return;
         let db:IDBDatabase|undefined,usable=true;const track=new Set<IDBTransaction>();
-        const invalidate=()=>{usable=false;for(const tx of track){try{tx.abort();}catch{/* already completed */}}db?.close();};
+        const invalidate=()=>{usable=false;for(const tx of track){try{tx.abort();}catch{/* completed */}}db?.close();};
         try{
           db=await openDB();db.onversionchange=invalidate;db.onclose=invalidate;
           const old=await transact(db,campaign,track,x=>x===undefined?undefined:meta(x));
-          if(!usable)throw invalid();
-          if(old&&verifiedSeed||!old&&!verifiedSeed)throw invalid();
-          const checkpoint=old?await parseDurable(old.proof):verifiedSeed!;
+          if(!usable||old&&verifiedSeed||!old&&(!verifiedSeed||choice))throw invalid();
+          const selected=old?await inspect(old,campaign,choice):{checkpoint:verifiedSeed!,proof:JSON.stringify(verifiedSeed),archive:{schema:1 as const,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null},status:'single' as const};
+          const checkpoint=selected.checkpoint;
           if(!usable||checkpoint.campaignId!==campaign||old?.epoch===epoch)throw invalid();
           const state=await openPing(checkpoint,epoch);
           const fence=(old?.fence??0)+1;
           if(!Number.isSafeInteger(fence)||!usable)throw invalid();
-          const record:Meta={campaignId:campaign,incarnation:old?.incarnation??crypto.randomUUID(),owner:crypto.randomUUID(),fence,epoch,proof:JSON.stringify(checkpoint)};
+          const record:Meta={campaignId:campaign,incarnation:old?.incarnation??crypto.randomUUID(),owner:crypto.randomUUID(),fence,epoch,proof:selected.proof,archive:selected.archive};
           await transact(db,campaign,track,(current,store)=>{
-            if(!usable|| (old?!same(meta(current),old):current!==undefined))throw invalid();
+            if(!usable||(old?!same(meta(current),old):current!==undefined))throw invalid();
             store.put(record);
           });
+          // Verify the committed photograph before adopting any RAM state.
+          await transact(db,campaign,track,current=>{if(!usable||!same(meta(current),record))throw invalid();});
           if(!usable)throw invalid();
-          const authority=new LocalAuthority(db,record,checkpoint,state,()=>{release();return request;});
-          resolve(authority);await held;
-        }catch(e){invalidate();reject(e);}
+          const authority=new LocalAuthority(db,record,checkpoint,state,selected.status,()=>{release();return request;});
+          opened=true;resolve(authority);await held;
+        }catch(e){failure=e;invalidate();}
         finally{db?.close();}
       });
-      void request.catch(reject);
+      // An unsuccessful open also waits for native release before returning the failure.
+      void request.then(()=>{if(!opened)reject(failure);},reject);
     });
   }
   private ensure(){if(!this.live)throw invalid();}
   get active(){return this.live;}
-  get ticket():Ticket{this.ensure();const {proof:_proof,...t}=this.record;return Object.freeze(t);}
+  get ticket():Ticket{this.ensure();const {proof:_proof,archive:_archive,...t}=this.record;return Object.freeze(t);}
   get snapshot():LivePing{this.ensure();return this.state;}
   get consolidated():Durable{this.ensure();return this.checkpoint;}
+  get archiveStatus():ArchiveStatus{this.ensure();return this.status;}
+  get saveBlocked():boolean{return !this.live||this.busy||!!this.pending||!!this.savePending;}
   get pendingPlan():PingPlan|undefined{this.ensure();return this.pending?.plan;}
+  get pendingCheckpoint():Durable|undefined{this.ensure();return this.savePending?.candidate;}
   plan(sender:string,input:unknown):{result:'planned'|'duplicate'|'rejected';plan?:PingPlan}{
     this.ensure();
-    if(this.busy)throw invalid();
+    if(this.busy||this.savePending)throw invalid();
     if(this.pending){
       const p=this.pending.plan;
       if(isCommand(input)&&sender===p.sender&&input.id===p.command.id&&input.epoch===p.command.epoch&&input.kind===p.command.kind)return {result:'planned',plan:p};
@@ -119,7 +193,7 @@ export class LocalAuthority{
     this.ensure();if(this.busy)throw invalid();this.busy=true;
     const p=(async()=>{
       try{return await fn();}
-      catch(e){void this.close();throw e;}
+      catch(e){if(!(e instanceof RetrySave))void this.close();throw e;}
       finally{this.busy=false;}
     })();
     this.operations.add(p);
@@ -129,37 +203,66 @@ export class LocalAuthority{
   async promote(plan:PingPlan):Promise<void>{
     this.ensure();
     const p=this.pending;
-    if(!p||p.plan!==plan||p.base!==this.state)throw invalid();
+    if(this.savePending||!p||p.plan!==plan||p.base!==this.state)throw invalid();
     return this.operation(async()=>{
-      // No journal: prove the active fence at the local promotion boundary.
       await this.checked(()=>{});
       this.ensure();if(this.pending!==p||this.state!==p.base)throw invalid();
       this.state=p.next;this.pending=undefined;
     });
   }
-  async consolidateProof(checkpointId=crypto.randomUUID()):Promise<Durable>{
-    this.ensure();if(this.pending)throw Error('Previous local intention unresolved');
+  // Trusted local coordinator attests completed boundary procedures and resolved effects.
+  // There is intentionally no manual/intermediate/pagehide save API.
+  async saveBoundary(input:SaveBoundary):Promise<Durable>{
+    this.ensure();
+    if(!input)throw Error('Boundary not ready');
+    const r:SaveBoundary=Object.freeze({kind:input.kind,epoch:input.epoch,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved});
+    if(this.pending||this.busy||!requestValid(r))throw Error('Boundary not ready or intention unresolved');
+    if(this.savePending&&!sameRequest(this.savePending.request,r))throw Error('Retry the pending boundary unchanged');
+    const parent=this.checkpoint,a=copies(this.record);
+    // Retry of the latest completed boundary is idempotent, even after reopening.
+    if(!this.savePending&&parent.checkpointId===r.checkpointId&&parent.previousId===r.expectedParent&&
+       parent.generation===r.expectedGeneration+1&&a.kind===r.kind&&a.boundaryEpoch===r.epoch){
+      return this.operation(async()=>{await this.checked(()=>{});this.ensure();return this.checkpoint;});
+    }
+    if(r.epoch!==this.record.epoch||parent.checkpointId!==r.expectedParent||parent.generation!==r.expectedGeneration)throw Error('Stale boundary base');
     return this.operation(async()=>{
-      const parent=this.checkpoint,base=this.state;
-      const candidate=await successor(parent,total(base),checkpointId);
+      let p=this.savePending;
+      if(!p){
+        const base=this.state,candidate=await successor(parent,total(base),r.checkpointId);
+        this.ensure();
+        const previous=await readCopy(a.previous,this.record.campaignId);
+        this.ensure();
+        if(previous?.checkpointId===candidate.checkpointId)throw Error('Checkpoint ID reused');
+        // Never overwrite the only healthy checkpoint: rotate it into previous atomically.
+        const next:Meta={...this.record,proof:JSON.stringify(candidate),archive:{schema:1,previous:this.record.proof,kind:r.kind,previousKind:a.kind,boundaryEpoch:r.epoch,previousBoundaryEpoch:a.boundaryEpoch}};
+        p={request:r,base,parent,candidate,next};this.savePending=p;
+      }
+      const plan=p,expected=this.record;
+      let failed=false,problem:unknown;
+      try{
+        await this.checked(store=>{
+          if(this.savePending!==plan||this.state!==plan.base||this.checkpoint!==plan.parent||!lineage(plan.parent,plan.candidate))throw invalid();
+          store.put(plan.next);
+        });
+      }catch(e){failed=true;problem=e;}
       this.ensure();
-      const next={...this.record,proof:JSON.stringify(candidate)};
-      await this.checked(store=>{
-        if(this.state!==base||this.checkpoint!==parent||!lineage(parent,candidate))throw invalid();
-        // THIS put and the persistent fence/expected checkpoint comparison are atomic.
-        store.put(next);
-      });
-      this.ensure();this.record=next;this.checkpoint=candidate;
-      // Same epoch: neither anchor nor accepted markers are reset.
-      return candidate;
+      // Reconcile only by exact authoritative readback, never from an absent response.
+      const observed=await transact(this.db,expected.campaignId,this.activeTx,old=>meta(old));
+      this.ensure();
+      if(same(observed,plan.next)){
+        if(this.savePending!==plan||this.state!==plan.base||this.checkpoint!==plan.parent)throw invalid();
+        this.record=plan.next;this.checkpoint=plan.candidate;this.savePending=undefined;this.status='healthy';
+        return plan.candidate;
+      }
+      if(failed&&same(observed,expected))throw new RetrySave(problem);
+      throw invalid();
     });
   }
   close():Promise<void>{
     if(this.closing)return this.closing;
-    this.live=false;this.pending=undefined;
-    for(const tx of this.activeTx){try{tx.abort();}catch{/* already completed */}}
+    this.live=false;this.pending=undefined;this.savePending=undefined;
+    for(const tx of this.activeTx){try{tx.abort();}catch{/* completed */}}
     this.db.close();
-    // The native request resolves only when the Web Lock is actually released.
     this.closing=Promise.allSettled([...this.operations]).then(()=>this.unlock());
     return this.closing;
   }
