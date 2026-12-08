@@ -470,7 +470,10 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        enemies:Array.from({length:r.enemies},(_,i)=>'Nemico '+(i+1))} as PublicRoom:
      {visibility:'unexplored',column:r.column,row:r.row});
  }
- return {revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
+ return {livePlayerCount:()=>{const s=now().campaign;return s.players.filter(p=>['survivor','pending','absent'].includes(participantStatus(s,p.id))).length;},
+   expectedPlayers:()=>{const s=now().campaign;return s.players
+   .filter(p=>!p.absent&&['survivor','pending'].includes(participantStatus(s,p.id))).map(p=>p.id);},
+   revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
    phaseLabel:()=>phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,publicMessages,personalMessages,publicDungeon,

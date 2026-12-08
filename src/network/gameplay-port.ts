@@ -26,6 +26,8 @@ export type GameReceipt=Readonly<{status:string;revision:number;original?:string
 export type DomainBoundary=Readonly<{kind:string;snapshot:unknown}>;
 export interface GameplayPort {
   revision():number;
+  livePlayerCount?():number;
+  expectedPlayers?():readonly string[];
   setPaused(paused:boolean):void;
   submit(playerId:string,request:GameRequest):GameReceipt;
   publicView():unknown;
@@ -51,7 +53,13 @@ export class GameplayBridge {
   suspend(){
     this.gate={...this.gate,active:false};this.bindings.clear();this.engine.setPaused(true);
   }
-  align(generation:string,bindings:readonly VerifiedBinding[]){
+  livePlayerCount(){return this.engine.livePlayerCount?.()??this.players.size;}
+  expectedPlayers():readonly string[]{
+    const ids=this.engine.expectedPlayers?.()??[...this.players];
+    if(new Set(ids).size!==ids.length||ids.some(id=>!this.players.has(id)))throw Error('Invalid gameplay roster');
+    return [...ids];
+  }
+  align(generation:string,bindings:readonly VerifiedBinding[],expected:readonly string[]=this.expectedPlayers()){
     this.suspend();
     if(this.failed||this.busy||!token(generation))throw Error('Alignment unavailable');
     const next=new Map<string,VerifiedBinding>(),ids=new Set<string>();
@@ -59,7 +67,8 @@ export class GameplayBridge {
       if(!token(b.uid)||!this.players.has(b.playerId)||b.epoch!==this.gate.epoch||b.generation!==generation||next.has(b.uid)||ids.has(b.playerId))throw Error('Invalid binding');
       next.set(b.uid,Object.freeze({...b}));ids.add(b.playerId);
     }
-    if(ids.size!==this.players.size)throw Error('Incomplete alignment');
+    const finalDisplay=expected.length===0&&(this.engine.publicView() as {phase?:string}|null)?.phase==='terminal';
+    if(!finalDisplay&&(ids.size!==expected.length||expected.some(id=>!ids.has(id))))throw Error('Incomplete alignment');
     this.bindings=next;this.gate={epoch:this.gate.epoch,generation,active:true};this.engine.setPaused(false);
   }
   private authorized(binding:VerifiedBinding):boolean{
@@ -80,6 +89,19 @@ export class GameplayBridge {
       return {status:r.status,revision:r.revision,...(r.original?{original:r.original}:{})};
     }catch(e){this.failed=true;this.suspend();throw e;}
     finally{this.busy=false;}
+  }
+  prepareRestoredAbsences(action:Json):GameReceipt{
+    if(this.gate.active||this.busy||this.failed)throw Error('Administrative boundary unavailable');
+    const q=action as {kind?:unknown;contested?:unknown;change?:{kind?:unknown}}|null;
+    const motor=this.engine as GameplayPort&{host?:(q:GameRequest)=>GameReceipt};
+    if(!motor.host||q?.kind!=='administration'||q.contested!==false||q.change?.kind!=='temporaryControl')
+      throw Error('Solo assenze e deleghe non contestate prima del riallineamento');
+    this.busy=true;
+    try{
+      motor.setPaused(false);
+      return motor.host({epoch:this.gate.epoch,id:crypto.randomUUID(),revision:motor.revision(),action});
+    }catch(e){this.failed=true;throw e;}
+    finally{this.busy=false;this.suspend();}
   }
   get revision(){return this.engine.revision();}
   host(bindingGeneration:string,request:GameRequest):GameReceipt{

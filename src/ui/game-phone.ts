@@ -55,7 +55,8 @@ async function reconcile(){
 }
 async function send(action:Json){
  if(!enabled()||!t||!pub)return;
- const q={id:crypto.randomUUID(),photo:{...pub,payload:canonical(action)}};
+ const {epoch,generation,stamp,revision}=pub;
+ const q={id:crypto.randomUUID(),photo:{epoch,generation,stamp,revision,payload:canonical(action)}};
  pending=q;working=true;draw();
  try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);if(pending===q)say('Comando inviato');}
  catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Invio rifiutato: aggiornare la vista e ripetere la scelta');}else say('Esito incerto: verificare ricevuta');}
@@ -65,7 +66,7 @@ function clear(){draft.clear();draftScope='';active=false;pub=null;priv=null;ack
 function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
- readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say(detail);draw();});
+ readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say(detail);draw();},5000,true);
  const error=()=>{clear();say('Accesso non disponibile');};
  for(const [path,update] of [['gamePublic',(v:unknown)=>{pub=photo(v);}],['gamePrivate/'+tr.uid,(v:unknown)=>{priv=photo(v);}]] as const){
   offs.push(tr.subscribe(root+'/'+path,v=>{if(!member)return;update(v);void acknowledge();draw();void reconcile();},error));
@@ -74,10 +75,15 @@ function start(){
  readiness.start();
 }
 async function refresh(){
- if(!t||!active||!member)return;try{
+ const generation=readiness?.generation,priorPub=pub,priorPriv=priv;
+ if(!t||!active||!member||!generation)return;try{
  const [p,v]=await Promise.all([readAuthoritative(t,root+'/gamePublic',5000),readAuthoritative(t,root+'/gamePrivate/'+t.uid,5000)]);
- if(!active||!member)return;pub=photo(p);priv=photo(v);await acknowledge();await reconcile();draw();
- }catch{say('Viste in riallineamento');}
+ if(!active||!member||readiness?.generation!==generation||priorPub!==pub||priorPriv!==priv)return;
+ const nextPub=photo(p),nextPriv=photo(v);
+ if(!nextPub||!nextPriv||nextPub.generation!==generation||nextPriv.generation!==generation||nextPub.stamp!==nextPriv.stamp||
+    nextPub.epoch!==nextPriv.epoch||nextPub.revision!==nextPriv.revision||(priorPub?.generation===generation&&nextPub.revision<priorPub.revision))return;
+ pub=nextPub;priv=nextPriv;await acknowledge();await reconcile();draw();
+ }catch{if(readiness?.generation===generation)say('Viste in riallineamento');}
 }
 el<HTMLButtonElement>('join').onclick=async()=>{
  if(t||closed)return;try{const code=normalizeCode(el<HTMLInputElement>('room').value);t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');root=roomRoot(code);

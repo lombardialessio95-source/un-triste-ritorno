@@ -27,6 +27,8 @@ export class SessionMotor implements GameplayPort{
  private paused=true;
  constructor(snapshot:unknown,private readonly epoch:string){this.motor=restoreLocal(snapshot,epoch);this.motor.setPaused(true);}
  revision(){return this.motor.revision();}
+ livePlayerCount(){return this.motor.livePlayerCount();}
+ expectedPlayers(){return this.motor.expectedPlayers();}
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
  checkpoint(){return this.motor.checkpoint();}
  hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable()};}

@@ -23,14 +23,14 @@ type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;la
 let adminKey='';
 function drawAdmin(){
  const panel=el('game-admin'),data=wire?.hostView as unknown as {administration:Admin|null;autoAvailable:boolean}|undefined;
- const admin=data?.administration,ready=!!wire?.ready&&!busy;
- const key=canonical({admin:admin??null,auto:data?.autoAvailable??false});
+ const admin=data?.administration,preparing=!!wire?.canPrepareRestoredAbsences,ready=(!!wire?.ready||preparing)&&!busy;
+ const key=canonical({admin:admin??null,preparing,waiting:m?.session.phase==='waiting',auto:data?.autoAvailable??false});
  if(key===adminKey){panel.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select').forEach(x=>x.disabled=!ready);return;}adminKey=key;panel.replaceChildren();
  const addButton=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!ready;b.onclick=fn;panel.append(b);};
  const action=(a:Json)=>run(async()=>{const r=await wire!.hostAction(a);message('Esito: '+r.status);});
- if(data?.autoAvailable)addButton('Avanza passaggi automatici',()=>action({kind:'automatic'}));
- if(!admin)return;
- const heading=document.createElement('h2');heading.textContent='Amministrazione equipaggio';panel.append(heading);
+ if(data?.autoAvailable&&!preparing)addButton('Avanza passaggi automatici',()=>action({kind:'automatic'}));
+ if(!admin||(m?.session.phase==='waiting'&&!preparing))return;
+ const heading=document.createElement('h2');heading.textContent=preparing?'Assenze alla ripresa':'Amministrazione equipaggio';panel.append(heading);
  if(admin.pending){const p=document.createElement('p'),c=admin.pending.change;
  const name=(id:string)=>admin.players.find(x=>x.id===id)?.name??id;
  const slotName=(id:string)=>admin.slots.find(x=>x.id===id)?.label??id;
@@ -40,13 +40,17 @@ function drawAdmin(){
  const presence=admin.players.map(p=>{const x=document.createElement('input');x.type='checkbox';x.value=p.id;x.checked=p.absent;x.disabled=!ready;field('Assenza volontaria · '+p.name,x);return x;});
  const slot=select('Posto da trasferire',[['','Nessun trasferimento'],...admin.slots.filter(x=>x.role!=='commander').map(x=>[x.id,x.label] as const)]);
  const person=select('Nuovo controllante',admin.players.map(p=>[p.id,p.name] as const));
- const contested=document.createElement('input');contested.type='checkbox';contested.disabled=!ready;field('Proposta contestata',contested);
- const submit=(change:AdministrativeChange)=>action({kind:'administration',change:JSON.parse(canonical(change)) as Json,contested:contested.checked});
+ const contested=document.createElement('input');contested.type='checkbox';contested.disabled=!ready;if(!preparing)field('Proposta contestata',contested);
+ const submit=(change:AdministrativeChange)=>{
+  const q={kind:'administration',change:JSON.parse(canonical(change)) as Json,contested:!preparing&&contested.checked} as const;
+  if(preparing)run(async()=>{const r=await wire!.prepareRestoredAbsences(q);message(r.status==='accepted'?'Assenze registrate per la ripresa. Verranno confermate all’avvio.':'Assenze o deleghe non consentite.');});
+  else action(q);
+ };
  addButton('Conferma assenze e deleghe temporanee',()=>{const absent=presence.filter(x=>x.checked).map(x=>x.value);
   const transfers=admin.slots.filter(x=>x.controller!==x.holder&&x.id!==slot.value&&absent.includes(x.holder)&&!absent.includes(x.controller)).map(x=>({slot:x.id,controller:x.controller}));
   if(slot.value)transfers.push({slot:slot.value,controller:person.value});
   submit({kind:'temporaryControl',absent,transfers});});
- addButton('Trasferisci definitivamente il posto',()=>{if(slot.value)submit({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]});else message('Selezionare il posto da trasferire');});
+ if(!preparing)addButton('Trasferisci definitivamente il posto',()=>{if(slot.value)submit({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]});else message('Selezionare il posto da trasferire');});
 }
 function drawGame(){
  drawAdmin();if(!wire)return;
@@ -64,11 +68,16 @@ function draw(){
  for(const id of ['new-campaign','open-campaign','import-backup'])button(id).disabled=busy||active||!!prepared;
  button('start-room').disabled=busy||!active||remote||!a?.consolidated.players;
  button('export-backup').disabled=busy||!active;
- button('recover-seat').disabled=busy||!remote||!!checkpointId;
+ button('recover-seat').disabled=busy||!remote||!!checkpointId||!!wire?.unresolved;
  button('begin-managed').disabled=busy||!remote||phase!=='waiting'||!m?.presence.current;
- button('retry-managed').disabled=busy||!remote||phase==='waiting'||phase==='active'||!!checkpointId;
+ button('retry-managed').disabled=busy||!remote||!!checkpointId||!!wire?.restoreRequired||(!wire?.unresolved&&(phase==='waiting'||phase==='active'));
+ button('restore-managed').hidden=!wire?.unresolved;
+ button('restore-managed').disabled=busy||!wire?.unresolved;
+ el('game-sync-alert').textContent=wire?.unresolved&&!wire.ready?(wire.restoreRequired
+  ?'Sincronizzazione non riconciliabile. È possibile riaprire l’ultimo salvataggio verificato.'
+  :wire.failed?'Sincronizzazione sospesa. Riallinea per verificare la pubblicazione prima di riprovare.':'Sincronizzazione in verifica.'):'';
  drawGame();
- button('terminate-managed').disabled=busy||!remote||phase==='waiting'||!!checkpointId;
+ button('terminate-managed').disabled=busy||!remote||phase==='waiting'||!!checkpointId||!!wire?.unresolved;
  el('managed-room').textContent=remote?m!.code:'';
  el('managed-phase').textContent=remote?phase!:'—';
  el('cumulative').textContent=active?String((m?.active?m.cumulative:a!.snapshot.anchor+a!.snapshot.session.counter)):'—';
@@ -127,11 +136,19 @@ button('start-room').onclick=()=>run(async()=>{
 });
 button('recover-seat').onclick=()=>run(async()=>{
  const code=input('recovery-code').value.trim();clearSecret();
- if(!m?.active)throw Error('Stanza chiusa');
+ if(!m?.active||wire?.unresolved)throw Error('Stanza o sincronizzazione non disponibile');
  await m.recover(el<HTMLSelectElement>('pending-player').value,el<HTMLSelectElement>('stable-player').value,code);message('Posto verificato e associato');
 });
 button('begin-managed').onclick=()=>run(async()=>{await m?.begin();message('Riallineamento iniziale');});
-button('retry-managed').onclick=()=>{m?.availability(document.visibilityState==='visible');m?.session.retry();};
+button('retry-managed').onclick=()=>{m?.availability(document.visibilityState==='visible');if(wire)wire.retry();else m?.session.retry();};
+button('restore-managed').onclick=()=>run(async()=>{
+ if(!wire||!a||!confirm('Riaprire l’ultimo salvataggio verificato? I progressi non consolidati possono andare persi. La partita ripartirà in una nuova stanza.'))return;
+ const campaignId=a.ticket.campaignId;
+ await wire.restore();wire=undefined;m=undefined;a=undefined;off();checkpointId=undefined;adminKey='';el('game-admin').replaceChildren();
+ try{await adopt(await LocalAuthority.open(campaignId));}
+ catch(e){if(e instanceof FallbackRequired&&confirm('Ultima copia non valida. Riprendere dal checkpoint precedente '+e.previous.generation+'?'))await adopt(await LocalAuthority.open(campaignId,undefined,e.choice));else throw e;}
+ message('Salvataggio verificato. Apri una nuova stanza e riassocia i telefoni.');
+});
 
 button('terminate-managed').onclick=()=>run(async()=>{await m?.terminate();wire?.close();wire=undefined;drawAdmin();off();m=undefined;checkpointId=undefined;message('Sessione terminata. Riprendere dal consolidato.');});
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));

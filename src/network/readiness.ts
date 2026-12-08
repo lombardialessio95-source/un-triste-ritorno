@@ -4,11 +4,11 @@ import {ConnectionPresence} from './presence.js';
 import type {SessionStatus,ReadyAck} from './session.js';
 export class PhoneReadiness{
  private readonly root:string;private readonly presence:ConnectionPresence;
- private session:SessionStatus|null=null;private desiredAvailable=true;private readonly obsoleteTabletIds=new Set<string>();private tabletLive=false;private tabletFault=false;private readinessFault=false;private faultGeneration:string|undefined;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
+ private session:SessionStatus|null=null;private desiredAvailable=true;private readonly obsoleteTabletIds=new Set<string>();private tabletLive=false;private tabletFault=false;private readinessFault=false;private faultGeneration:string|undefined;private outsideRosterGeneration:string|undefined;private tabletId:string|undefined;private tabletOff?:()=>void;private tabletGeneration=0;private ack:ReadyAck|undefined;private stop?:()=>void;
  private live=true;private serial=0;private sessionFault=false;private sessionGeneration=0;private busy=false;private dirty=false;
  private readonly abort=new AbortController();
  constructor(private readonly t:Transport,code:string,private readonly playerId:string,private readonly reconcile:(session:SessionStatus)=>Promise<boolean>,
- private readonly project:(pub:unknown,priv:unknown)=>void,private readonly changed:(s:SessionStatus|null,canSend:boolean,detail:string)=>void,private readonly timeout=5000){
+ private readonly project:(pub:unknown,priv:unknown)=>void,private readonly changed:(s:SessionStatus|null,canSend:boolean,detail:string)=>void,private readonly timeout=5000,private readonly managedGameplay=false){
   this.root=roomRoot(code);this.presence=new ConnectionPresence(t,this.root,()=>{this.ack=undefined;this.serial++;this.show();this.kick();},e=>this.fault(e),timeout);
  }
  get generation(){return this.canSend?this.session?.generation:undefined;}
@@ -61,7 +61,7 @@ export class PhoneReadiness{
  }
  private async step(){
   const s=this.session,connection=this.presence.current,serial=this.serial;
-  if(!s||s.phase!=='aligning'||!connection||s.generation===this.faultGeneration||!this.tabletLive||this.tabletFault||this.readinessFault||this.sessionFault||this.ack?.generation===s.generation)return;
+  if(!s||s.phase!=='aligning'||!connection||(s.generation===this.faultGeneration||s.generation===this.outsideRosterGeneration)||!this.tabletLive||this.tabletFault||this.readinessFault||this.sessionFault||this.ack?.generation===s.generation)return;
   const sameBinding=()=>this.live&&this.tabletLive&&!this.tabletFault&&!this.readinessFault&&!this.sessionFault&&this.serial===serial&&this.session?.generation===s.generation&&this.presence.current===connection;
   const valid=()=>sameBinding()&&this.session?.phase==='aligning';
   if(!await this.reconcile(s)||!valid())return;
@@ -71,7 +71,21 @@ export class PhoneReadiness{
   const ack:ReadyAck={epoch:s.epoch,generation:s.generation,counter:s.counter,connection,playerId:this.playerId,notice:(priv as {notice?:string}|null)?.notice??''};
   this.project(pub,priv);
   try{await bounded(this.t.write(this.root+'/acks/'+this.t.uid,ack),this.timeout,this.abort.signal);}
-  catch(e){if(!sameBinding())return;try{const observed=await this.read('acks/'+this.t.uid) as ReadyAck|null;if(observed?.generation!==ack.generation||observed.connection!==ack.connection||observed.epoch!==ack.epoch||observed.counter!==ack.counter||observed.playerId!==ack.playerId||observed.notice!==ack.notice)throw e;}catch(error){if(sameBinding())this.fault(error);return;}}
+  catch(e){
+   if(!sameBinding())return;
+   try{
+    const observed=await this.read('acks/'+this.t.uid) as ReadyAck|null;
+    if(observed?.generation!==ack.generation||observed.connection!==ack.connection||observed.epoch!==ack.epoch||observed.counter!==ack.counter||observed.playerId!==ack.playerId||observed.notice!==ack.notice){
+     // For managed gameplay, a still-verified member may be voluntarily
+     // absent. A definitive denial grants no ACK or ability to send, but
+     // does not drop presence; a newly fenced roster can admit them again.
+     if(this.managedGameplay&&denied(e)&&sameBinding()){
+      this.outsideRosterGeneration=s.generation;this.show('Terminale non atteso in questo riallineamento');return;
+     }
+     throw e;
+    }
+   }catch(error){if(sameBinding())this.fault(error);return;}
+  }
   // Active callback can precede the ACK response. Same generation and binding still suffice.
   if(this.live&&this.tabletLive&&!this.readinessFault&&!this.tabletFault&&this.serial===serial&&this.session?.generation===s.generation&&this.presence.current===connection){this.ack=ack;this.show();}
  }
