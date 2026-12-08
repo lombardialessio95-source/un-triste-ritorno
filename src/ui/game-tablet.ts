@@ -35,7 +35,7 @@ function drawAdmin(){
  const name=(id:string)=>admin.players.find(x=>x.id===id)?.name??id;
  const slotName=(id:string)=>admin.slots.find(x=>x.id===id)?.label??id;
  p.textContent='Proposta in votazione: '+(c.kind==='definitiveControl'?c.transfers.map(x=>slotName(x.slot)+' → '+name(x.holder)).join('; '):'Assenze: '+(c.absent.map(name).join(', ')||'nessuna')+'; deleghe: '+c.transfers.map(x=>slotName(x.slot)+' → '+name(x.controller)).join('; '));panel.append(p);return;}
- const field=(label:string,x:HTMLElement)=>{const l=document.createElement('label');l.textContent=label;l.append(x);panel.append(l);};
+ const field=(label:string,x:HTMLElement)=>{const l=document.createElement('label');l.textContent=label;x.id='admin-field-'+panel.querySelectorAll('label').length;l.htmlFor=x.id;x.setAttribute('aria-label',label);panel.append(l,x);};
  const select=(label:string,items:readonly (readonly [string,string])[])=>{const x=document.createElement('select');for(const [id,name] of items){const o=document.createElement('option');o.value=id;o.textContent=name;x.append(o);}x.disabled=!ready;field(label,x);return x;};
  const presence=admin.players.map(p=>{const x=document.createElement('input');x.type='checkbox';x.value=p.id;x.checked=p.absent;x.disabled=!ready;field('Assenza volontaria · '+p.name,x);return x;});
  const slot=select('Posto da trasferire',[['','Nessun trasferimento'],...admin.slots.filter(x=>x.role!=='commander').map(x=>[x.id,x.label] as const)]);
