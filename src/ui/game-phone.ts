@@ -13,6 +13,7 @@ let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:stri
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
 type Personal={name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:{title:string;text:string}[];challenges:{clue:string;stage:string;remainingMs?:number;puzzle:{kind:string;sequence?:string[];prefix?:number[];before?:string[][]}}[];dispatch:{medical:number;slots:{id:string;label:string}[]}|null};
 const enabled=()=>active&&member&&!closed&&!!pub&&!!priv&&pub.stamp===priv.stamp&&acked===pub.stamp&&pub.generation===readiness?.generation&&!working&&!pending;
+const draft=new Map<string,string|boolean>();let draftScope='';
 function draw(){
  surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
  extra.replaceChildren();
@@ -20,16 +21,18 @@ function draw(){
  let data:{public:{phase:string};personal:Personal|null};
  try{data=unpack(priv) as unknown as typeof data;}catch{say('Proiezione non valida');return;}
  const p=data.personal;
+ const nextScope=pub.epoch+':'+data.public.phase;
+ if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
  if(!p){mounted.update({view:'pause',session:{state:'paused',detail:'Nessun personaggio disponibile'}},{});return;}
  const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
  selected=slot?.id;
  const choices=p.choices.find(c=>c.slot===selected)?.actions??p.general;
  mounted.update({view:'terminal',session:{state:enabled()?'active':'aligning'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
- const field=(label:string,type='text')=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type=type;l.append(x);extra.append(l);return x;};
+ const field=(label:string,type='text',key=label)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type=type;const saved=draft.get(key);if(type==='checkbox')x.checked=saved===true;else if(typeof saved==='string')x.value=saved;x.addEventListener('input',()=>draft.set(key,type==='checkbox'?x.checked:x.value));l.append(x);extra.append(l);return x;};
  const button=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!enabled();b.onclick=fn;extra.append(b);};
  if(data.public.phase==='navigation'){const x=field('Coordinata');x.maxLength=3;button('Proponi rotta',()=>void send({kind:'propose',coordinate:x.value}));}
- if(p.dispatch){const inputs=p.dispatch.slots.map(s=>{const x=field(s.label,'checkbox');x.value=s.id;return x;});const med=field('Scorte mediche','number');med.value='0';button('Invia squadra',()=>void send({kind:'dispatch',slots:inputs.filter(x=>x.checked).map(x=>x.value),medical:med.valueAsNumber}));}
- for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle)+(ch.remainingMs===undefined?'':' · Tempo utile residuo: '+Math.ceil(ch.remainingMs/1000)+' s');extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta');button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
+ if(p.dispatch){const inputs=p.dispatch.slots.map(s=>{const x=field(s.label,'checkbox');x.value=s.id;return x;});const med=field('Scorte mediche','number');if(med.value==='')med.value='0';button('Invia squadra',()=>void send({kind:'dispatch',slots:inputs.filter(x=>x.checked).map(x=>x.value),medical:med.valueAsNumber}));}
+ for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle)+(ch.remainingMs===undefined?'':' · Tempo utile residuo: '+Math.ceil(ch.remainingMs/1000)+' s');extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta','text','answer:'+ch.clue);button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
  if(pending){const b=document.createElement('button');b.textContent='Verifica esito precedente';b.onclick=()=>void reconcile();extra.append(b);}
 }
 let ackWriting='';
@@ -58,7 +61,7 @@ async function send(action:Json){
  catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Invio rifiutato: aggiornare la vista e ripetere la scelta');}else say('Esito incerto: verificare ricevuta');}
  finally{working=false;await reconcile();await refresh();draw();}
 }
-function clear(){active=false;pub=null;priv=null;acked='';selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
+function clear(){draft.clear();draftScope='';active=false;pub=null;priv=null;acked='';selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
 function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
