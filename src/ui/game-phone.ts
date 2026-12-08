@@ -77,7 +77,7 @@ async function refresh(){
  }catch{say('Viste in riallineamento');}
 }
 el<HTMLButtonElement>('join').onclick=async()=>{
- if(t||closed)return;try{const code=normalizeCode(el<HTMLInputElement>('room').value);t=await scope.open(()=>import('../network/firebase-sdk.mjs'),'phone');root=roomRoot(code);
+ if(t||closed)return;try{const code=normalizeCode(el<HTMLInputElement>('room').value);t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');root=roomRoot(code);
  await requestJoin(t,code,el<HTMLInputElement>('name').value);const tr=t;
  tr.subscribe(root+'/admissions/'+tr.uid,v=>{admission=v as Admission|null;start();},()=>clear());
  tr.subscribe(root+'/members/'+tr.uid,v=>{member=v===true;if(member){say('Posto associato');start();}else{clear();say('In attesa di associazione o accesso revocato');}},()=>clear());
