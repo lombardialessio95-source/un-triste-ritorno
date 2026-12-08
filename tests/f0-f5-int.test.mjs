@@ -21,7 +21,7 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   for(let i=0;i<3;i++){await tablet.locator('#code-dialog').waitFor({state:'visible'});const code=await tablet.locator('#personal-code').textContent();assert.match(code,/^[a-f0-9]{32}$/);codes.push(code);await tablet.locator('#code-delivered').click();}
   await tablet.locator('#start-room').click({timeout:20000});
   await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'room');
-  const room=await tablet.locator('#managed-room').textContent(),campaign=await tablet.locator('#campaign-id').inputValue(),seats=await tablet.locator('#stable-player option').evaluateAll(x=>x.map(o=>o.value));
+  let room=await tablet.locator('#managed-room').textContent();const campaign=await tablet.locator('#campaign-id').inputValue(),seats=await tablet.locator('#stable-player option').evaluateAll(x=>x.map(o=>o.value));
   async function associate(p,i,label){
    await p.locator('#room').fill(room);await p.locator('#name').fill(label);await p.locator('#join').click();
    await wait(async()=>await tablet.locator('#pending-player option').evaluateAll((o,n)=>o.some(x=>x.textContent.startsWith(n+' (')),label),'join '+label);
@@ -75,6 +75,20 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   await tablet.reload();await tablet.locator('#campaign-id').fill(campaign);await tablet.locator('#open-campaign').click();
   await wait(async()=>await tablet.locator('#export-backup').isEnabled(),'cold restore');
   const second=tablet.waitForEvent('download');await tablet.locator('#export-backup').click();const restored=JSON.parse(await readFile(await (await second).path(),'utf8'));assert.deepEqual(restored,backup);
+  // Import the exported archive explicitly, preserve the same tablet identity,
+  // and reopen a fresh remote room with the original player IDs.
+  const previousRoom=room;await tablet.reload();
+  tablet.on('dialog',d=>d.accept());
+  await tablet.locator('#backup-file').setInputFiles({name:'campaign.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await tablet.locator('#import-backup').click();
+  await wait(async()=>await tablet.locator('#start-room').isEnabled(),'backup import');
+  await tablet.locator('#start-room').click();
+  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'restored room');
+  room=await tablet.locator('#managed-room').textContent();assert.notEqual(room,previousRoom);
+  const resumed=[phones[0],phones[1],replacement];
+  for(let i=0;i<3;i++){await resumed[i].reload();await associate(resumed[i],i,'Ripresa '+i);}
+  await tablet.locator('#begin-managed').click();
+  await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'restored multiplayer boundary');
   assert.deepEqual(errors,[]);
  }catch(e){
   console.log('F0-F5 test diagnostic',JSON.stringify({tabletPhase:await tablet.locator('#managed-phase').textContent().catch(()=>null),tabletStatus:await tablet.locator('#campaign-status').textContent().catch(()=>null),phoneStatus:await Promise.all(phones.map(p=>p.locator('#status').textContent().catch(()=>null))),errors}));
