@@ -34,3 +34,13 @@ Il server temporaneo ascolta solo in loopback, invia soltanto i moduli autorizza
 - `bank.mjs` contiene scenari e oracoli. `benchmark.mjs` usa warmup e misure p50/p95. `run.mjs` esporta esiti dei test e benchmark in JSON/CSV; `browser.cjs` verifica la parità fra Node e Chromium.
 
 I due algoritmi non sono scelte definitive, non sono sorgenti per segreti o credenziali e non sono validati per qualità statistica di gioco. Le misure includono controlli e allocazioni. I registri sono conservati integralmente e validati a ogni nuova transizione: semplice per un dimostratore, **non** proposta di implementazione per campagne estese. Non decidere compattazione o conservazione dal banco. Il limite di 300 comandi usato qui è esclusivamente una taglia di misura, non un limite applicativo. Fonti tecniche: [Marsaglia, Xorshift RNGs](https://www.jstatsoft.org/article/view/v008i14); continuità 2.36 e F1-PRE A/B, regole 162–164, 167, 181, 197.
+
+## CORE-T-E01 · Ricevute terminali
+
+Riprodurre la matrice con `node receipt-matrix-node.mjs [risultato.json]`.
+Il runner Chromium `browser.cjs` verifica anche la matrice e la parità
+con Node, senza benchmark. Mantiene il controllo separato di SKIP.
+La correzione è confinata al validatore del laboratorio: un ripristino
+non costituisce autenticazione della cronologia, né verifica lo stato storico
+che ha determinato un rifiuto. I risultati casuali validi devono ancora
+corrispondere all'indice esclusivo e al cursore secondo i vincoli esistenti.

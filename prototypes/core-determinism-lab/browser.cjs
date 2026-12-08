@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const files=new Set(['core.mjs','bank.mjs','random.mjs','pending.mjs','benchmark.mjs']);
+const files=new Set(['core.mjs','bank.mjs','random.mjs','pending.mjs','benchmark.mjs','receipt-matrix.mjs']);
 (async()=>{
   let browser,server;
   try{
@@ -31,12 +31,14 @@ const files=new Set(['core.mjs','bank.mjs','random.mjs','pending.mjs','benchmark
     await page.goto(origin);
     const seeds=[1,17,0xffffffff];
     const other=await page.evaluate(async(seeds)=>{
-      const {runBank,measure}=await import('/benchmark.mjs');
+      const {runBank}=await import('/benchmark.mjs');
       return {results:seeds.map(seed=>runBank({seed})),skipProbe:runBank({seed:17,includeIntentionalNegatives:false}),
-        benchmarks:measure(seeds[0])};
+        matrix:seeds.map((await import('/receipt-matrix.mjs')).runReceiptMatrix)};
     },seeds);
     const {runBank}=await import('./bank.mjs');
     assert.deepStrictEqual(other.results,seeds.map(seed=>runBank({seed})));
+    const {runReceiptMatrix}=await import('./receipt-matrix.mjs');
+    assert.deepStrictEqual(other.matrix,seeds.map(runReceiptMatrix));
     assert.deepStrictEqual(other.skipProbe,runBank({seed:17,includeIntentionalNegatives:false}));
     for(const result of other.results){assert.equal(result.counts.FAIL,0);assert.equal(result.counts.SKIP,0);}
     assert.ok(other.skipProbe.counts.SKIP>0);assert.equal(other.skipProbe.counts.FAIL,0);
@@ -44,6 +46,8 @@ const files=new Set(['core.mjs','bank.mjs','random.mjs','pending.mjs','benchmark
     const details={node:process.version,browser:browser.version(),parity:true,requestsOutsideLoopback:0,pageErrors:0,...other};
     if(process.argv[2]) await fs.writeFile(process.argv[2],JSON.stringify(details,null,2)+'\n',{flag:'wx'});
     for(const r of other.results)console.log('PARITY seed=%d PASS=%d FAIL=%d SKIP=%d',r.seed,r.counts.PASS,r.counts.FAIL,r.counts.SKIP);
+    for(const r of other.matrix)console.log('MATRIX seed=%d PASS=%d FAIL=%d',r.seed,r.counts.PASS,r.counts.FAIL);
+    if(other.matrix.some(r=>r.counts.FAIL))process.exitCode=1;
     console.log('SKIP control:',other.skipProbe.counts);
     console.log('Actual Chromium:',details.browser,'vs Node',details.node);
   }finally{await browser?.close();server?.close();}

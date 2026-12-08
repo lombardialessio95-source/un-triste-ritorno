@@ -37,10 +37,17 @@ const tuple = (s,n) => {
   } catch { return null; }
 };
 function lookupObject(o,k) {return plain(o) ? own(o,k) : undefined;}
-function validReceipt(r) {
-  return keys(r,['status','reason','sample']) &&
-    (r.status === 'accepted' ? r.reason === null && (r.sample === null || (number(r.sample) && r.sample <= 0xffffffff)) :
-      r.status === 'rejected' && ['owner','funds','overflow','item','same-bin'].includes(r.reason) && r.sample === null);
+// Only terminal outcomes emitted by check()/prepare() are valid in the ledger.
+const rejectionReasons = {
+  moveUnits:['owner','same-bin','funds','overflow'],
+  moveItem:['owner','same-bin','item'],
+  sampleOnce:[]
+};
+function validReceipt(kind,r) {
+  if(!keys(r,['status','reason','sample'])) return false;
+  if(r.status==='accepted') return r.reason===null &&
+    (kind==='sampleOnce' ? number(r.sample) && r.sample<=0xffffffff : r.sample===null);
+  return r.status==='rejected' && r.sample===null && rejectionReasons[kind].includes(r.reason);
 }
 function invariant(s) {
   if (!keys(s,['schema','epoch','paused','revision','rng','actors','balances','items','inventory','exclusive','receipts','private']) ||
@@ -69,12 +76,12 @@ function invariant(s) {
   for (const [k,row] of Object.entries(s.receipts)) {
     const a=tuple(k,3);
     if (!a || a[0] !== s.epoch || own(s.actors,a[1]) !== true || !keys(row,['intent','receipt']) ||
-        !intent(row.intent) || !validReceipt(row.receipt)) throw Error('receipt');
+        !intent(row.intent) || !validReceipt(row.intent.kind,row.receipt)) throw Error('receipt');
     if (row.receipt.status === 'accepted' && row.intent.kind === 'sampleOnce') {
       const skey=subject(a[1],row.intent);
-      if (own(s.exclusive,skey) !== row.receipt.sample || row.receipt.sample === null) throw Error('receipt');
+      if (own(s.exclusive,skey) !== row.receipt.sample) throw Error('receipt');
       resolved.add(skey);
-    } else if (row.receipt.sample !== null) throw Error('receipt');
+    }
   }
   if (resolved.size !== Object.keys(s.exclusive).length || resolved.size !== s.rng.cursor ||
       Object.keys(s.receipts).length !== s.revision) throw Error('ledger');
