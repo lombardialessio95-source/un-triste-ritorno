@@ -84,7 +84,7 @@ button('import-backup').onclick=()=>run(async()=>{
 button('export-backup').onclick=()=>run(async()=>{if(!a?.active)throw Error('Nessun consolidato');await downloadBackup(a);message('Backup del consolidato consegnato al browser');});
 button('start-room').onclick=()=>run(async()=>{
  if(!a?.active)throw Error('Aprire una campagna');
- if(!t)t=await scope.open(()=>import('../network/firebase-sdk.mjs'),'tablet');
+ if(!t)t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'tablet');
  scope.ensure();if(a.consolidated.schema!==4)throw Error('Selezionare una campagna di gioco, non un salvataggio PING');const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});if(!scope.active){await next.close();return;}m=next;
  const bridge=m.attachGameplay((snapshot,epoch)=>new SessionMotor(snapshot,epoch),DOMAIN_VERSION);
  wire=new GameplayWire(t,m,bridge,()=>draw());wire.start();
