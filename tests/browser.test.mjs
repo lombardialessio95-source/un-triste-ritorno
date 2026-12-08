@@ -1209,7 +1209,7 @@ test('F0EA-A02 real Chromium two tabs: exclusive authority, held lock, release, 
    if(authEA.plan('a',c).plan!==p)throw Error('retry changed plan');
    let blocked=false;try{authEA.plan('a',{...c,id:'other'});}catch{blocked=true;}if(!blocked)throw Error('unresolved gate');
    await authEA.promote(p);if(authEA.plan('a',c).result!=='duplicate')throw Error('duplicate');
-   const cp=await authEA.consolidateProof('cp1');const cp2=await authEA.consolidateProof('cp2');
+   const cp=await authEA.saveBoundary({kind:'end-turn',checkpointId:'cp1',expectedParent:authEA.consolidated.checkpointId,expectedGeneration:authEA.consolidated.generation,proceduresComplete:true,effectsResolved:true});const cp2=await authEA.saveBoundary({kind:'end-turn',checkpointId:'cp2',expectedParent:authEA.consolidated.checkpointId,expectedGeneration:authEA.consolidated.generation,proceduresComplete:true,effectsResolved:true});
    if(cp2.previousId!==cp.checkpointId||cp2.generation!==2||cp2.pingTotal!==1||authEA.snapshot.anchor!==0||authEA.snapshot.session.accepted.length!==1)throw Error('lineage or marker');
    globalThis.oldPlan=authEA.plan('a',{...c,id:'late'}).plan;
    return{ticket:t,cp2};
@@ -1224,7 +1224,7 @@ test('F0EA-A02 real Chromium two tabs: exclusive authority, held lock, release, 
    if(authEA.plan('a',{id:'one',epoch:first.ticket.epoch,kind:'PING'}).result!=='rejected')throw Error('old epoch replay');
    const p=authEA.plan('a',{id:'one',epoch:t.epoch,kind:'PING'}).plan;await authEA.promote(p);
    if(authEA.plan('a',{id:'one',epoch:t.epoch,kind:'PING'}).result!=='duplicate')throw Error('new duplicate');
-   const cp=await authEA.consolidateProof('cp3');return{fence:t.fence,total:cp.pingTotal,previous:cp.previousId};
+   const cp=await authEA.saveBoundary({kind:'end-turn',checkpointId:'cp3',expectedParent:authEA.consolidated.checkpointId,expectedGeneration:authEA.consolidated.generation,proceduresComplete:true,effectsResolved:true});return{fence:t.fence,total:cp.pingTotal,previous:cp.previousId};
   },{campaign,first});
   assert.deepEqual(restored,{fence:2,total:2,previous:'cp2'});
   assert.equal(await winner.evaluate(async()=>{try{await authEA.promote(oldPlan);return false;}catch{return !authEA.active;}}),true);
@@ -1256,7 +1256,7 @@ test('F0EA-A03 same-transaction persistent fence and checkpoint CAS, late promot
       const originalDigest=crypto.subtle.digest.bind(crypto.subtle);
       let entered,release;const started=new Promise(ok=>entered=ok),gate=new Promise(ok=>release=ok);
       crypto.subtle.digest=async(...args)=>{entered();await gate;return originalDigest(...args);};
-      const saving=a.consolidateProof('forbidden');
+      const saving=a.saveBoundary({kind:'end-turn',checkpointId:'forbidden',expectedParent:a.consolidated.checkpointId,expectedGeneration:a.consolidated.generation,proceduresComplete:true,effectsResolved:true});
       try{
         await started;
         await access(campaign,m=>mode==='checkpoint-cas'?{...m,proof:m.proof+' '}:{...m,fence:m.fence+1});
@@ -1310,7 +1310,7 @@ test('F0EA-A02 corrupt or deleted metadata, fence overflow, uncertain commit and
     if(mode==='uncertain'){
       const p=a.plan('a',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);
       // Abort/close while the digest and commit pipeline is in progress; late result cannot promote.
-      const save=a.consolidateProof('late');const closed=a.close();
+      const save=a.saveBoundary({kind:'end-turn',checkpointId:'late',expectedParent:a.consolidated.checkpointId,expectedGeneration:a.consolidated.generation,proceduresComplete:true,effectsResolved:true});const closed=a.close();
       if(!await rejects(()=>save))throw Error('late save acknowledged');await closed;
       const b=await LocalAuthority.open(mode);if(b.consolidated.pingTotal!==0||b.consolidated.checkpointId!=='root')throw Error('unexpected checkpoint');await b.close();
     }else{
@@ -1341,7 +1341,7 @@ test('F0EA-A03 actual IDB commit with lost local confirmation: no stale promotio
    return tx;
   };
   let rejected=false;
-  try{await a.consolidateProof('committed');}catch{rejected=true;}finally{IDBDatabase.prototype.transaction=original;}
+  try{await a.saveBoundary({kind:'end-turn',checkpointId:'committed',expectedParent:a.consolidated.checkpointId,expectedGeneration:a.consolidated.generation,proceduresComplete:true,effectsResolved:true});}catch{rejected=true;}finally{IDBDatabase.prototype.transaction=original;}
   await closed;
   if((await navigator.locks.query()).held.some(x=>x.name==='utr:local-authority:'+campaign))throw Error('close completed before native lock release');
   if(!commitObserved||!rejected||a.active)throw Error('late confirmation accepted');
@@ -1361,7 +1361,7 @@ test('F0EA-A02 real tab termination releases native lock without timeout takeove
   const prior=await a.evaluate(async campaign=>{
    const {LocalAuthority}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
    globalThis.authEA=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
-   const c={id:'one',epoch:authEA.ticket.epoch,kind:'PING'};await authEA.promote(authEA.plan('a',c).plan);await authEA.consolidateProof('cp1');
+   const c={id:'one',epoch:authEA.ticket.epoch,kind:'PING'};await authEA.promote(authEA.plan('a',c).plan);await authEA.saveBoundary({kind:'end-turn',checkpointId:'cp1',expectedParent:authEA.consolidated.checkpointId,expectedGeneration:authEA.consolidated.generation,proceduresComplete:true,effectsResolved:true});
    return authEA.ticket;
   },campaign);
   // Terminate the real page WITHOUT calling the application's close().

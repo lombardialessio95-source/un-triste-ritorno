@@ -4,11 +4,12 @@ on:
     branches:
       - feature/F0-D-presenza-pausa
       - feature/F0-E-A-locale
+      - feature/F0-E-BC-salvataggi
 permissions:
   contents: read
 jobs:
   validate:
-    if: github.ref == 'refs/heads/feature/F0-D-presenza-pausa' || github.ref == 'refs/heads/feature/F0-E-A-locale'
+    if: github.ref == 'refs/heads/feature/F0-D-presenza-pausa' || github.ref == 'refs/heads/feature/F0-E-A-locale' || github.ref == 'refs/heads/feature/F0-E-BC-salvataggi'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     defaults:
