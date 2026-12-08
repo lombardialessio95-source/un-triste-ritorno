@@ -24,8 +24,8 @@ let adminKey='';
 function drawAdmin(){
  const panel=el('game-admin'),data=wire?.hostView as unknown as {administration:Admin|null;autoAvailable:boolean}|undefined;
  const admin=data?.administration,ready=!!wire?.ready&&!busy;
- const key=canonical({admin:admin??null,auto:data?.autoAvailable??false,ready});
- if(key===adminKey)return;adminKey=key;panel.replaceChildren();
+ const key=canonical({admin:admin??null,auto:data?.autoAvailable??false});
+ if(key===adminKey){panel.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select').forEach(x=>x.disabled=!ready);return;}adminKey=key;panel.replaceChildren();
  const addButton=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!ready;b.onclick=fn;panel.append(b);};
  const action=(a:Json)=>run(async()=>{const r=await wire!.hostAction(a);message('Esito: '+r.status);});
  if(data?.autoAvailable)addButton('Avanza passaggi automatici',()=>action({kind:'automatic'}));
