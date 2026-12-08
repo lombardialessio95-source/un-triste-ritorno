@@ -1246,8 +1246,23 @@ test('F0EA-A03 same-transaction persistent fence and checkpoint CAS, late promot
     if(mode!=='promotion')await a.promote(p);
     const original=await access(campaign);
     // A deliberately bypassing writer models a stale/invalid archive. It is not a second legitimate lock holder.
-    const mutation=await access(campaign,m=>mode==='checkpoint-cas'?{...m,proof:m.proof+' '}:{...m,fence:m.fence+1});
-    let rejected=false;try{if(mode==='promotion')await a.promote(p);else await a.consolidateProof('forbidden');}catch{rejected=true;}
+    let rejected=false;
+    if(mode==='promotion'){
+      // Queue a write transaction first; the checked transaction must read the newer fence.
+      const mutation=access(campaign,m=>({...m,fence:m.fence+1}));
+      const promotion=a.promote(p);await mutation;try{await promotion;}catch{rejected=true;}
+    }else{
+      // Suspend the actual WebCrypto digest after the operation captured its RAM/checkpoint base.
+      const originalDigest=crypto.subtle.digest.bind(crypto.subtle);
+      let entered,release;const started=new Promise(ok=>entered=ok),gate=new Promise(ok=>release=ok);
+      crypto.subtle.digest=async(...args)=>{entered();await gate;return originalDigest(...args);};
+      const saving=a.consolidateProof('forbidden');
+      try{
+        await started;
+        await access(campaign,m=>mode==='checkpoint-cas'?{...m,proof:m.proof+' '}:{...m,fence:m.fence+1});
+      }finally{crypto.subtle.digest=originalDigest;release();}
+      try{await saving;}catch{rejected=true;}
+    }
     await a.close();const after=await access(campaign);
     if(!rejected||a.active||after.proof!==(mode==='checkpoint-cas'?original.proof+' ':original.proof))throw Error('fence or CAS bypass '+mode);
     evidence.push({mode,rejected,unchanged:true});
@@ -1269,12 +1284,16 @@ test('F0EA-A02 archive invalidation, API absent, corruption, blocked upgrade and
   Object.defineProperty(Navigator.prototype,'locks',original);
   const a=await LocalAuthority.open('upgrade',await genesis('upgrade','root'));
   const p=a.plan('a',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;
-  const upgraded=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,2);r.onsuccess=()=>{r.result.close();ok(true);};r.onerror=()=>fail(r.error);r.onblocked=()=>fail(Error('Upgrade blocked'));});
-  const late=await reject(()=>a.promote(p));await a.close();
+  const external=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  let notifyBlocked;const blockedEvent=new Promise(ok=>notifyBlocked=ok);
+  const upgrade=new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,2);r.onsuccess=()=>{r.result.close();ok(true);};r.onerror=()=>fail(r.error);r.onblocked=()=>notifyBlocked(true);});
+  const blocked=await blockedEvent;
+  const late=await reject(()=>a.promote(p));await a.close();external.close();
+  const upgraded=await upgrade;
   const incompatible=await reject(()=>LocalAuthority.open('upgrade'));
-  if(!absent||!upgraded||!late||a.active||!incompatible)throw Error('fail closed invariant');
-  return{absent,upgraded,late,incompatible};
- });console.log('F0EA invalidation '+JSON.stringify(evidence));assert.deepEqual(evidence,{absent:true,upgraded:true,late:true,incompatible:true});}
+  if(!absent||!blocked||!upgraded||!late||a.active||!incompatible)throw Error('fail closed invariant');
+  return{absent,blocked,upgraded,late,incompatible};
+ });console.log('F0EA invalidation '+JSON.stringify(evidence));assert.deepEqual(evidence,{absent:true,blocked:true,upgraded:true,late:true,incompatible:true});}
  finally{await ctx.close();}
 });
 test('F0EA-A02 corrupt or deleted metadata, fence overflow, uncertain commit and no implicit creation',{timeout:60000},async()=>{
@@ -1305,4 +1324,52 @@ test('F0EA-A02 corrupt or deleted metadata, fence overflow, uncertain commit and
   }finally{db.close();}
  });assert.deepEqual(evidence,['corrupt','missing','overflow','uncertain']);console.log('F0EA archive '+JSON.stringify(evidence));}
  finally{await ctx.close();}
+});
+
+test('F0EA-A03 actual IDB commit with lost local confirmation: no stale promotion, explicit authoritative reopen',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {LocalAuthority}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const campaign='lost-confirmation',a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+  const c={id:'one',epoch:a.ticket.epoch,kind:'PING'},p=a.plan('a',c).plan;await a.promote(p);
+  const original=IDBDatabase.prototype.transaction;let commitObserved=false,closed;
+  IDBDatabase.prototype.transaction=function(...args){
+   const tx=original.apply(this,args);
+   if(args[0]==='authority'&&args[1]==='readwrite'){
+    tx.addEventListener('complete',()=>{commitObserved=true;closed=a.close();},{once:true});
+   }
+   return tx;
+  };
+  let rejected=false;
+  try{await a.consolidateProof('committed');}catch{rejected=true;}finally{IDBDatabase.prototype.transaction=original;}
+  await closed;
+  if(!commitObserved||!rejected||a.active)throw Error('late confirmation accepted');
+  const b=await LocalAuthority.open(campaign);
+  if(b.consolidated.checkpointId!=='committed'||b.consolidated.pingTotal!==1||b.snapshot.anchor!==1||b.snapshot.session.counter!==0)throw Error('committed checkpoint lost');
+  if(b.plan('a',c).result!=='rejected')throw Error('old epoch replay');
+  const result={commitObserved,rejected,checkpoint:b.consolidated.checkpointId,total:b.consolidated.pingTotal,fence:b.ticket.fence};
+  await b.close();return result;
+ });assert.deepEqual(evidence,{commitObserved:true,rejected:true,checkpoint:'committed',total:1,fence:2});console.log('F0EA lost-confirmation '+JSON.stringify(evidence));}
+ finally{await ctx.close();}
+});
+test('F0EA-A02 real tab termination releases native lock without timeout takeover',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),a=await ctx.newPage(),b=await ctx.newPage();
+ try{
+  await Promise.all([a.goto(origin+'/index.html'),b.goto(origin+'/index.html')]);
+  const campaign='close-'+crypto.randomUUID();
+  const prior=await a.evaluate(async campaign=>{
+   const {LocalAuthority}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+   globalThis.authEA=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+   const c={id:'one',epoch:authEA.ticket.epoch,kind:'PING'};await authEA.promote(authEA.plan('a',c).plan);await authEA.consolidateProof('cp1');
+   return authEA.ticket;
+  },campaign);
+  // Terminate the real page WITHOUT calling the application's close().
+  await a.close();
+  await b.waitForFunction(async campaign=>!(await navigator.locks.query()).held.some(x=>x.name==='utr:local-authority:'+campaign),campaign);
+  const restored=await b.evaluate(async ({campaign,prior})=>{
+   const {LocalAuthority}=await import('/saves/local-authority.js');const a=await LocalAuthority.open(campaign);
+   const result={fence:a.ticket.fence,total:a.consolidated.pingTotal,newEpoch:a.ticket.epoch!==prior.epoch,previous:a.consolidated.checkpointId};await a.close();return result;
+  },{campaign,prior});assert.deepEqual(restored,{fence:2,total:1,newEpoch:true,previous:'cp1'});
+  console.log('F0EA tab-termination '+JSON.stringify(restored));
+ }finally{await ctx.close();}
 });
