@@ -1,0 +1,198 @@
+numero,argomento,fonte_rev_2.26_riga,sezione,disposizioni_successive,stato,questioni_aperte
+01,Durata,11,rapido,"149, 157, 163, 172, 174: Sequenza/chiusura consolidate e vittoria integra prima degli effetti non liquidati.",coperta,
+02,Navigazione,13,navigazione,"46, 136–140, 163, 186: Mappa, forme/frequenza degli indizi e ordine di risoluzione integrano il testo iniziale.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+03,Carburante,15,risorse,"162, 165, 183: Rendimento 2/1/1 soltanto per il deposito facile di carburante; limiti quantitativi e spedizione consolidati.",coperta,
+04,Galassia,17,navigazione,"46, 136–140, 163, 186: Mappa, forme/frequenza degli indizi e ordine di risoluzione integrano il testo iniziale.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+05,Indizi,19,indizi,"46, 136–140, 163, 186: Mappa, forme/frequenza degli indizi e ordine di risoluzione integrano il testo iniziale.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+06,Sconfitta,21,fine,"149, 157, 163, 172, 174: Sequenza/chiusura consolidate e vittoria integra prima degli effetti non liquidati.",coperta,
+07,Automazione integrale (Game Master eliminato),23,rapido,180: Narratore automatico solo sul tablet; nessuna autorità di gioco.,coperta,
+08,Turno,25,turno,"149, 157, 163, 172, 174: Sequenza/chiusura consolidate e vittoria integra prima degli effetti non liquidati.",coperta,
+09,Nave,27,risorse,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+10,Azioni a bordo,29,risorse,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+11,Efficacia,31,risorse,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+12,Dotazione iniziale,33,risorse,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+13,Esplorazione progressiva e comunicazioni,36,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+14,Movimento,38,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+15,Generazione dungeon,40,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+16,Sostituzioni e raccolta,42,esplorazione,"162, 165, 183: Rendimento 2/1/1 soltanto per il deposito facile di carburante; limiti quantitativi e spedizione consolidati.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+17,Sostituzioni: numero confluito nel consolidamento 16,42,esplorazione,,coperta — confluita nel 16,
+18,Raccolta e interazioni: numero confluito nel consolidamento 16,42,esplorazione,,coperta — confluita nel 16,
+19,Combattimento,60,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+20,Nessuna intestazione autonoma nel corpus,,matrice,,non applicabile — non ricostruita,
+21,Danni deterministici,63,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",coperta,
+22,Azione di difesa,66,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",coperta,
+23,Fuga dal combattimento,69,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+24,Comportamento dei nemici,72,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+25,Persistenza dei danni ai nemici,75,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+26,Disponibilità delle abilità speciali,78,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+27,Ordine delle azioni del round,81,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+28,Attacchi multipli,84,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+29,Attacco nemico durante la fuga,87,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+30,Fuga simultanea,90,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+31,Statistiche di base ed equipaggiamenti,93,oggetti,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",aperta — nucleo documentato,"Parametri e casi limite esplorazione/scontri (F3).; Implementazione, hardware e/o bilanciamento ancora da verificare."
+32,Equipaggiamenti,96,oggetti,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+33,Armeria comune,99,oggetti,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+34,Ritrovamento degli equipaggiamenti,102,esplorazione,"112, 162, 165: Bottino non medico nei parziali; riserva medica fino all’ultimo rientro vivo.",coperta,
+35,Equipaggiamenti alla morte,105,esplorazione,"112, 162, 165: Bottino non medico nei parziali; riserva medica fino all’ultimo rientro vivo.",coperta,
+36,Consegna del bottino,108,esplorazione,"112, 162, 165: Bottino non medico nei parziali; riserva medica fino all’ultimo rientro vivo.",coperta,
+37,Cure durante le missioni,111,esplorazione,"112, 162, 165: Bottino non medico nei parziali; riserva medica fino all’ultimo rientro vivo.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+38,Guardiamarina medico in combattimento,114,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",coperta,
+39,Abilità speciali dei guardiamarina,117,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",coperta,
+40,Categorie dei nemici,120,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,"Parametri e casi limite esplorazione/scontri (F3).; Implementazione, hardware e/o bilanciamento ancora da verificare."
+41,Numero di nemici per stanza,123,combattimento,"147, 152, 165: Ordine del round, fuga, rinforzi, arrotond e pausa.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+42,Distribuzione delle stanze e proposta dungeon speciali,126,esplorazione,"162, 165, 183: Rendimento 2/1/1 soltanto per il deposito facile di carburante; limiti quantitativi e spedizione consolidati.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+43,Informazioni riservate sui dungeon speciali,129,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+44,Frequenza dei dungeon speciali,132,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+45,Dimensioni e difficoltà dei dungeon speciali,135,esplorazione,"162, 165, 183: Rendimento 2/1/1 soltanto per il deposito facile di carburante; limiti quantitativi e spedizione consolidati.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+46,Distribuzione delle destinazioni galattiche,138,navigazione,,aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+47,Categorie degli eventi a bordo,141,eventi,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+48,Ripetibilità degli eventi,144,eventi,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+49,Sovrapposizione degli eventi persistenti,147,eventi,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+50,Una triste scelta,150,speciali,"127, 163, 166, 171–172: Indisponibilità e reggenza; specchio a fine operazioni e priorità vittoria.",coperta,
+51,Comando temporaneo durante Una triste scelta,153,speciali,"127, 163, 166, 171–172: Indisponibilità e reggenza; specchio a fine operazioni e priorità vittoria.",coperta,
+52,Universo dello specchio,156,speciali,"127, 163, 166, 171–172: Indisponibilità e reggenza; specchio a fine operazioni e priorità vittoria.",coperta,
+53,Un traditore è tra di noi: indagine in progettazione,159,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+54,"Carte private, testimonianze false e interrogatori",162,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+55,Confessione durante gli interrogatori,165,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+56,Accusa formale,168,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+57,Conseguenze dell'accusa,171,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+58,Condanna dell'innocente,174,traditori,"121, 164, 166, 169.H, 173, 179: Guardia univocità, sospettati distinti, riserva effettiva, indisponibilità e successione.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+59,Ammutinamento ed elezione del comandante,176,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+60,Diritto di voto e domanda automatica,179,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+61,Partecipazione del comandante all'ammutinamento,182,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+62,Elezione del comandante dopo ammutinamento,185,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+63,Scambio dei ruoli dopo elezione,188,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",coperta,
+64,Equipaggiamenti nello scambio dei ruoli,191,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",coperta,
+65,"Attacco pirata (evento originale, in definizione)",194,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+66,Costo dell'inseguimento dei pirati,197,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+67,Probabilità degli esiti dell'inseguimento,200,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+68,Probabilità dell'attacco pirata iniziale,203,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+69,Risorse sottratte dai pirati e incentivo all'inseguimento,206,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+70,Bottino aggiuntivo dei pirati,209,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+71,Danni allo scafo durante Attacco pirata,212,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+72,Limite degli inseguimenti e rapporto tra rischio e bottino,215,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+73,Recupero del rapito,218,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+74,Voto consultivo per alzata di mano durante Attacco pirata,221,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+75,Nessuna terza scelta nel voto consultivo,224,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+76,Sostituzione temporanea del primo ufficiale,227,pirati,"162–163, 166: Probabilità di riferimento consolidate, turno immutato, danno sul residuo e rientro.",coperta,
+77,Un segnale disperato,230,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+78,Un segnale disperato: parametri operativi,233,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+79,Il prezzo della salvezza (approvato),236,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+80,Contaminazione (approvato),239,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+81,Un'offerta irrinunciabile (approvato),242,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+82,La legge del più forte (approvato),245,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+83,Il passeggero misterioso (approvato),248,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+84,Il patto segreto (approvato),251,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+85,L'informatore (approvato),254,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+86,Il capro espiatorio (approvato),257,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+87,L'asta al buio (approvato),260,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+88,Il dilemma della fiducia (RESPINTO),263,eventi,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",non applicabile — respinta,
+89,Il messaggio dal futuro (approvato con modifica),266,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+90,Il verdetto alieno (approvato),269,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+91,Il diritto di veto (approvato),272,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+92,L'ultima parola (approvato),275,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+93,L'ordine impossibile (approvato con modifica delle ricompense),278,decisionali,"121, 162, 164, 166: Ammissibilità, singolo voto per umano, privacy; 77–78 un evento, 88 respinto.",coperta,
+94,Diversificazione delle risorse negli eventi,281,eventi,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+95,Un carico alla deriva (evento positivo approvato),284,automatici,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+96,Tempesta ionica (evento negativo approvato),287,automatici,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+97,Catalogo di dieci eventi positivi,290,automatici,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+98,Catalogo di dieci eventi negativi,302,automatici,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+99,Regole comuni per eventi positivi e negativi,314,automatici,"162, 166: Catalogo ammissibile 45, categoria relativa anche se vuota, arrotond e cap.",coperta,
+100,"Il debito alieno (evento speciale, approvato)",317,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",coperta,
+101,"Doppio comando (evento speciale, approvato)",320,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",coperta,
+102,"La nave maledetta (evento speciale, approvato)",323,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",coperta,
+103,"Il custode del segreto (evento speciale, approvato)",326,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+104,"La legge marziale (evento speciale, approvato)",329,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",coperta,
+105,Il codice della discordia (RESPINTO),332,eventi,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",non applicabile — respinta,
+106,"Protocollo di emergenza (evento speciale, approvato)",335,speciali,"163, 166, 171–173, 179: Scadenze, doppia autorizzazione, vittoria e riserva recuperabile; 105 respinto.",coperta,
+107,Autorità commerciale presso i mercanti a bordo,338,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+108,Autorità commerciale nei dungeon,341,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+109,Carburante comune per il commercio planetario,344,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+110,Prezzi fissi e bilanciamento commerciale iniziale,347,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+111,Bonus iniziali degli equipaggiamenti (bilanciamento delegato),350,oggetti,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.; 162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.",coperta,
+112,Equipaggiamenti acquistati sul pianeta,353,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+113,Vendita di equipaggiamenti ai mercanti,356,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+114,Dettagli operativi del commercio delegati a PRELIMINARE,359,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+115,Carburante e visibilità delle transazioni,362,mercanti,162–165: Commercio senza duplicazioni; cap e consegna secondo le regole consolidate.,coperta,
+116,Numero di giocatori e soppressione definitiva del Game Master,365,rapido,180: Narratore automatico solo sul tablet; nessuna autorità di gioco.,coperta,
+117,Controllo di più personaggi indipendenti,368,equipaggio,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",coperta,
+118,Un voto per giocatore negli ammutinamenti,371,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+119,Comandante esclusivo e distribuzione non casuale,374,equipaggio,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",coperta,
+120,Scambio del controllo dei personaggi dopo ammutinamento,377,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",coperta,
+121,Eventi segreti con controllo multiplo,380,traditori,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+122,Due vite per personaggio e non per giocatore,383,comando,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+123,Libera scelta iniziale dei personaggi,386,equipaggio,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",coperta,
+124,Successione militare al comando,389,comando,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+125,Gerarchia militare unica,392,comando,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+126,Successione definitiva: personaggi residui all'ex comandante,395,comando,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+127,Comando temporaneo senza trasferimento dei personaggi,398,comando,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+128,Conservazione proporzionale dei punti vita nel cambio di ruolo,401,oggetti,"148, 162, 165: Azione operativa unica; ricalcolo proporzionale PV e limiti. Statistiche base non definitive.",coperta,
+129,Scelta del personaggio candidato al comando,404,politica,"127–129, 163–164: Voto per umano, comando effettivo e scambio con identità/PV conservati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+130,Presenza incerta del traditore permanente,407,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",coperta,
+131,Qualsiasi giocatore può essere il traditore permanente,410,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",coperta,
+132,Obiettivi segreti del traditore permanente,413,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+133,Traditore permanente senza poteri speciali,416,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",coperta,
+134,Rivelazione finale e vittorie indipendenti,419,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",coperta,
+135,Persistenza ed eliminazione del traditore permanente,422,traditori,"155, 164, 176–178: Obiettivi, sospensione e verifica personale atomicamente consolidati.",coperta,
+136,Tre livelli di precisione degli indizi,425,indizi,"163–165: Uso/passaggio privacy, un tentativo per indizio e intercettazione prima della chiusura.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+137,Conservazione degli indizi e destinazione immutabile,429,indizi,"163–165: Uso/passaggio privacy, un tentativo per indizio e intercettazione prima della chiusura.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+138,Ottenimento e distribuzione degli indizi,432,indizi,"163–165: Uso/passaggio privacy, un tentativo per indizio e intercettazione prima della chiusura.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+139,Stati funzionali della mappa galattica,435,indizi,"163–165: Uso/passaggio privacy, un tentativo per indizio e intercettazione prima della chiusura.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+140,Minigiochi di decifrazione,438,indizi,"163–165: Uso/passaggio privacy, un tentativo per indizio e intercettazione prima della chiusura.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+141,Filosofia degli eventi planetari,441,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",coperta,
+142,Ostacoli e percorsi alternativi,444,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+143,Bilanciamento preliminare del carburante nei dungeon,447,esplorazione,"162, 165, 183: Rendimento 2/1/1 soltanto per il deposito facile di carburante; limiti quantitativi e spedizione consolidati.; 165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+144,Catalogo planetario collaborativo (baseline delegata),450,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+145,Distribuzione preliminare degli incontri e ricompense,453,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+146,"Direzione della spedizione, rientro e divieto di abbandono",456,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+147,Ritirata generale durante i combattimenti,459,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+148,Attività a bordo e limite delle azioni operative,462,risorse,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,"Campionamento, indizi, minigiochi o azione non applicabile (F2)."
+149,Conclusione del turno su decisione del comandante,465,turno,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",coperta,
+150,Salvataggio automatico a fine turno,468,salvataggi,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+151,Ripresa dall'ultimo turno e salvataggi locali,471,salvataggi,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+152,Pausa automatica per disconnessione accidentale,474,connessione,"164, 167, 171: Pausa senza avanzamento; non equivale ad assenza o rinuncia alla doppia firma.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+153,Accesso semplificato e riconnessione,477,connessione,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+154,Ripresa della partita con giocatori assenti,480,gestione,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+155,Traditore permanente assente,483,gestione,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",coperta,
+156,Comandante assente e minimo di partecipanti alla ripresa,486,gestione,"162, 164, 167, 170, 174–175, 179: Posto/titolarità separati, successioni ed eccezione superstiti.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+157,Identità del gioco e durata della campagna,489,rapido,,aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+158,Diario di bordo della campagna,492,salvataggi,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",coperta,
+159,Equipaggio dinamico e partecipanti occasionali,495,gestione,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+160,Rimozione dei partecipanti occasionali senza riscrittura della storia,498,gestione,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+161,Menu amministrativo della campagna separato dal comando,501,gestione,"163, 165, 167, 172: Checkpoint iniziale/fine turno/terminale, amministrazione e dati privati.",aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+162,Consolidamento: invarianti comuni (dettagli su delega),504,risorse,,coperta,
+163,Sequenza del turno e scadenze (dettagli su delega),507,turno,,coperta,
+164,"Voti, presenza e informazioni (dettagli su delega)",510,politica,,aperta — nucleo documentato,"Chiusure, visibilità e casi di voto/proiezione da precisare (F4)."
+165,"Spedizione, bottino, azioni e combattimento (dettagli su delega)",513,esplorazione,,aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+166,Eventi e catalogo: ammissibilità e risoluzione (dettagli su delega),516,eventi,,aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+167,"Campagna dinamica, salvataggi e amministrazione (dettagli su delega)",519,salvataggi,,aperta — nucleo documentato,"Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.; Implementazione, hardware e/o bilanciamento ancora da verificare."
+168,Controlli di coerenza e questioni di bilanciamento,522,matrice,"170–175, 176–178, 179, 182–184; verbale 2.11: Risolte A–G/I per le approvazioni specifiche; H resta verifica dei modelli, niente bilanciamento certificato.",non applicabile — direttiva o verifica,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+169,Decisioni sostanziali ancora aperte (non implementare ipotesi),525,traditori,"170–175, 176–178, 179, 182–184; verbale 2.11: Risolte A–G/I per le approvazioni specifiche; H resta verifica dei modelli, niente bilanciamento certificato.",aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4).; Nota storica 169.G e prevalenza delle approvazioni esplicite 176–178; non modifica del corpus."
+170,Prima morte del comandante e sostituzione,537,comando,,aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+171,Doppio comando con un solo giocatore operativo,540,speciali,,coperta,
+172,Priorità della vittoria sulla liquidazione degli eventi persistenti,543,fine,,coperta,
+173,Morte o indisponibilità del traditore temporaneo non scoperto,546,speciali,,aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4)."
+174,Continuazione e ripresa con meno di tre superstiti,549,fine,,aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+175,Sostituzione dei personaggi non comandanti alla prima morte,552,comando,,aperta — nucleo documentato,Casi limite e conflitti Q01–Q06: applicare solo le precedenze approvate.
+176,Obiettivo del Cospiratore,555,traditori,,aperta — nucleo documentato,Nota storica 169.G e prevalenza delle approvazioni esplicite 176–178; non modifica del corpus.
+177,Obiettivo dell'Assassino (traditore permanente),558,traditori,,aperta — nucleo documentato,Nota storica 169.G e prevalenza delle approvazioni esplicite 176–178; non modifica del corpus.
+178,Conseguimento dell'obiettivo del traditore permanente simultaneo alla morte,561,traditori,,aperta — nucleo documentato,Nota storica 169.G e prevalenza delle approvazioni esplicite 176–178; non modifica del corpus.
+179,Successione del traditore temporaneo indisponibile,564,speciali,,aperta — nucleo documentato,"Ammissibilità, conseguenze o indagine non certificate (F4).; Nota storica 169.G e prevalenza delle approvazioni esplicite 176–178; non modifica del corpus."
+180,Game Master narrativo vocale (narratore automatico),567,privacy,,aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+181,Approvazione dell'architettura informatica,570,matrice,,non applicabile — direttiva o verifica,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+182,Direttiva di bilanciamento: campagna sfavorevole all'equipaggio,573,matrice,,non applicabile — direttiva o verifica,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+183,Rendimento differenziato dei giacimenti di carburante,576,risorse,,aperta — nucleo documentato,"Parametri e casi limite esplorazione/scontri (F3).; Implementazione, hardware e/o bilanciamento ancora da verificare."
+184,Flessibilità del riferimento 40/60,579,matrice,,non applicabile — direttiva o verifica,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+185,Identità grafica e narrativa,582,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",coperta,
+186,Mappa galattica a settori,585,navigazione,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",coperta,
+187,Rappresentazione bidimensionale e varietà grafica planetaria,588,esplorazione,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+188,Visibilità della mappa planetaria,591,esplorazione,"165, 183: Quattro personaggi, rientro, privacy, deposito facile e fallback rientri.; 196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,Parametri e casi limite esplorazione/scontri (F3).
+189,Ritratti illustrati e icone dei personaggi,594,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",coperta,
+190,Grafica dei combattimenti e indicatori dei nemici sulla plancia,597,combattimento,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",coperta,
+191,Illustrazioni degli eventi spaziali,600,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+192,Direzione artistica delle illustrazioni,603,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+193,Terminale personale e repertorio delle schermate,606,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+194,Direzione artistica dei ritratti dell'equipaggio,609,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+195,Tono del Game Master narrativo,612,privacy,"196–197; verbale 2.25: Direzione approvata; materiali e voce prototipali, approvazione/generazione finali distinte.",aperta — nucleo documentato,"Implementazione, hardware e/o bilanciamento ancora da verificare."
+196,Approvazione del piano di realizzazione e chiusura dello studio preliminare,615,matrice,,non applicabile — direttiva o verifica,
+197,Direttive operative del proprietario: modularità e prestazioni fin dall'inizio,618,matrice,,non applicabile — direttiva o verifica,"Implementazione, hardware e/o bilanciamento ancora da verificare."

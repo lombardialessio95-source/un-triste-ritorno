@@ -5,7 +5,7 @@ import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,line
 export const LOCAL_DB='utr-f0-e-a-local-v1';
 const STORE='authority';
 export type SaveKind='end-turn'|'administrative';
-export type SaveBoundary=Readonly<{kind:SaveKind;epoch:string;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
+export type SaveBoundary=Readonly<{kind:SaveKind;epoch:string;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true;domain?:Durable['domain']}>;
 type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null;boundaryEpoch:string|null;previousBoundaryEpoch:string|null;detached?:true};
 type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string|null;archive?:Copies};
 type Ticket=Readonly<Omit<Meta,'proof'|'archive'>>;
@@ -54,7 +54,7 @@ function requestValid(r:SaveBoundary):boolean{
 }
 function sameRequest(a:SaveBoundary,b:SaveBoundary):boolean{
   return a.kind===b.kind&&a.epoch===b.epoch&&a.checkpointId===b.checkpointId&&a.expectedParent===b.expectedParent&&a.expectedGeneration===b.expectedGeneration&&
-    a.proceduresComplete===b.proceduresComplete&&a.effectsResolved===b.effectsResolved;
+    a.proceduresComplete===b.proceduresComplete&&a.effectsResolved===b.effectsResolved&&JSON.stringify(a.domain)===JSON.stringify(b.domain);
 }
 // A future schema is not corruption: do not roll back or overwrite it.
 // Operational errors (e.g. Web Crypto failure) also do not justify fallback.
@@ -63,7 +63,7 @@ async function readCopy(json:string|null,campaign:string):Promise<Durable|undefi
   let raw:unknown;
   try{raw=JSON.parse(json);}catch{return undefined;}
   if(raw&&typeof raw==='object'&&Object.hasOwn(raw,'schema')&&typeof (raw as {schema:unknown}).schema==='number'&&
-      (raw as {schema:number}).schema>3)throw Error('Future checkpoint schema; archive untouched');
+      (raw as {schema:number}).schema>4)throw Error('Future checkpoint schema; archive untouched');
   try{
     const cp=await parseDurable(json);
     if(cp.campaignId!==campaign)throw Error('Checkpoint campaign mismatch');
@@ -249,20 +249,20 @@ export class LocalAuthority{
   async saveBoundary(input:SaveBoundary):Promise<Durable>{
     this.ensure();
     if(!input)throw Error('Boundary not ready');
-    const r:SaveBoundary=Object.freeze({kind:input.kind,epoch:input.epoch,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved});
+    const r:SaveBoundary=Object.freeze({kind:input.kind,epoch:input.epoch,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved,...(input.domain?{domain:structuredClone(input.domain)}:{})});
     if(this.pending||this.busy||!requestValid(r))throw Error('Boundary not ready or intention unresolved');
     if(this.savePending&&!sameRequest(this.savePending.request,r))throw Error('Retry the pending boundary unchanged');
     const parent=this.checkpoint,a=copies(this.record);
     // Retry of the latest completed boundary is idempotent, even after reopening.
     if(!this.savePending&&parent.checkpointId===r.checkpointId&&parent.previousId===r.expectedParent&&
-       parent.generation===r.expectedGeneration+1&&a.kind===r.kind&&a.boundaryEpoch===r.epoch){
+       parent.generation===r.expectedGeneration+1&&a.kind===r.kind&&a.boundaryEpoch===r.epoch&&JSON.stringify(parent.domain)===JSON.stringify(r.domain)){
       return this.operation(async()=>{await this.checked(()=>{});this.ensure();return this.checkpoint;});
     }
     if(r.epoch!==this.record.epoch||parent.checkpointId!==r.expectedParent||parent.generation!==r.expectedGeneration)throw Error('Stale boundary base');
     return this.operation(async()=>{
       let p=this.savePending;
       if(!p){
-        const base=this.state,candidate=await successor(parent,total(base),r.checkpointId);
+        const base=this.state,candidate=await successor(parent,total(base),r.checkpointId,r.domain);
         this.ensure();
         const previous=await readCopy(a.previous,this.record.campaignId);
         this.ensure();

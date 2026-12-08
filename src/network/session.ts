@@ -11,8 +11,8 @@ export async function createSessionRoom(t:Transport,epoch:string):Promise<string
  for(let i=0;i<8;i++){const code=roomCode();try{await t.write(roomRoot(code),{ownerUid:t.uid,public:{epoch,counter:0},session:initialSession(epoch)});return code;}catch(e){if(!denied(e))throw e;}}
  throw Error('Creazione stanza F0-D non riuscita');
 }
-export function readyRoster(uids:string[],members:Record<string,boolean>,admissions:Record<string,Admission>,players:Record<string,string>,presence:PresenceMap,acks:Record<string,ReadyAck>,session:SessionStatus):boolean{
- return uids.length>=3&&uids.length<=12&&new Set(uids).size===uids.length&&uids.every(uid=>{
+export function readyRoster(uids:string[],members:Record<string,boolean>,admissions:Record<string,Admission>,players:Record<string,string>,presence:PresenceMap,acks:Record<string,ReadyAck>,session:SessionStatus,minimum=3):boolean{
+ return uids.length>=minimum&&uids.length===session.count&&uids.length<=12&&new Set(uids).size===uids.length&&uids.every(uid=>{
   const a=admissions[uid],ack=acks[uid],connection=currentConnection(presence,uid);
   return members[uid]===true&&a?.status==='accepted'&&players[a.playerId]===uid&&!!connection&&ack?.connection===connection&&ack.generation===session.generation&&ack.epoch===session.epoch&&ack.counter===session.counter&&ack.playerId===a.playerId;
  });
@@ -36,7 +36,7 @@ export class SessionCoordinator{
  private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;private ending=false;private terminalCandidate:SessionStatus|undefined;private terminalUncertain=false;private terminalResult:'none'|'pending'|'denied'|'uncertain'|'confirmed'='none';private work:Promise<void>|undefined;
  private offs:(()=>void)[]=[];private listenerGeneration=0;private listenerFault=false;private observed=new Set<string>();private readonly abort=new AbortController();
  readonly timer=new ActiveTimer();
- constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{},private readonly authority?:()=>Promise<void>){
+ constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{},private readonly authority?:()=>Promise<void>,private readonly managedGameplay=false,private readonly restoredGameplay=false){
   this.root=roomRoot(code);this.status=initialSession(epoch);seq.pause();
  }
  get phase(){return this.status.phase;}
@@ -90,14 +90,16 @@ export class SessionCoordinator{
   if(this.phase!=='waiting')this.setPhase('suspended');this.show(detail);this.kick();
  }
  syncUncertain(){if(this.phase==='active'||this.phase==='aligning')this.invalidate('Comando o listener incerto');}
- async begin(absent:ReadonlySet<string>=new Set()){
+ async begin(absent:ReadonlySet<string>=new Set(),gameplayUids?:readonly string[]){
   if(!this.live||this.phase!=='waiting'||this.starting||!this.connection)throw Error('Avvio non disponibile');
   this.starting=true;
   try{
    if(this.authority)await this.authority();
    const members=(await this.read('members')??{}) as Record<string,boolean>;
-   const uids=Object.keys(members).filter(u=>members[u]===true&&!absent.has(u)).sort();
-   if(uids.length<3||uids.length>12)throw Error('Servono da 3 a 12 partecipanti attesi');
+   if(gameplayUids&&!this.managedGameplay)throw Error('Roster di gioco non disponibile');
+   const uids=(gameplayUids?[...gameplayUids]:Object.keys(members).filter(u=>members[u]===true&&!absent.has(u))).sort();
+   const minimum=this.restoredGameplay?1:3;
+   if(uids.length<minimum||uids.length>12||new Set(uids).size!==uids.length||uids.some(uid=>members[uid]!==true))throw Error('Partecipanti attesi non verificati');
    const expected=Object.fromEntries(uids.map((u,i)=>['s'+i,u]));
    if(!this.live)throw Error('Session closed');
    const existing=await this.read('expected');
@@ -155,7 +157,7 @@ export class SessionCoordinator{
    this.status=aligning;this.show();this.dirty=true;return;
   }
   const acks=(await this.read('acks')??{}) as Record<string,ReadyAck>;
-  if(!readyRoster(this.expected,m,a,pl,p,acks,this.status))return;
+  if(!readyRoster(this.expected,m,a,pl,p,acks,this.status,this.managedGameplay?1:3))return;
   for(const uid of this.expected){
    const data=await this.read('private/'+uid) as {notice?:string}|null;
    if((data?.notice??'')!==acks[uid]?.notice)return;
@@ -179,6 +181,22 @@ export class SessionCoordinator{
    if(!this.live||this.seq.inFlight||pub?.epoch!==this.seq.snapshot.epoch||pub.counter!==this.seq.snapshot.counter)throw Error('Unreconciled boundary');
    this.needsFence=false;this.show('Confine in verifica');
   }finally{this.holding=false;}
+ }
+ // Only the tablet transport receives this call, after an accepted domain
+ // transition. Publishing the new expected set requires a fresh suspended fence.
+ async replaceGameplayRoster(uids:readonly string[]):Promise<void>{
+  if(!this.managedGameplay||!this.live||!this.held||this.holding||!uids.length||uids.length>12||new Set(uids).size!==uids.length)
+    throw Error('Gameplay roster update unavailable');
+  const previous=this.expected;
+  const generation=this.status.generation;
+  const expected=Object.fromEntries(uids.map((u,i)=>['s'+i,u]));
+  const patch:Record<string,unknown>={expected,gameRosterFence:generation};
+  for(const uid of previous)if(!uids.includes(uid))patch['gamePrivate/'+uid]=null;
+  try{await bounded(this.t.update(this.root,patch),this.timeout,this.abort.signal);}catch{/* reconcile the exact fenced roster */}
+  const [remote,fence]=await Promise.all([this.read('expected'),this.read('gameRosterFence')]);
+  if(!this.live||fence!==generation||!remote||typeof remote!=='object'||Object.keys(remote).length!==uids.length||
+     !Object.entries(expected).every(([k,v])=>(remote as Record<string,unknown>)[k]===v))throw Error('Roster non confermato');
+  this.expected=[...uids];this.localVersion++;this.signature=this.fingerprint();
  }
  replaceExpected(oldUid:string,newUid:string){
   if(!this.live||!this.held||this.holding||this.expected.includes(newUid))throw Error('Replacement gate closed');

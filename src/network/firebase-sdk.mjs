@@ -1,10 +1,10 @@
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, signInAnonymously, inMemoryPersistence, browserSessionPersistence, setPersistence } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, signInAnonymously, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence } from 'firebase/auth';
 import { getDatabase, connectDatabaseEmulator, ref, get, set, update, onValue, onDisconnect, goOffline, goOnline } from 'firebase/database';
 
 // Single deadline from before token acquisition through body decoding. A timed-out
 // token promise cannot be cancelled by Auth, but its eventual result cannot launch fetch.
-export async function readServerDeadline(path,getToken,request,active=()=>true,timeout=10000,externalSignal){
+export async function readServerDeadline(path,getToken,request,active=()=>true,timeout=10000,externalSignal,endpoint){
   const controller=new AbortController();
   const abort=()=>controller.abort();
   if(externalSignal?.aborted)abort();else externalSignal?.addEventListener('abort',abort,{once:true});
@@ -18,8 +18,8 @@ export async function readServerDeadline(path,getToken,request,active=()=>true,t
     });
     const operation=(async()=>{
       ensure();const idToken=await getToken();ensure();
-      const url=new URL('http://127.0.0.1:9000/'+path.split('/').map(encodeURIComponent).join('/')+'.json');
-      url.searchParams.set('ns','demo-un-triste-ritorno-default-rtdb');
+      const url=new URL((endpoint??'http://127.0.0.1:9000')+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json');
+      if(!endpoint)url.searchParams.set('ns','demo-un-triste-ritorno-default-rtdb');
       url.searchParams.set('auth',idToken);
       const response=await request(url,{cache:'no-store',signal:controller.signal});
       ensure();
@@ -67,4 +67,39 @@ export async function openEmulator(role, active = () => true) {
       close
     };
   } catch (error) { try { await close(); } catch (cleanupError) { console.warn('Firebase cleanup failed', cleanupError); } throw error; }
+}
+
+// Physical-device transport, disabled by default. No operational Firebase
+// request is made unless the owner supplies an explicit deployment config.
+export async function openGame(role, active=()=>true) {
+  if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(role,active);
+  if(!globalThis.isSecureContext||!active()||!['tablet','phone'].includes(role))throw Error('Secure gameplay origin required');
+  const {config}=await import(new URL('../game-firebase-config.mjs',import.meta.url).href);
+  const projectId='un-triste-ritorno-c18a8';
+  const databaseURL='https://un-triste-ritorno-c18a8-default-rtdb.europe-west1.firebasedatabase.app';
+  if(!active()||config?.enabled!==true||config.projectId!==projectId||config.databaseURL!==databaseURL||
+     config.authDomain!==projectId+'.firebaseapp.com'||typeof config.apiKey!=='string'||!config.apiKey)throw Error('Firebase operativo non abilitato');
+  const app=initializeApp({projectId,databaseURL,apiKey:config.apiKey,authDomain:config.authDomain,appId:config.appId},'utr-game-'+role);
+  const reads=new AbortController();let closing,db;
+  const ensure=()=>{if(!active()||reads.signal.aborted)throw Error('Page closed');};
+  const close=()=>{reads.abort();if(db)goOffline(db);return closing??=deleteApp(app);};
+  try{
+    const auth=getAuth(app);
+    await setPersistence(auth,browserLocalPersistence);ensure();
+    await auth.authStateReady();ensure();
+    const user=auth.currentUser??(await signInAnonymously(auth)).user;ensure();
+    if(!user.isAnonymous)throw Error('Anonymous identity required');
+    db=getDatabase(app);
+    return {
+      uid:user.uid,
+      read:async path=>(await get(ref(db,path))).val(),
+      readServer:(path,signal)=>readServerDeadline(path,()=>user.getIdToken(),fetch,()=>active()&&!reads.signal.aborted,10000,signal?AbortSignal.any([signal,reads.signal]):reads.signal,databaseURL),
+      write:(path,value)=>set(ref(db,path),value),
+      update:(path,values)=>update(ref(db,path),values),
+      subscribe:(path,next,error)=>onValue(ref(db,path),s=>next(s.val()),error),
+      armDisconnect:(path,value)=>{ensure();return onDisconnect(ref(db,path)).set(value);},
+      connection:online=>{ensure();if(online)goOnline(db);else goOffline(db);},
+      close
+    };
+  }catch(e){await close();throw e;}
 }

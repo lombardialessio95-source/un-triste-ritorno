@@ -1,10 +1,11 @@
 import {initial,apply} from '../core/engine.js';
 import {token,isCommand,type State} from '../core/schema.js';
 import {decode,encode} from './checkpoint.js';
+import {immutableJson,type Json} from '../network/gameplay-port.js';
 
 export type Boundary='initial'|'migration'|'consolidated';
 export type DurablePlayer=Readonly<{playerId:string;name:string;verifier:string}>;
-export type Durable=Readonly<{schema:2|3;players?:readonly DurablePlayer[];campaignId:string;checkpointId:string;previousId:string|null;generation:number;boundary:Boundary;pingTotal:number;digest:string}>;
+export type Durable=Readonly<{schema:2|3|4;domain?:Readonly<{version:string;snapshot:Json}>;players?:readonly DurablePlayer[];campaignId:string;checkpointId:string;previousId:string|null;generation:number;boundary:Boundary;pingTotal:number;digest:string}>;
 type Body=Omit<Durable,'digest'>;
 export type LivePing=Readonly<{campaignId:string;anchor:number;session:State}>;
 const safe=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -43,16 +44,31 @@ function roster(x:unknown):readonly DurablePlayer[]{
     return Object.freeze({playerId:item.playerId,name:item.name,verifier:item.verifier});
   }));
 }
+function domain(x:unknown,campaignId:string,players:readonly DurablePlayer[]):NonNullable<Durable['domain']>{
+  if(!x||typeof x!=='object'||Object.keys(x).length!==2) return fail();
+  const d=x as {version?:unknown;snapshot?:unknown};
+  if(!token(d.version))return fail();
+  let snapshot:Json;
+  try{snapshot=immutableJson(d.snapshot);}catch{return fail();}
+  // F1/F2 shape: direct campaign or a world containing campaign.
+  if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return fail();
+  const obj=snapshot as Record<string,Json>;
+  const c=(obj.campaign??obj) as Record<string,Json>;
+  if(!c||c.id!==campaignId||!['boundary','terminal'].includes(String(c.phase))||!Array.isArray(c.players))return fail();
+  const ids=c.players.map(p=>p&&typeof p==='object'&&!Array.isArray(p)?(p as Record<string,Json>).id:null);
+  if(ids.length!==players.length||new Set(ids).size!==players.length||players.some(p=>!ids.includes(p.playerId)))return fail();
+  return Object.freeze({version:d.version,snapshot});
+}
 function body(x:unknown):Body{
   if(!x||typeof x!=='object'||Array.isArray(x))return fail();
   const v=x as Record<string,unknown>;
-  if((v.schema!==2&&v.schema!==3)||Object.keys(v).length!==(v.schema===3?9:8)||v.schema===2&&Object.hasOwn(v,'players')||!token(v.campaignId)||!token(v.checkpointId)||
+  if((v.schema!==2&&v.schema!==3&&v.schema!==4)||Object.keys(v).length!==(v.schema===4?10:v.schema===3?9:8)||v.schema!==4&&Object.hasOwn(v,'domain')||v.schema===2&&Object.hasOwn(v,'players')||!token(v.campaignId)||!token(v.checkpointId)||
      !safe(v.generation)||!safe(v.pingTotal)||
      typeof v.boundary!=='string'||!['initial','migration','consolidated'].includes(v.boundary))return fail();
   const boundary=v.boundary as Boundary;
   if(v.generation===0?(v.previousId!==null||boundary==='consolidated'):( !token(v.previousId)||v.previousId===v.checkpointId||boundary!=='consolidated'))return fail();
   if(boundary==='initial'&&v.pingTotal!==0)return fail();
-  return {schema:v.schema,campaignId:v.campaignId,checkpointId:v.checkpointId,previousId:v.previousId as string|null,generation:v.generation,boundary,pingTotal:v.pingTotal,...(v.schema===3?{players:roster(v.players)}:{})};
+  return {schema:v.schema,campaignId:v.campaignId,checkpointId:v.checkpointId,previousId:v.previousId as string|null,generation:v.generation,boundary,pingTotal:v.pingTotal,...(v.schema>=3?{players:roster(v.players)}:{}),...(v.schema===4?{domain:domain(v.domain,v.campaignId as string,roster(v.players))}:{})};
 }
 async function digest(b:Body):Promise<string>{
   if(!globalThis.crypto?.subtle)throw Error('Web Crypto unavailable');
@@ -72,18 +88,22 @@ export async function genesis(campaignId:string,checkpointId:string=crypto.rando
 export async function genesisRoster(campaignId:string,players:readonly DurablePlayer[],checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   return seal({schema:3,campaignId,checkpointId,previousId:null,generation:0,boundary:'initial',pingTotal:0,players});
 }
+export async function genesisDomain(campaignId:string,players:readonly DurablePlayer[],version:string,snapshot:unknown,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
+  return seal({schema:4,campaignId,checkpointId,previousId:null,generation:0,boundary:'initial',pingTotal:0,players,domain:domain({version,snapshot},campaignId,players)});
+}
 export async function migrateLegacy(json:string,campaignId:string,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   uniqueJson(json);
   const old=decode(json);
   return seal({schema:2,campaignId,checkpointId,previousId:null,generation:0,boundary:'migration',pingTotal:old.counter});
 }
 export function lineage(parent:Durable,child:Durable):boolean{
-  return child.schema===parent.schema&&JSON.stringify(child.players)===JSON.stringify(parent.players)&&child.campaignId===parent.campaignId&&child.previousId===parent.checkpointId&&child.checkpointId!==parent.checkpointId&&
+  return child.schema===parent.schema&&child.domain?.version===parent.domain?.version&&JSON.stringify(child.players)===JSON.stringify(parent.players)&&child.campaignId===parent.campaignId&&child.previousId===parent.checkpointId&&child.checkpointId!==parent.checkpointId&&
     parent.generation<Number.MAX_SAFE_INTEGER&&child.generation===parent.generation+1&&child.boundary==='consolidated'&&child.pingTotal>=parent.pingTotal;
 }
-export async function successor(parent:Durable,pingTotal:number,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
+export async function successor(parent:Durable,pingTotal:number,checkpointId:string=crypto.randomUUID(),nextDomain?:Durable['domain']):Promise<Durable>{
   const p=await parseDurable(JSON.stringify(parent));
-  const child=await seal({schema:p.schema,...(p.players?{players:p.players}:{}),campaignId:p.campaignId,checkpointId,previousId:p.checkpointId,generation:p.generation+1,boundary:'consolidated',pingTotal});
+  if(p.schema===4&&(!nextDomain||nextDomain.version!==p.domain?.version)||p.schema!==4&&nextDomain) return fail();
+  const child=await seal({schema:p.schema,...(nextDomain?{domain:nextDomain}:{}),...(p.players?{players:p.players}:{}),campaignId:p.campaignId,checkpointId,previousId:p.checkpointId,generation:p.generation+1,boundary:'consolidated',pingTotal});
   if(!lineage(p,child))return fail();return child;
 }
 function freezeLive(campaignId:string,anchor:number,s:State):LivePing{
