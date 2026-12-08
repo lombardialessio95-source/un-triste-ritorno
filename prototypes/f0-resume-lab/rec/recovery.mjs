@@ -33,8 +33,11 @@ function validateGame(game) {
 }
 export class TabletLab {
   #game; #state; #vault = new Map(); #pairs = new Map(); #permits = new WeakMap(); #requests = new WeakSet(); #sessionIds;
-  constructor(n=3, coldGame=null) {
+  constructor(n=3, coldGame=null, terminalUids=null) {
     const roster=fixtures(coldGame?Math.max(n,3):n);
+    if (terminalUids!==null && (terminalUids.length!==n || !terminalUids.every(plausibleId) || new Set(terminalUids).size!==n))
+      throw new TypeError('Terminali sintetici non validi');
+    if (terminalUids) roster.forEach((p,i)=>{p.uid=terminalUids[i];});
     const game=coldGame??{schema:1,campaign:'sintetica',effects:0,players:roster.map(({uid,...p})=>p)};
     if (!validateGame(game)) throw new TypeError('Checkpoint non riconosciuto');
     this.#game=copy(game);
@@ -118,6 +121,17 @@ export class TabletLab {
     const permit=Object.freeze({});
     this.#permits.set(permit,q);
     return permit;
+  }
+  recoveryWirePlan(permit) {
+    const q=this.#permits.get(permit), s=this.#state;
+    const binding=own(s.bindings,q?.playerId);
+    if(!q||!binding||q.barrier!==s.barrier||s.phase==='active'||binding.uid!==q.expectedUid
+      ||binding.generation!==q.expectedGeneration||this.#find(q.newUid)) return null;
+    const p=this.#game.players.find(p=>p.playerId===q.playerId);
+    return {room:q.room,epoch:q.epoch,playerId:p.playerId, oldUid:q.expectedUid,
+      newUid:q.newUid,generation:q.expectedGeneration,requestId:q.requestId,key:this.#pendingKey(q),
+      authorizedView:{playerId:p.playerId,...copy(p.personal),characters:Object.fromEntries(this.#game.players
+        .filter(p=>p.character.controller===q.playerId).map(p=>[p.character.id,copy(p.character)]))}};
   }
   #pendingKey(q) {return JSON.stringify([q.room,q.epoch,q.requestId,q.playerId,q.newUid,q.expectedUid,q.expectedGeneration,q.barrier]);}
   transfer(permit,{loseReply=false,deny=false,uncertainBeforeCommit=false}={}) {

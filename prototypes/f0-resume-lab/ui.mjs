@@ -9,6 +9,11 @@ function annotate(status){
 }
 function on(id,doIt){
   $(id).onclick=async()=>{if(busy)return;busy=true;try{annotate(await doIt());}catch(e){annotate(({
+    'stale':'Il consolidato è cambiato in un’altra scheda. Riapri e rileggi.',
+    'storage-blocked':'Archivio bloccato: chiudi le altre schede del laboratorio.',
+    'storage-versionchange':'Archivio aggiornato: riapri il laboratorio.',
+    'storage-abort':'Scrittura interrotta; il checkpoint precedente resta disponibile.',
+    'quota':'Spazio insufficiente. Il checkpoint precedente non è stato sostituito.',
     'no-valid-copy':'Nessuna copia sana: importare un backup.',
     'version-on-device':'Versione incompatibile: nessuna scrittura.',
     'outcome-unknown':'Conferma incerta: ritentare la stessa chiusura.',
@@ -43,5 +48,10 @@ on('all',async()=>{
 });
 on('ack',()=>lab.ack($('uid').value)?'Conferma accettata.':'Conferma non valida.');
 on('ackall',()=>{let n=0;for(const uid of connected)if(lab.ack(uid))n++;return n+' conferme attuali.';});
-try{lab=await ResumeLab.connect();annotate('Laboratorio pronto.');}
-catch{annotate('IndexedDB non disponibile.');}
+const invalidate=()=>{
+  lab=null;codes={};connected.clear();
+  document.querySelectorAll('button').forEach(button=>{button.disabled=true;});
+  annotate('Archivio non più disponibile. Riapri il laboratorio.');
+};
+try{lab=await ResumeLab.connect(undefined,{onInvalidated:invalidate});annotate('Laboratorio pronto.');}
+catch(e){invalidate();if(e.code==='storage-blocked')annotate('Archivio bloccato: chiudi le altre schede e ricarica.');}

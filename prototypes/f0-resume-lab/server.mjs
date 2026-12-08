@@ -2,7 +2,7 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 const root=new URL('./',import.meta.url);
 const assets=new Map([['index.html','text/html'],['style.css','text/css'],
-  ...['ui','lab','sav/store','sav/fixture','sav/schema','rec/recovery'].map(m=>[m+'.mjs','text/javascript'])]);
+  ...['ui','lab','sav/store','sav/fixture','sav/schema','rec/recovery','rec/bridge'].map(m=>[m+'.mjs','text/javascript'])]);
 // Loopback only. No Firebase, no network application calls, no upload endpoint.
 export async function serve(port=0) {
   const server=http.createServer(async(req,res)=>{

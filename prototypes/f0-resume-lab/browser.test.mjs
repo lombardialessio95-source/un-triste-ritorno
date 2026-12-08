@@ -174,3 +174,174 @@ test('Due telefoni in parallelo su posti distinti: rivalidazione; interruzione d
   assert.deepEqual(r,{x:'committed',y:'stale',valid:'committed',interrupted:null,paused:true,count:3,old:null});
  }finally{await c.close();}
 });
+
+test('Due schede sequenziate: inizializzazione concorrente e consegna dei codici solo al vincitore',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b]=await Promise.all([c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'init-race'),lab(b,'init-race')]);
+  await a.evaluate(async()=>{
+   lab.close();
+   lab=await ResumeLab.connect('init-race',{testOnly:true,hook:stage=>stage==='after-create-base'
+      ?new Promise(resolve=>window.release=resolve):undefined});
+   window.outcome=lab.create(3,(id,code)=>codes[id]=code).then(()=>null,e=>e.code??e.message);
+  });
+  await a.waitForFunction(()=>!!window.release);
+  await b.evaluate(()=>lab.create(3,(id,code)=>codes[id]=code));
+  const verdict=await a.evaluate(async()=>{release();return [await outcome,Object.keys(codes).length,lab.board()];});
+  assert.deepEqual(verdict,['stale',0,null]);
+  assert.deepEqual(await b.evaluate(()=>[lab.board().generation,Object.keys(codes).length]),[1,3]);
+ } finally {await c.close();}
+});
+
+test('Import concorrente: rifiuta l’intento costruito sul vecchio archivio',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b,s]=await Promise.all([c.newPage(),c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'import-race'),lab(b,'import-race'),lab(s,'import-source')]);
+  const [old,next]=await s.evaluate(async()=>{
+   await lab.create(3,(id,code)=>codes[id]=code);await all(['p1','p2','p3']);
+   const old=await lab.exportBackup();await lab.consolidate();
+   return [old,await lab.exportBackup()];
+  });
+  await a.evaluate(async old=>{
+   lab.close();lab=await ResumeLab.connect('import-race',{testOnly:true,hook:stage=>stage==='after-import-base'
+      ?new Promise(resolve=>window.release=resolve):undefined});
+   window.outcome=lab.importBackup(old,true).then(()=>null,e=>e.code??e.message);
+  },old);
+  await a.waitForFunction(()=>!!window.release);
+  await b.evaluate(raw=>lab.importBackup(raw,true),next);
+  assert.equal(await a.evaluate(async()=>{release();return outcome;}),'stale');
+  assert.deepEqual(await b.evaluate(async()=>{const x=await lab.restore();return [x.generation,x.turn];}),[1,2]);
+ } finally {await c.close();}
+});
+
+test('Restore: digest valido non autorizza ad adottare una base già sostituita',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b]=await Promise.all([c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'restore-race'),lab(b,'restore-race')]);
+  await b.evaluate(()=>lab.create(3,(id,code)=>codes[id]=code));
+  await a.evaluate(async()=>{
+   lab.close();lab=await ResumeLab.connect('restore-race',{testOnly:true,hook:stage=>stage==='after-restore-digest'
+      ?new Promise(resolve=>window.release=resolve):undefined});
+   window.outcome=lab.restore().then(()=>null,e=>e.code??e.message);
+  });
+  await a.waitForFunction(()=>!!window.release);
+  await b.evaluate(async()=>{await all(['p1','p2','p3']);await lab.consolidate();});
+  assert.deepEqual(await a.evaluate(async()=>{release();return [await outcome,lab.board()];}),['stale',null]);
+ } finally {await c.close();}
+});
+
+test('IDB blocked reale: l’apertura tardiva viene chiusa e non blocca il successivo upgrade',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b]=await Promise.all([c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'blocked-race'),lab(b,'blocked-race')]);
+  await a.evaluate(async()=>{
+   lab.close();
+   window.holder=await new Promise((ok,no)=>{const r=indexedDB.open('blocked-race',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  });
+  const blocked=await b.evaluate(async()=>{
+   lab.close();
+   const native=indexedDB.open.bind(indexedDB);
+   // Esercita la richiesta nativa open/upgrade del futuro: la versione di
+   // archiviazione distribuita dal laboratorio continua a essere 1.
+   indexedDB.open=(name,v)=>native(name,v===1?2:v);
+   try {await ResumeLab.connect('blocked-race');return null;}
+   catch(e){return e.code;}
+   finally{delete indexedDB.open;}
+  });
+  assert.equal(blocked,'storage-blocked');
+  await a.evaluate(()=>holder.close());
+  assert.equal(await b.evaluate(()=>new Promise((ok,no)=>{
+   const r=indexedDB.open('blocked-race',3);
+   r.onblocked=()=>no(Error('handle tardivo non chiuso'));
+   r.onerror=()=>no(r.error);
+   r.onsuccess=()=>{const v=r.result.version;r.result.close();ok(v);};
+  })),3);
+ } finally {await c.close();}
+});
+
+test('Versionchange durante restore: chiusura e nessuna adozione tardiva',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b]=await Promise.all([c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'restore-version'),lab(b,'restore-version')]);
+  await b.evaluate(async()=>{await lab.create(3,(id,code)=>codes[id]=code);lab.close();});
+  await a.evaluate(async()=>{
+   lab.close();window.invalidations=[];
+   lab=await ResumeLab.connect('restore-version',{testOnly:true,onInvalidated:x=>invalidations.push(x),hook:stage=>stage==='after-restore-digest'
+      ?new Promise(resolve=>window.release=resolve):undefined});
+   window.outcome=lab.restore().then(()=>null,e=>e.code??e.message);
+  });
+  await a.waitForFunction(()=>!!window.release);
+  await b.evaluate(()=>new Promise((ok,no)=>{
+   const r=indexedDB.open('restore-version',2);
+   r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('upgrade bloccato'));
+   r.onsuccess=()=>{r.result.close();ok();};
+  }));
+  assert.deepEqual(await a.evaluate(async()=>{release();return [await outcome,lab.board(),invalidations];}),
+    ['closed',null,['storage-versionchange']]);
+ } finally {await c.close();}
+});
+
+test('Quota iniettata e abort dopo il cursore: copia precedente e retry intatto',async()=>{
+ const c=await browser.newContext();
+ try {
+  const p=await c.newPage();await lab(p,'save-fault');
+  const r=await p.evaluate(async()=>{
+   await lab.create(3,(id,code)=>codes[id]=code);
+   await all(['p1','p2','p3']);
+   lab.command(lab.scope('u-p1'),'unique');
+   const before=await lab.exportBackup();
+   const results=[];
+   for(const fault of ['quota','abort-after-head']){
+    try{await lab.consolidate(fault);results.push(null);}catch(e){results.push(e.code);}
+    results.push(await lab.exportBackup()===before,lab.resume());
+   }
+   const final=await lab.consolidate();
+   return {results,turn:final.turn,effects:final.effects,answer:final.answer,generation:final.generation};
+  });
+  assert.deepEqual(r,{results:['quota',true,false,'storage-abort',true,false],turn:2,effects:1,answer:'committed',generation:2});
+ } finally {await c.close();}
+});
+
+test('Chiusura reale scheda durante la scrittura IDB: precedente consolidato preservato',async()=>{
+ const c=await browser.newContext();
+ try {
+  const p=await c.newPage();await lab(p,'held-save');
+  await p.evaluate(async()=>{
+   lab.close();window.held=false;
+   lab=await ResumeLab.connect('held-save',{testOnly:true,onHeld:()=>{window.held=true;}});
+   await lab.create(3,(id,code)=>codes[id]=code);
+   await all(['p1','p2','p3']);lab.command(lab.scope('u-p1'),'not-persisted');
+   lab.consolidate('hold-after-put').catch(()=>{});
+  });
+  await p.waitForFunction(()=>window.held);
+  await p.close();
+  const q=await c.newPage();await lab(q,'held-save');
+  assert.deepEqual(await q.evaluate(async()=>{const x=await lab.restore();return [x.turn,x.effects,x.generation];}),[1,0,1]);
+ } finally {await c.close();}
+});
+
+test('Adozione post-commit: sostituzione dopo rilettura e prima di pubblicare in RAM',async()=>{
+ const c=await browser.newContext();
+ try {
+  const [a,b]=await Promise.all([c.newPage(),c.newPage()]);
+  await Promise.all([lab(a,'write-adopt'),lab(b,'write-adopt')]);
+  await a.evaluate(async()=>{
+   lab.close();let hits=0;
+   lab=await ResumeLab.connect('write-adopt',{testOnly:true,hook:stage=>stage==='after-readback'&&++hits===2
+      ?new Promise(resolve=>window.release=resolve):undefined});
+   await lab.create(3,(id,code)=>codes[id]=code);await all(['p1','p2','p3']);
+   window.outcome=lab.consolidate().then(()=>null,e=>e.code??e.message);
+  });
+  await a.waitForFunction(()=>!!window.release);
+  assert.equal(await b.evaluate(async()=>{
+   const raw=await lab.exportBackup();await lab.importBackup(raw,true);
+   return (await lab.restore()).generation;
+  }),3);
+  assert.deepEqual(await a.evaluate(async()=>{release();return [await outcome,lab.board()];}),['stale',null]);
+ } finally {await c.close();}
+});

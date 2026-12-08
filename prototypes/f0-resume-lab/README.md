@@ -68,3 +68,32 @@ Gli helper del runner, Auth e guardia loopback provengono dal commit verificato
 0687a276fadf0b320894f234a3bbb7ab8f3c9fd8; hash e adattamenti sono nel manifesto.
 Il launcher sanifica i propri log. È possibile riprovare l'uscita spontanea del
 worker Node impostando UTR_RESUME_FORCE_NODE_EXIT=0; in caso di timeout la run fallisce.
+
+## Consolidamento RESUME-LAB-C
+
+Le copie sorgenti SAV-C e REC-C sono fissate nel manifesto. Lo schema conserva il
+formato del laboratorio precedente. Primo salvataggio e import fissano la fotografia
+prima delle verifiche asincrone: una fotografia sostituita non autorizza la scrittura.
+Dopo validazione/restore e dopo la rilettura di un commit, viene riconfrontata l’intera
+fotografia IndexedDB, non la sola generazione. Non espone i codici sintetici in caso
+di errore di inizializzazione. Su invalidazione nativa il laboratorio scarta RAM, UID
+dimostrativi e accesso alla UI; non tenta di riaprire in automatico. Per la ripresa
+operativa, riaprire la pagina e leggere il consolidato. Il controllo non esclude una
+seconda autorità viva dopo l’ultima verifica e non rende atomici browser e RTDB.
+
+Le prove browser aggiungono due schede, import concorrente, obsolescenza dopo digest
+o rilettura, open nativa bloccata/tardiva, upgrade durante restore, chiusura scheda
+durante scrittura e guasti controllati. Nessuna prova di perdita fisica di corrente.
+
+Il ponte REC-C viene esercitato solamente nel banco emulato: il browser valida il
+codice usando il verificatore locale, il trasporto scambia il piano sans codice e
+verificatore, la sala tecnica nuova riceve la sola proiezione personale. La prima
+risposta persa è iniettata; un retry osserva il medesimo esito remoto prima di attivare
+la barriera. I due casi di riferimento 3/12 restano distinti dai due nuovi casi del
+ponte. Le Rules del nuovo namespace sono sperimentali, non distribuire. I timer
+diagnostici non mantengono in vita il processo. In modalità naturale il runner
+segnala un timeout come fallimento, anche quando le asserzioni sono verdi.
+
+Il cleanup dei client SDK usa `goOffline`, uscita esplicita dall’account Auth demo
+e cancellazione dell’app, anche lungo i percorsi di errore. Non cambia le scadenze
+o le procedure di accesso all’applicazione.

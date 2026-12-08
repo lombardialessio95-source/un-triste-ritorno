@@ -1,9 +1,42 @@
-{"rules":{
- ".read":false,".write":false,
- "sessions":{"$room":{
-  ".read":"auth != null && data.child('owner').val() === auth.uid",
-  ".write":"auth != null && ((data.exists() && data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid) || (!data.exists() && newData.child('owner').val() === auth.uid))",
-  "views":{"$uid":{".read":"auth != null && auth.uid === $uid && data.exists()"}},
-  "acks":{"$uid":{".write":"auth != null && auth.uid === $uid && newData.val() === root.child('sessions').child($room).child('views').child($uid).child('revision').val() && newData.isNumber()"}}
- }}
-}}
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "sessions": {
+      "$room": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && ((data.exists() && data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid) || (!data.exists() && newData.child('owner').val() === auth.uid))",
+        "views": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && data.exists()"
+          }
+        },
+        "acks": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('sessions').child($room).child('views').child($uid).child('revision').val() && newData.isNumber()"
+          }
+        }
+      }
+    },
+    "bridgeRooms": {
+      "$room": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && data.exists() && newData.exists() && data.child('owner').val() === auth.uid",
+        ".validate": "newData.hasChildren(['owner','epoch','revision','bindings','members']) && newData.child('owner').val() === data.child('owner').val() && newData.child('epoch').val() === data.child('epoch').val() && newData.child('revision').isNumber() && newData.child('revision').val() === data.child('revision').val() + 1",
+        "public": {
+          ".read": "auth != null && root.child('bridgeRooms').child($room).child('members').child(auth.uid).exists()"
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('bridgeRooms').child($room).child('members').child($uid).exists() && data.child('generation').val() === root.child('bridgeRooms').child($room).child('members').child($uid).child('generation').val()"
+          }
+        },
+        "receipts": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('bridgeRooms').child($room).child('members').child($uid).exists() && data.child('generation').val() === root.child('bridgeRooms').child($room).child('members').child($uid).child('generation').val()"
+          }
+        }
+      }
+    }
+  }
+}

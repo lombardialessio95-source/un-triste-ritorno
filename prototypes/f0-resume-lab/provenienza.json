@@ -1,17 +1,17 @@
 {
   "sav/store.mjs": {
-    "commit": "a15d9e8addd08f844ac105a60668881b599204f1",
-    "tree": "16dc75d55f1a60d8769db025aeaa893d2405fdea",
+    "commit": "4414dbd1c5a9543e398d6285fc68bef673e2666b",
+    "tree": "831795c22d2ffd98f5b023c54b11a5dba900702c",
     "path": "prototypes/f0-save/store.mjs",
-    "blob": "a04f5b358895de5e24b2679b116c33a19a1f384d",
-    "source_sha256": "b8520f9814c38d6f57ed3bb917bed3ab5c66b76ebe16c6bfbaff466cac154953",
-    "candidate_sha256": "b8520f9814c38d6f57ed3bb917bed3ab5c66b76ebe16c6bfbaff466cac154953",
+    "blob": "9a9f46e6a247624d16d6726d0021235d6fce482c",
+    "source_sha256": "c0e8774c0eaaa9f6c9539064b131f7f6b7b0bf77f3740803adb2fa3b5d143283",
+    "candidate_sha256": "c0e8774c0eaaa9f6c9539064b131f7f6b7b0bf77f3740803adb2fa3b5d143283",
     "identical": true,
     "adaptation": "identico"
   },
   "sav/schema.mjs": {
-    "commit": "a15d9e8addd08f844ac105a60668881b599204f1",
-    "tree": "16dc75d55f1a60d8769db025aeaa893d2405fdea",
+    "commit": "4414dbd1c5a9543e398d6285fc68bef673e2666b",
+    "tree": "831795c22d2ffd98f5b023c54b11a5dba900702c",
     "path": "prototypes/f0-save/schema.mjs",
     "blob": "3807e4de4439889f2cba468f3f5bf724cb558b41",
     "source_sha256": "05d9b40dc25f1254ab9f58c7e9a1e39f5cd0968e7ac493cc70e48b876d722713",
@@ -20,8 +20,8 @@
     "adaptation": "namespace schema e campo recovery privato, con la stessa transazione di salvataggio"
   },
   "sav/fixture.mjs": {
-    "commit": "a15d9e8addd08f844ac105a60668881b599204f1",
-    "tree": "16dc75d55f1a60d8769db025aeaa893d2405fdea",
+    "commit": "4414dbd1c5a9543e398d6285fc68bef673e2666b",
+    "tree": "831795c22d2ffd98f5b023c54b11a5dba900702c",
     "path": "prototypes/f0-save/fixture.mjs",
     "blob": "a3e3e21130f3f8e9788bc0993eeeac356323f2e6",
     "source_sha256": "777e4cce644382a8d18d821b2c96f92996bd358f805d4fa35c40567135912e1f",
@@ -30,22 +30,22 @@
     "adaptation": "identico"
   },
   "rec/recovery.mjs": {
-    "commit": "99225dcec16525e57de28a6cec21105324ded606",
-    "tree": "227f567c14154a8e63ea5ad5cddc8139bd8e1dfd",
+    "commit": "0687a276fadf0b320894f234a3bbb7ab8f3c9fd8",
+    "tree": "0fa8755e6f01fbac306c4cdf61237ec80483e083",
     "path": "prototypes/f0-recovery/recovery.mjs",
-    "blob": "6fb180fa5f7d83bc0d9725cabe980ec317d6c144",
-    "source_sha256": "ccc118ddb8d0c27c29baf857f670210b49aa5f2cd5dad0a7b909a41e847c5c74",
-    "candidate_sha256": "9bf4787340f58289f6566264ab6d2686054bcff2abd738ff2e86f3ecce13aa74",
+    "blob": "529b95716c50d1a925a66685d947b30740125749",
+    "source_sha256": "aa117ba6a882b8e22d46f2c964d68f332fb91e1c2d970d312f8a609b0fe48775",
+    "candidate_sha256": "f1f554cf0a6b1ca6b068de40f0e63384be7027446250cbd241265eb0f7c1e9f8",
     "identical": false,
-    "adaptation": "solo supporto fixture eliminazioni definitive e eccezione 174"
+    "adaptation": "eccezione fixture superstiti della regola 174; supporto REC-C ai piani sanitizzati e ai terminali tecnici preservato"
   },
   "server.mjs": {
-    "commit": "a15d9e8addd08f844ac105a60668881b599204f1",
-    "tree": "16dc75d55f1a60d8769db025aeaa893d2405fdea",
+    "commit": "4414dbd1c5a9543e398d6285fc68bef673e2666b",
+    "tree": "831795c22d2ffd98f5b023c54b11a5dba900702c",
     "path": "prototypes/f0-save/server.mjs",
     "blob": "f9b897db9ae45e4a3d999b042580388a90bd88f1",
     "source_sha256": "e3967711afafd509d0ca5eaaa67368b05bc04aad19a32f831b99a0b4dea1b087",
-    "candidate_sha256": "298e001e7528293ceda21c5cb311bb927f976623fc6e1af301c026bcacaa680e",
+    "candidate_sha256": "551a35ae0e9025ebf820a8938249daa3d1fea096cf6fd4400206c8db457113c8",
     "identical": false,
     "adaptation": "allowlist file del laboratorio e porta 41672"
   },
@@ -57,7 +57,7 @@
     "source_sha256": "014a9fd9b894ec746f3d458e7db43d15e579f7b70123bed0189b0f52f8dc9cac",
     "candidate_sha256": "df5a282e6f4e138c4b869805426bb67624f5805e4e3792654a27694f48da7300",
     "identical": false,
-    "adaptation": "porte/progetto/suite C; uscita dopo test per default, disattivabile"
+    "adaptation": "porte/progetto/suite C; modalità force-exit e naturale separate"
   },
   "emulator/local-auth.mjs": {
     "commit": "0687a276fadf0b320894f234a3bbb7ab8f3c9fd8",
@@ -78,5 +78,35 @@
     "candidate_sha256": "e6f25117026b65d29c69503a9e824610194eef37c9f7a2025081ca8e2acec156",
     "identical": true,
     "adaptation": "identico"
+  },
+  "rec/bridge.mjs": {
+    "commit": "0687a276fadf0b320894f234a3bbb7ab8f3c9fd8",
+    "path": "prototypes/f0-recovery/emulator/bridge.mjs",
+    "adaptation": "identico; raccordo nella sola istanza di laboratorio",
+    "tree": "0fa8755e6f01fbac306c4cdf61237ec80483e083",
+    "blob": "d17363183145899ce4718d4b07ecfe4927dbcab4",
+    "source_sha256": "574e1bc9d8132a402e023b399a64ecaf0b83f1ae8773ccc808582a2956f8ce68",
+    "candidate_sha256": "574e1bc9d8132a402e023b399a64ecaf0b83f1ae8773ccc808582a2956f8ce68",
+    "identical": true
+  },
+  "emulator/wire.mjs": {
+    "commit": "0687a276fadf0b320894f234a3bbb7ab8f3c9fd8",
+    "path": "prototypes/f0-recovery/emulator/wire.mjs",
+    "adaptation": "normalizza il binding UID non ancora assegnato nel cold start, assente in RTDB; mappe iniziali vuote",
+    "tree": "0fa8755e6f01fbac306c4cdf61237ec80483e083",
+    "blob": "02c4b6decf67043795d4af58836d8ff86f6a45f4",
+    "source_sha256": "e43225f4938de8af76d3498f421fb73c7f8362d4b4e0522bde250e4ddfc3abf7",
+    "candidate_sha256": "c1288038172bb85d415f89a5318d0b08b23fd99443593e834cb986433dea82dc",
+    "identical": false
+  },
+  "emulator/database.rules.json": {
+    "commit": "0687a276fadf0b320894f234a3bbb7ab8f3c9fd8",
+    "path": "prototypes/f0-recovery/emulator/database.rules.json",
+    "adaptation": "solo namespace ponte bridgeRooms adattato dal REC-C; sessions resta l’originale RESUME demo. Il file è solo per emulatore loopback",
+    "tree": "0fa8755e6f01fbac306c4cdf61237ec80483e083",
+    "blob": "7c1003526d9a487e2c132f0153c2d403d52b7019",
+    "source_sha256": "0f4588b0a32404603a8931d7db0f4bac700f70a159a3cde676a10b408285f83e",
+    "candidate_sha256": "f5bd40f46fd1bbc1e7e44b99919e2bcdcdac13b9f742c2a521a37ede71045f2b",
+    "identical": false
   }
 }
