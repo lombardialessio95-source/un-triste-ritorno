@@ -1,8 +1,8 @@
-// Versioned release configuration; intentionally inert.
+// Authorized F7 trial release configuration.
 // Enable ONLY after owner approval, Rules deployment and Spark verification.
 // API key is the public Web SDK key from the dedicated Firebase console, not a service account key.
 export const config=Object.freeze({
- enabled:false,
+ enabled:true,
  projectId:'un-triste-ritorno-c18a8',
  authDomain:'un-triste-ritorno-c18a8.firebaseapp.com',
  databaseURL:'https://un-triste-ritorno-c18a8-default-rtdb.europe-west1.firebasedatabase.app',
