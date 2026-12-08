@@ -1,0 +1,53 @@
+/** View projections only. Do not pass a campaign, credentials or raw remote state. */
+export type SectorId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type Coordinate = Readonly<{
+  id: string; label: string; kind: 'current' | 'visited' | 'excluded' | 'candidate';
+  selectable: boolean;
+}>;
+export type Resource = Readonly<{ label: string; value: string }>;
+export type Message = Readonly<{ title: string; text: string }>;
+export type Choice = Readonly<{ id: string; label: string; disabled?: boolean; hint?: string }>;
+export type Session = Readonly<{
+  state: 'active' | 'paused' | 'disconnected' | 'aligning';
+  detail?: string;
+}>;
+export type Galaxy = Readonly<{
+  sector: SectorId; cells: readonly Coordinate[]; selected?: string;
+}>;
+export type PublicRoom =
+  | Readonly<{ visibility: 'unexplored'; column: number; row: number }>
+  | Readonly<{ visibility: 'known'; column: number; row: number; title: string;
+      hint?: string; enemies?: readonly string[] }>;
+export type TabletScreen =
+  | Readonly<{ view: 'menu'; intro: string; choices: readonly Choice[] }>
+  | Readonly<{ view: 'lobby'; title: string; roomCode?: string; attendance: string;
+      roster: readonly Readonly<{ name: string; status: string }>[]; choices: readonly Choice[] }>
+  | Readonly<{ view: 'board'; title: string; phase: string; session: Session;
+      resources: readonly Resource[]; galaxy: Galaxy; messages?: readonly Message[]; choices?: readonly Choice[] }>
+  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[] }>
+  | Readonly<{ view: 'event' | 'log'; title: string; entries: readonly Message[] }>
+  | Readonly<{ view: 'pause'; session: Session }>;
+
+export type PhoneCharacter = Readonly<{
+  id: string; name: string; role: string; symbol?: string;
+  stats: readonly Resource[]; equipment: readonly string[];
+}>;
+export type PhoneScreen =
+  | Readonly<{ view: 'join'; detail?: string; submitting?: boolean }>
+  | Readonly<{ view: 'terminal'; session: Session; title: string;
+      characters: readonly Readonly<Pick<PhoneCharacter, 'id' | 'name' | 'role'>>[];
+      selected?: PhoneCharacter; actions: readonly Choice[]; messages?: readonly Message[] }>
+  | Readonly<{ view: 'pause'; session: Session }>;
+
+export type TabletIntents = Readonly<{
+  onChoice?(id: string): void;
+  onSector?(sector: SectorId): void;
+  onCoordinate?(id: string): void;
+  onReconnect?(): void;
+}>;
+export type PhoneIntents = Readonly<{
+  onJoin?(input: Readonly<{ roomCode: string; name: string }>): void;
+  onCharacter?(id: string): void;
+  onAction?(id: string): void;
+  onReconnect?(): void;
+}>;
