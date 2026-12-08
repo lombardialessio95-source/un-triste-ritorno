@@ -17,6 +17,7 @@ export class GameplayWire{
  private offs:(()=>void)[]=[];private current:Photo|undefined;
  private pending:Pending|undefined;private acknowledged=false;private needsSave=false;private work:Promise<void>|undefined;
  private readonly root:string;
+ private hostInFlight=false;
  constructor(private readonly t:Transport,private readonly managed:ManagedSession,private readonly bridge:GameplayBridge,private readonly changed:()=>void=()=>{}){
   this.root=roomRoot(managed.code);
  }
@@ -37,7 +38,7 @@ export class GameplayWire{
  }
  private async loop(){
   try{while(this.live&&!this.fault&&this.dirty){this.dirty=false;await this.step();}}
-  catch{this.fail();}
+  catch{if(this.pending||this.needsSave||this.hostInFlight||this.managed.session.phase==='active')this.fail();else{this.bridge.suspend();this.current=undefined;this.acknowledged=false;}}
   finally{this.busy=false;this.changed();}
  }
  private async align():Promise<readonly VerifiedBinding[]>{
@@ -106,11 +107,12 @@ export class GameplayWire{
    const b=await this.align(),first=b[0]!;
    const a=(await this.read('gameAcks')??{}) as Record<string,string>;
    if(!b.every(x=>a[x.uid]===this.current?.stamp)){this.acknowledged=false;return {status:'stale',revision:this.bridge.revision};}
+   this.hostInFlight=true;
    const r=this.bridge.host(first.generation,{epoch:first.epoch,id:crypto.randomUUID(),revision:this.bridge.revision,action:{id}});
    await this.publish(b);
    if(r.status==='accepted'&&this.isBoundary())await this.saveBoundary();
-   return r;
-  }catch(e){this.fail();throw e;}
+   this.hostInFlight=false;return r;
+  }catch(e){if(this.hostInFlight||this.managed.session.phase==='active')this.fail();else this.bridge.suspend();throw e;}
   finally{this.busy=false;this.changed();this.kick();}
  }
 }
