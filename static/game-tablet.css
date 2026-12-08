@@ -1,0 +1,29 @@
+.plancia { max-width: 64rem; }
+.plancia [hidden] { display: none !important; }
+.plancia .top,.plancia .actions { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; }
+.plancia .top { justify-content:space-between; margin-bottom:1rem; }
+.plancia .top h1 { margin:0; }
+.plancia .card,.plancia dialog { background:#101319; color:#f5f6f8; border:1px solid #64758a; border-radius:.75rem; padding:clamp(.9rem,3vw,1.5rem); margin-block:1rem; overflow-wrap:anywhere; }
+.plancia dialog { max-width:min(30rem,calc(100% - 2rem)); box-sizing:border-box; margin:auto; }
+.plancia dialog::backdrop { background:#000; }
+.plancia button,.plancia select,.plancia input:not([type=checkbox]),.plancia summary { font:inherit; min-height:48px; box-sizing:border-box; }
+.plancia button { padding:.65rem .95rem; margin:.35rem .15rem .35rem 0; cursor:pointer; }
+.plancia button:disabled { cursor:default; opacity:.64; }
+.plancia .primary { background:#9de3ff; color:#08131a; border-color:#9de3ff; font-weight:700; }
+.plancia label:not(#game-admin label) { display:block; margin:.65rem 0 .2rem; }
+.plancia .card input,.plancia .card select { width:100%; max-width:32rem; margin:0 0 .5rem; }
+.plancia select { background:#161616; color:#fff; border:1px solid #888; border-radius:.3rem; padding:.6rem; }
+.plancia input[type=radio] { min-height:0 !important; width:auto; margin:0 .65rem 0 0; }
+.plancia summary { display:list-item; padding:.65rem 0; cursor:pointer; }
+.plancia :focus-visible { outline:3px solid #9de3ff; outline-offset:3px; }
+.plancia #campaign-list,.plancia #lobby-names { list-style:none; padding:0; }
+.plancia #campaign-list label,.plancia #lobby-names li { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:48px; border-bottom:1px solid #536172; padding:.35rem; }
+.plancia #campaign-list label { justify-content:flex-start; cursor:pointer; }
+.plancia #personal-code { display:block; padding:.75rem; font:700 1.05rem ui-monospace,monospace; word-break:break-all; user-select:all; }
+.plancia #campaign-status:empty,.plancia #game-sync-alert:empty,.plancia #invite-status:empty { display:none; }
+.plancia #campaign-status { border-left:4px solid #9de3ff; padding:.6rem; margin-block:1rem; }
+.plancia .options { margin-top:.8rem; }
+@media (max-width:32rem) {
+ .plancia #home button,.plancia .actions button { width:100%; }
+ .plancia .top h1 { font-size:1.5rem; }
+}

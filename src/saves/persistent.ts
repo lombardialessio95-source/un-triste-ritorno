@@ -59,6 +59,18 @@ function domain(x:unknown,campaignId:string,players:readonly DurablePlayer[]):No
   if(ids.length!==players.length||new Set(ids).size!==players.length||players.some(p=>!ids.includes(p.playerId)))return fail();
   return Object.freeze({version:d.version,snapshot});
 }
+// Display-only metadata in the already versioned, checksummed snapshot.
+// Old readers ignore this optional key; it is never part of a public projection.
+export type CampaignLabel=Readonly<{name:string;createdAt:number}>;
+export function campaignLabel(cp:Durable):CampaignLabel|undefined{
+  const snapshot=cp.domain?.snapshot;
+  if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return;
+  const label=(snapshot as Record<string,Json>).campaignLabel;
+  if(!label||typeof label!=='object'||Array.isArray(label))return;
+  const {name,createdAt}=label as Record<string,Json>;
+  if(typeof name==='string'&&name===name.trim()&&name.length>=1&&name.length<=60&&
+      typeof createdAt==='number'&&Number.isSafeInteger(createdAt)&&createdAt>0&&createdAt<=8640000000000000)return {name,createdAt};
+}
 function body(x:unknown):Body{
   if(!x||typeof x!=='object'||Array.isArray(x))return fail();
   const v=x as Record<string,unknown>;
@@ -103,6 +115,10 @@ export function lineage(parent:Durable,child:Durable):boolean{
 export async function successor(parent:Durable,pingTotal:number,checkpointId:string=crypto.randomUUID(),nextDomain?:Durable['domain']):Promise<Durable>{
   const p=await parseDurable(JSON.stringify(parent));
   if(p.schema===4&&(!nextDomain||nextDomain.version!==p.domain?.version)||p.schema!==4&&nextDomain) return fail();
+  const label=campaignLabel(p),snapshot=nextDomain?.snapshot;
+  if(label&&nextDomain&&snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot)){
+    nextDomain={...nextDomain,snapshot:{...snapshot,campaignLabel:label}};
+  }
   const child=await seal({schema:p.schema,...(nextDomain?{domain:nextDomain}:{}),...(p.players?{players:p.players}:{}),campaignId:p.campaignId,checkpointId,previousId:p.checkpointId,generation:p.generation+1,boundary:'consolidated',pingTotal});
   if(!lineage(p,child))return fail();return child;
 }
