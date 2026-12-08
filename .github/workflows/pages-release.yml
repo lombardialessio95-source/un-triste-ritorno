@@ -1,6 +1,11 @@
 name: F7 - Pubblicazione di prova
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages-release.yml'
+      - 'static/game-firebase-config.mjs'
 permissions:
   contents: read
   pages: write
