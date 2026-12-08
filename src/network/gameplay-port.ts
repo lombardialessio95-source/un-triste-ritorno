@@ -9,7 +9,7 @@ export function canonical(value:unknown):string {
     if(typeof v==='number'&&Number.isFinite(v))return v;
     if(Array.isArray(v))return v.map(normalize);
     if(v&&typeof v==='object'&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null)){
-      return Object.fromEntries(Object.keys(v).sort().map(k=>[k,normalize((v as Record<string,unknown>)[k])]));
+      return Object.fromEntries(Object.keys(v).filter(k=>(v as Record<string,unknown>)[k]!==undefined).sort().map(k=>[k,normalize((v as Record<string,unknown>)[k])]));
     }
     throw Error('Non JSON domain value');
   }
