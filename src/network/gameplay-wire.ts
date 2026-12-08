@@ -15,12 +15,12 @@ type Pending={uid:string;id:string;receipt:string;boundary:boolean};
 export class GameplayWire{
  private live=true;private busy=false;private dirty=false;private fault=false;
  private offs:(()=>void)[]=[];private current:Photo|undefined;
- private pending:Pending|undefined;private needsSave=false;private work:Promise<void>|undefined;
+ private pending:Pending|undefined;private acknowledged=false;private needsSave=false;private work:Promise<void>|undefined;
  private readonly root:string;
  constructor(private readonly t:Transport,private readonly managed:ManagedSession,private readonly bridge:GameplayBridge,private readonly changed:()=>void=()=>{}){
   this.root=roomRoot(managed.code);
  }
- get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.needsSave&&this.managed.session.phase==='active'&&!!this.current;}
+ get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.needsSave&&this.managed.session.phase==='active'&&!!this.current&&this.acknowledged;}
  get view(){return this.bridge.tabletView();}
  get failed(){return this.fault;}
  private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,5000);}
@@ -60,14 +60,14 @@ export class GameplayWire{
    if(canonical(await this.read('gamePrivate/'+b.uid))!==canonical(patch['gamePrivate/'+b.uid]))throw Error('Private view uncertain');
   }
   if(receipt&&await this.read('gameReceipts/'+receipt.uid+'/'+receipt.id)!==receipt.receipt)throw Error('Receipt uncertain');
-  this.current=pub;
+  this.current=pub;this.acknowledged=false;this.dirty=true;
  }
  private async saveBoundary(){
   this.needsSave=true;await this.managed.checkpoint('end-turn',crypto.randomUUID(),true);
   this.needsSave=false;this.current=undefined;
  }
  private async step(){
-  if(this.managed.session.phase!=='active'){this.bridge.suspend();this.current=undefined;return;}
+  if(this.managed.session.phase!=='active'){this.bridge.suspend();this.current=undefined;this.acknowledged=false;return;}
   const bindings=await this.align();
   if(!this.current||this.current.generation!==bindings[0]?.generation){
    await this.publish(bindings);return;
@@ -76,6 +76,7 @@ export class GameplayWire{
   const entries=(inbox??{}) as Record<string,Record<string,unknown>>;
   const done=(receipts??{}) as Record<string,Record<string,unknown>>;
   const ack=(acks??{}) as Record<string,string>;
+  this.acknowledged=bindings.every(b=>ack[b.uid]===this.current?.stamp);
   for(const b of bindings){
    for(const [id,raw] of Object.entries(entries[b.uid]??{})){
     if(done[b.uid]?.[id]!==undefined)continue;
@@ -104,7 +105,7 @@ export class GameplayWire{
   try{
    const b=await this.align(),first=b[0]!;
    const a=(await this.read('gameAcks')??{}) as Record<string,string>;
-   if(!b.every(x=>a[x.uid]===this.current?.stamp))throw Error('Attendere conferma delle viste');
+   if(!b.every(x=>a[x.uid]===this.current?.stamp)){this.acknowledged=false;return {status:'stale',revision:this.bridge.revision};}
    const r=this.bridge.host(first.generation,{epoch:first.epoch,id:crypto.randomUUID(),revision:this.bridge.revision,action:{id}});
    await this.publish(b);
    if(r.status==='accepted'&&this.isBoundary())await this.saveBoundary();
