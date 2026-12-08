@@ -1,0 +1,20 @@
+name: F0-INT targeted validation
+on:
+  push:
+    branches: [feature/F0-INT-gameplay]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node --test tests/f0-int.test.mjs
