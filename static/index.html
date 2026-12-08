@@ -1,1 +1,24 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Un triste ritorno</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Un triste ritorno</h1><p>Versione di prova multiplayer.</p><nav><p><a href="./game-tablet.html">Tablet — plancia e campagna</a></p><p><a href="./game-phone.html">Telefono — terminale personale</a></p></nav><p>Aprire una sola plancia sul tablet. Ogni giocatore accede dal proprio telefono con il codice stanza e il proprio nome.</p></main></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un triste ritorno</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+.menu a { display:block; border:1px solid #7a8991; border-radius:.45rem; padding:.85rem 1rem; color:#f2f7fa; text-decoration:none; }
+.menu a strong,.menu small { display:block; }
+.menu small { margin-top:.25rem; color:#d2dce2; font-size:.95rem; }
+.menu .trial { border-color:#9de3ff; }
+.menu a:focus-visible { outline:3px solid #9de3ff; outline-offset:3px; }
+</style>
+</head>
+<body><main>
+<h1>Un triste ritorno</h1>
+<nav class="menu" aria-label="Scegli come giocare">
+<p><a href="./game-tablet.html" aria-label="Gioca con gli amici sul tablet"><strong>Gioca con gli amici · Tablet</strong><small>Crea o riprendi una campagna.</small></a></p>
+<p><a href="./game-phone.html" aria-label="Entra nella partita dal telefono"><strong>Entra nella partita · Telefono</strong><small>Usa il link di invito o il codice della stanza.</small></a></p>
+<p><a href="./local-game/index.html" class="trial" aria-label="Modalità prova"><strong>Modalità prova</strong><small>Gioca da solo e passa da un giocatore all’altro. Non servono telefoni o codici.</small></a></p>
+</nav>
+</main></body>
+</html>

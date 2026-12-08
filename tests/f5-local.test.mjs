@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium }=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE??'playwright');
 const folder=fileURLToPath(new URL('../dist/',import.meta.url));
 const types={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml'};
-test('local tablet and phones complete a real planetary turn on the application modules',async t=>{
+test('POST-06: menu practice mode, one device, real planetary turn and event without Firebase',async t=>{
  const server=createServer(async(req,res)=>{
    try{
      const path=resolve(folder,'.'+new URL(req.url,'http://127.0.0.1').pathname);
@@ -30,14 +30,22 @@ test('local tablet and phones complete a real planetary turn on the application 
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const problems=[];
  page.on('pageerror',e=>problems.push(e.message));
- await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(problems.push('external'),route.abort()));
- await page.goto(origin+'/local-game/index.html');
+ await page.routeWebSocket(/.*/,ws=>{problems.push('websocket');ws.close();});
+ await page.route('**/*',route=>{
+  const u=new URL(route.request().url());
+  return u.origin===origin&&!u.pathname.includes('/network/')?route.continue():(problems.push('unexpected net'),route.abort());
+ });
+ await page.goto(origin+'/index.html');
+ const stores=()=>page.evaluate(async()=>JSON.stringify({idb:(await indexedDB.databases()).map(x=>x.name).sort(),local:Object.fromEntries(Object.entries(localStorage)),session:Object.fromEntries(Object.entries(sessionStorage))}));
+ const before=await stores();
+ await page.getByRole('link',{name:'Modalità prova',exact:true}).click();
+ assert.match(page.url(),/\/local-game\/index\.html$/);
  const hit=label=>page.getByRole('button',{name:label,exact:true}).click({timeout:3500});
  const routes=createGalaxy(localSettings.random,1234567,localLayout).galaxy.locations;
  const planet=Object.keys(routes).find(k=>k.startsWith('1')&&routes[k]==='planet');
  const event=Object.keys(routes).find(k=>k.startsWith('1')&&routes[k]==='event');
  assert.ok(planet&&event);
- async function surface(id){await page.getByLabel('Superficie locale').selectOption(id);}
+ async function surface(id){await page.getByLabel('Gioca come').selectOption(id);}
  await hit('Avvia partita locale');
  assert.equal(await page.getByRole('img',{name:'Introduzione della campagna'}).count(),1);
  await page.getByText('Voce e lettura',{exact:true}).click();
@@ -84,6 +92,7 @@ test('local tablet and phones complete a real planetary turn on the application 
  const guide=await page.request.get(origin+'/local-game/guida/index.html');assert.equal(guide.status(),200);
  const cover=await page.request.get(origin+'/local-game/assets/cover.svg');assert.equal(cover.status(),200);
  const speech=await page.request.get(origin+'/local-game/audio/narrator.mjs');assert.equal(speech.status(),200);
+ assert.equal(await stores(),before);
  assert.deepEqual(problems,[]);
 });
 

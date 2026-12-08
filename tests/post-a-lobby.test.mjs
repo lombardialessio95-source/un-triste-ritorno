@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import {createCampaign,downloadCampaign} from './post-a-helpers.mjs';
 
-test('POST-A: guided twelve-player campaign, private codes, linked phones and old backup',{timeout:240000},async(t)=>{
+test('POST-05: short codes, twelve real SDK connections and legacy backup recovery',{timeout:240000},async(t)=>{
  const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
  const server=createServer(async(req,res)=>{
   try{
@@ -48,9 +48,10 @@ test('POST-A: guided twelve-player campaign, private codes, linked phones and ol
    await tablet.getByRole('button',{name:'Esci dallo schermo intero',exact:true}).click();
    await wait(()=>tablet.evaluate(()=>!document.fullscreenElement),'exit fullscreen');
   }
-  const codes=await createCampaign(tablet,'Dodici verso casa',names);
+  const codes=await createCampaign(tablet,'Dodici verso casa',names,{validate:true});
   await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'room created automatically');
-  assert.equal(await tablet.locator('#personal-code').textContent(),'');
+  assert.equal(await tablet.locator('#code-dialog').count(),0);
+  assert.notEqual(await tablet.locator('#recovery-code').getAttribute('type'),'password');
   assert.equal(await tablet.locator('#lobby-names li').count(),12);
   assert.match(await tablet.locator('#lobby-names').textContent(),/Manca/);
   assert.equal(await tablet.locator('#begin-managed').isEnabled(),false);
@@ -84,10 +85,12 @@ test('POST-A: guided twelve-player campaign, private codes, linked phones and ol
   assert.equal(current.players.length,12);assert.equal(current.domain.snapshot.campaignLabel.name,'Dodici verso casa');
   assert.equal(codes.some(code=>JSON.stringify(current).includes(code)),false);
   // Generate an older schema-4 backup without the optional display metadata.
-  const old=await tablet.evaluate(async()=>{
+  const legacy=await tablet.evaluate(async()=>{
    const {prepareGame}=await import('/game/f5/session-port.js');
-   return (await prepareGame(['Uno','Due','Tre'])).checkpoint;
+   return prepareGame(['Uno','Due','Tre']);
   });
+  const old=legacy.checkpoint;
+  assert.match(legacy.codes[0].code,/^[a-f0-9]{32}$/);
   await tablet.reload();await tablet.locator('#choose-import').click();
   tablet.on('dialog',d=>d.accept());
   await tablet.locator('#backup-file').setInputFiles({name:'compatibile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
@@ -101,6 +104,14 @@ test('POST-A: guided twelve-player campaign, private codes, linked phones and ol
   await tablet.locator('#open-campaign').click();
   await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'old archive reopened');
   assert.deepEqual(JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),old);
+  const oldRoom=await tablet.locator('#managed-room').textContent();
+  const oldPhone=await page(await context({width:390,height:844}),'/game-phone.html#stanza='+oldRoom);
+  await oldPhone.locator('#name').fill('Uno');await oldPhone.locator('#join').click();
+  await tablet.locator('#confirm-phone summary').click();
+  await tablet.locator('#pending-player').selectOption({label:'Uno'});
+  await tablet.locator('#recovery-code').fill(legacy.codes[0].code);
+  await tablet.locator('#recover-seat').click();
+  await wait(()=>oldPhone.locator('#surface').isVisible(),'preserved legacy code links a phone');
   assert.deepEqual(errors,[]);
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 });

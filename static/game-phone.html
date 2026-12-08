@@ -5,10 +5,19 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Un triste ritorno — Entra in partita</title>
  <link rel="stylesheet" href="./style.css">
+ <style>
+  .game-phone-heading { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+  .game-phone-heading h1 { margin:0; }
+  #phone-fullscreen { min-height:44px; }
+ </style>
 </head>
 <body>
  <main>
-  <h1>Entra in partita</h1>
+  <header class="game-phone-heading">
+   <h1>Entra in partita</h1>
+   <button id="phone-fullscreen" type="button">Schermo intero</button>
+  </header>
+  <p id="phone-fullscreen-message" role="status" hidden></p>
   <form id="join-form" novalidate>
    <p id="invite-hint">Inserisci il codice che vedi sul tablet e scrivi il tuo nome.</p>
    <p><label>Codice della stanza <input id="room" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label></p>

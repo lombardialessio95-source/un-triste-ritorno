@@ -1,5 +1,6 @@
+import {chosenPersonalCodes,normalizeRecoveryCode} from '../saves/recovery.js';
 import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign} from '../saves/local-authority.js';
-import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
+import {prepareGameWithCodes,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
 import {GameplayWire} from '../network/gameplay-wire.js';
 import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
 import {previewBackup,importBackup,downloadBackup,requestPersistentStorage} from '../saves/backup.js';
@@ -7,7 +8,7 @@ import {ManagedSession} from '../network/managed-session.js';
 import {PageLifetime} from './lifecycle.js';
 import type {AdministrativeChange} from '../game/f1/index.js';
 import {canonical,type Json} from '../network/gameplay-port.js';
-import {campaignLabel,genesisDomain,parseDurable,type Durable} from '../saves/persistent.js';
+import {campaignLabel,genesisDomain,parseDurable} from '../saves/persistent.js';
 import type {GameplayBridge} from '../network/gameplay-port.js';
 import {playerName} from '../network/rooms.js';
 import {setupTabletDevice} from './game-tablet-device.js';
@@ -19,7 +20,7 @@ const button=(id:string)=>el<HTMLButtonElement>(id);
 const input=(id:string)=>el<HTMLInputElement>(id);
 const status=el<HTMLElement>('campaign-status');
 let a:LocalAuthority|undefined,m:ManagedSession|undefined,t:Transport|undefined,busy=false,checkpointId:string|undefined;
-let prepared:Awaited<ReturnType<typeof prepareGame>>|undefined,delivery=0,off:()=>void=()=>{};
+let off:()=>void=()=>{};
 let wire:GameplayWire|undefined,bridge:GameplayBridge|undefined,sector:SectorId=1;
 const device=setupTabletDevice({fullscreenButton:button('tablet-fullscreen'),fullscreenMessage:el('tablet-fullscreen-message'),wakeMessage:el('tablet-wake-message')});
 const board=mountTablet(el('game-board')),dungeon=mountTablet(el('game-dungeon'));
@@ -68,12 +69,6 @@ function drawGame(){
  dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon},{});
 }
 let timer:ReturnType<typeof setTimeout>|undefined;
-const dialog=el<HTMLDialogElement>('code-dialog');
-document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='hidden'&&dialog.open&&prepared){
-  clearSecret();button('code-reveal').hidden=false;button('code-delivered').hidden=el('code-help').hidden=true;
- }
-});
 const phaseLabels:Record<string,string>={waiting:'In attesa dei giocatori',aligning:'Sto collegando i telefoni…',active:'Partita in corso',suspended:'Partita in pausa. Aspetta che tornino i giocatori.',terminated:'Partita chiusa'};
 const pages=['home','wizard','resume','import','session-panel'] as const;
 let view:(typeof pages)[number]='home',step=0,selected='',campaignTitle='',resuming=false,catalogRun=0;
@@ -81,10 +76,10 @@ let bindings:Record<string,string>|undefined,requests:Record<string,JoinRequest>
 const count=el<HTMLSelectElement>('player-count');
 for(let n=3;n<=12;n++)count.add(new Option(String(n),String(n)));
 const playerFields=el('player-fields');
-const filledNames:string[]=Array(12).fill('');
+const filledNames:string[]=Array(12).fill(''),filledCodes:string[]=Array(12).fill('');
 function message(s:string){if(scope.active)status.textContent=s;}
 function playResult(s:string){return s==='accepted'||s==='replay'?'Scelta registrata.':'Scelta non disponibile adesso.';}
-function clearSecret(){el('personal-code').textContent='';el('personal-code').hidden=true;input('recovery-code').value='';}
+function clearCode(){input('recovery-code').value='';}
 function screen(next:typeof view,focus?:string){
  view=next;for(const id of pages)el(id).hidden=id!==next;
  if(focus)el(focus).focus();
@@ -95,7 +90,11 @@ function namesFields(){
   const label=document.createElement('label');label.htmlFor='player-name-'+(i+1);label.textContent='Giocatore '+(i+1);
   const field=document.createElement('input');field.id=label.htmlFor;field.maxLength=60;field.value=filledNames[i]!;field.autocomplete='off';
   field.oninput=()=>{filledNames[i]=field.value;};
-  playerFields.append(label,field);
+  const codeLabel=document.createElement('label');codeLabel.htmlFor='player-code-'+(i+1);codeLabel.textContent='Codice personale del giocatore '+(i+1);
+  const code=document.createElement('input');code.id=codeLabel.htmlFor;code.type='text';code.maxLength=5;code.value=filledCodes[i]!;
+  code.autocomplete='off';code.autocapitalize='characters';code.spellcheck=false;code.placeholder='A1234';
+  code.oninput=()=>{filledCodes[i]=code.value;};
+  const player=document.createElement('div');player.className='player-entry';player.append(label,field,codeLabel,code);playerFields.append(player);
  }
 }
 function showStep(next:number){
@@ -107,7 +106,7 @@ function showStep(next:number){
  if(step===3){
   el('review-title').textContent=input('campaign-name').value.trim()+' · '+count.value+' giocatori';
   const list=el('review-list');list.replaceChildren();
-  for(const name of filledNames.slice(0,Number(count.value))){const li=document.createElement('li');li.textContent=name;list.append(li);}
+  for(const [i,name] of filledNames.slice(0,Number(count.value)).entries()){const li=document.createElement('li');li.textContent=name+' · '+filledCodes[i];list.append(li);}
  }
  el(step===0?'campaign-name':step===1?'player-count':step===2?'player-name-1':'wizard-title').focus();
 }
@@ -160,7 +159,7 @@ function draw(){
  el('session-name').textContent=campaignTitle;
  el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La stanza non è aperta.';
  document.querySelectorAll<HTMLButtonElement>('#home button,[data-home]').forEach(b=>b.disabled=busy);
- for(const id of ['new-campaign','wizard-back','import-backup'])button(id).disabled=busy||active||!!prepared;
+ for(const id of ['new-campaign','wizard-back','import-backup'])button(id).disabled=busy||active;
  button('open-campaign').disabled=busy||active||!selected;
  button('start-room').hidden=!active||remote||busy;
  button('start-room').disabled=busy||!active||remote;
@@ -225,51 +224,30 @@ async function catalog(){
   }
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent='Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');filledCodes.fill('');screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
 button('wizard-back').onclick=()=>{message('');if(step>0)showStep(step-1);else screen('home','choose-new');};
 el<HTMLFormElement>('wizard-form').onsubmit=e=>{
- e.preventDefault();if(busy||prepared)return;
+ e.preventDefault();if(busy)return;
  message('');
  if(step===0&&!input('campaign-name').value.trim()){message('Scrivi il nome della campagna.');input('campaign-name').focus();return;}
  if(step===2){
   const names=filledNames.slice(0,Number(count.value));
   try{names.forEach((name,i)=>{filledNames[i]=playerName(name);});}
   catch{message('Scrivi un nome valido per ogni giocatore.');return;}
+  try{chosenPersonalCodes(filledCodes.slice(0,names.length)).forEach((code,i)=>{filledCodes[i]=code;});}
+  catch(e){message(String((e as Error).message));return;}
  }
  if(step<3){showStep(step+1);return;}
  run(async()=>{
-  const p=await prepareGame(filledNames.slice(0,Number(count.value)));
+  const n=Number(count.value),p=await prepareGameWithCodes(filledNames.slice(0,n),filledCodes.slice(0,n));
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);
-  scope.ensure();prepared={...p,checkpoint};delivery=0;prepareCode();
- },'Non riesco a preparare la campagna. Riprova.');
-};
-function prepareCode(){
- const p=prepared?.checkpoint.players?.[delivery];if(!p)return;
- clearSecret();el('code-name').textContent='Codice personale: '+p.name;
- button('code-reveal').hidden=false;button('code-delivered').hidden=el('code-help').hidden=true;
- if(!dialog.open)dialog.showModal();
- button('code-reveal').focus();
-}
-button('code-reveal').onclick=()=>{
- const code=prepared?.codes[delivery];if(!code)return;
- el('personal-code').textContent=code.code;el('personal-code').hidden=false;
- button('code-reveal').hidden=true;button('code-delivered').hidden=el('code-help').hidden=false;
- button('code-delivered').focus();
-};
-function cancelCodes(){prepared=undefined;delivery=0;clearSecret();dialog.close();draw();button('new-campaign').focus();}
-button('code-cancel').onclick=cancelCodes;dialog.addEventListener('cancel',e=>{e.preventDefault();cancelCodes();});
-button('code-delivered').onclick=()=>{
- if(!prepared||!scope.active||el('personal-code').hidden)return;
- clearSecret();delivery++;
- if(delivery<prepared.codes.length){prepareCode();return;}
- const seed:Durable=prepared.checkpoint;prepared=undefined;dialog.close();
- run(async()=>{
-  adopt(await LocalAuthority.open(seed.campaignId,seed));
+  scope.ensure();adopt(await LocalAuthority.open(checkpoint.campaignId,checkpoint));
+  filledCodes.fill('');playerFields.replaceChildren();el('review-list').replaceChildren();
   resuming=false;await invitePlayers();
  },'Non riesco a salvare la nuova campagna. Riprova da questo tablet.');
 };
@@ -334,11 +312,12 @@ async function invitePlayers(){
 }
 button('start-room').onclick=()=>run(invitePlayers);
 button('share-invite').onclick=()=>{if(m?.active)void showGameInvite(m.code,input('invite-link'),el('invite-status'));};
-el<HTMLSelectElement>('pending-player').onchange=()=>{pickSeat();clearSecret();};
+el<HTMLSelectElement>('pending-player').onchange=()=>{pickSeat();clearCode();};
 button('recover-seat').onclick=()=>run(async()=>{
- const code=input('recovery-code').value.trim(),uid=el<HTMLSelectElement>('pending-player').value,id=el<HTMLSelectElement>('stable-player').value;
- clearSecret();
- if(!id||!uid||!code){message('Scegli il nome del giocatore e scrivi il suo codice personale.');return;}
+ const raw=input('recovery-code').value,code=normalizeRecoveryCode(raw),uid=el<HTMLSelectElement>('pending-player').value,id=el<HTMLSelectElement>('stable-player').value;
+ clearCode();
+ if(!id||!uid||!raw.trim()){message('Scegli il nome del giocatore e scrivi il suo codice personale.');return;}
+ if(!code){message('Usa una lettera e quattro numeri (A1234), oppure il vecchio codice completo.');return;}
  if(!m?.active||wire?.unresolved)throw Error('Room unavailable');
  await m.recover(uid,id,code);message('Telefono confermato.');
  if(!Object.keys(requests).some(uid=>!Object.values(bindings??{}).includes(uid)))el<HTMLDetailsElement>('confirm-phone').open=false;
@@ -365,6 +344,6 @@ button('terminate-managed').onclick=()=>run(async()=>{
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>m?.availability(false));
 document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
-function close(){device.setKeepAwake(false);wire?.close();clearSecret();prepared=undefined;off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function close(){device.setKeepAwake(false);wire?.close();clearCode();filledCodes.fill('');playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 draw();

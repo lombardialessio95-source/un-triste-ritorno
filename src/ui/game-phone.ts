@@ -1,5 +1,6 @@
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
 import {gameInviteCode} from './game-invite.js';
+import {setupFullscreen} from './game-tablet-device.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
 import {normalizeCode,playerName,requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
@@ -7,6 +8,7 @@ import {photo,unpack,type Photo} from '../network/gameplay-wire.js';
 import {canonical,type Json} from '../network/gameplay-port.js';
 import {readAuthoritative,bounded} from '../network/receipts.js';
 const scope=new PageLifetime(), el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
+setupFullscreen({fullscreenButton:el<HTMLButtonElement>('phone-fullscreen'),fullscreenMessage:el('phone-fullscreen-message')});
 const status=el('status'),surface=el('surface'),extra=el('extra'),mounted=mountPhone(surface);
 const say=(s:string)=>{status.textContent=s;};
 const roomInput=el<HTMLInputElement>('room'),nameInput=el<HTMLInputElement>('name');
@@ -101,7 +103,7 @@ function showEntry(){
  if(member&&admission?.status==='accepted'){say('Sei entrato. Attendi che la partita inizi sul tablet.');start();return;}
  if(admission?.status==='rejected'){say('La richiesta non è stata accettata sul tablet.');return;}
  if(admission?.status==='accepted'&&memberKnown&&!member){say('Questo telefono non è più collegato alla partita.');return;}
- say('Richiesta inviata. Falla confermare sul tablet.');
+ say('Richiesta inviata. Usa sul tablet il tuo codice personale per confermare il telefono.');
 }
 form.onsubmit=event=>{
  event.preventDefault();
