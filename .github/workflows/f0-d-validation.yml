@@ -5,11 +5,12 @@ on:
       - feature/F0-D-presenza-pausa
       - feature/F0-E-A-locale
       - feature/F0-E-BC-salvataggi
+      - feature/F0-E-DE-ripristino
 permissions:
   contents: read
 jobs:
   validate:
-    if: github.ref == 'refs/heads/feature/F0-D-presenza-pausa' || github.ref == 'refs/heads/feature/F0-E-A-locale' || github.ref == 'refs/heads/feature/F0-E-BC-salvataggi'
+    if: github.ref == 'refs/heads/feature/F0-D-presenza-pausa' || github.ref == 'refs/heads/feature/F0-E-A-locale' || github.ref == 'refs/heads/feature/F0-E-BC-salvataggi' || github.ref == 'refs/heads/feature/F0-E-DE-ripristino'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     defaults:

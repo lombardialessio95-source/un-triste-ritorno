@@ -1484,8 +1484,8 @@ test('F0EBC degraded backup, E-A migration, two invalid copies, future schemas a
      if(mode==='legacy'){const {archive,...old}=m;return old;}
      if(mode==='degraded')return {...m,archive:{...m.archive,previous:'{'}};
      if(mode==='both-invalid')return {...m,proof:'{',archive:{...m.archive,previous:'{'}};
-     if(mode==='future-current')return {...m,proof:'{"schema":3}'};
-     if(mode==='future-previous')return {...m,archive:{...m.archive,previous:'{"schema":3}'}};
+     if(mode==='future-current')return {...m,proof:'{"schema":4}'};
+     if(mode==='future-previous')return {...m,archive:{...m.archive,previous:'{"schema":4}'}};
      return {...m,archive:{...m.archive,previous:JSON.stringify(mode==='foreign'?foreign:other)}};
     });
     const before=await access(mode);
