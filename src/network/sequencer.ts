@@ -3,13 +3,15 @@ import {isCommand,token,type State} from '../core/schema.js';
 import {roomRoot,isPlayerId,type Admission,type Transport} from './rooms.js';
 import {bounded,readAuthoritative,sameReceipt,type Receipt} from './receipts.js';
 type Entry={uid:string;id:string;input:unknown};
-type Pending={entry:Entry;next:State;receipt:Receipt;patch:Record<string,unknown>};
+type Pending={entry:Entry;next:State;receipt:Receipt;patch:Record<string,unknown>;playerId?:string};
+export interface SessionPersistence {beforePublish():Promise<void>;allow(next:State):boolean;accepted(uid:string,input:unknown,next:State):Promise<void>;}
 export type SyncStatus='ready'|'processing'|'uncertain'|'stopped';
 // One owner instance per freshly created room. No recovery of existing rooms in F0-C.
 export class RoomSequencer{
   private readonly root:string;
   private state:State;
   private readonly seen=new Set<string>();
+  private readonly stableAccepted=new Set<string>();
   private readonly resolved=new Map<string,Receipt>();
   private readonly queue:Entry[]=[];
   private pending:Pending|undefined;
@@ -24,7 +26,7 @@ export class RoomSequencer{
   private listenerFailed=false;
   private stopListener:(()=>void)|undefined;
   private status:SyncStatus='ready';
-  constructor(private readonly t:Transport,code:string,epoch:string,private readonly changed:(s:State,status:SyncStatus)=>void=()=>{},private readonly active:()=>boolean=()=>true,private readonly timeout=5000){
+  constructor(private readonly t:Transport,code:string,epoch:string,private readonly changed:(s:State,status:SyncStatus)=>void=()=>{},private readonly active:()=>boolean=()=>true,private readonly timeout=5000,private readonly persistence?:SessionPersistence){
     this.root=roomRoot(code);this.state=initial(epoch);
   }
   get inFlight(){return this.sent.length>0;}
@@ -98,22 +100,24 @@ export class RoomSequencer{
   private async plan(e:Entry):Promise<Pending>{
     const allowed=await this.authorized(e.uid),input=e.input as {epoch?:unknown}|null;
     const epoch=token(input?.epoch)?input.epoch:this.state.epoch;
-    let reason:Receipt['reason']='invalid',next=this.state;
+    let reason:Receipt['reason']='invalid',next=this.state,playerId:string|undefined;
     if(!allowed)reason='revoked';
     else if(!isCommand(e.input)||e.input.id!==e.id)reason='invalid';
     else if(e.input.epoch!==this.state.epoch)reason='stale';
     else{
+      if(this.persistence){const a=await this.server('admissions/'+e.uid) as Admission|null;if(a?.status==='accepted')playerId=a.playerId;}
       const result=apply(this.state,e.uid,e.input);
       if(result.result==='duplicate')throw Error('Accepted ID missing terminal receipt');
-      if(result.result==='accepted'){reason='ok';next=result.state;}
+      if(result.result==='accepted'&&(!this.persistence||!!playerId&&!this.stableAccepted.has(playerId+':'+e.id)&&this.persistence.allow(result.state))){reason='ok';next=result.state;}
     }
     const receipt:Receipt={id:e.id,epoch,status:reason==='ok'?'accepted':'rejected',reason,counter:next.counter,notice:reason==='ok'?'PING accettato: '+e.id:'PING rifiutato: '+reason};
     const patch:Record<string,unknown>={[this.path(e)]:receipt};
     if(reason==='ok'){patch.public=project(next);patch['private/'+e.uid]={notice:receipt.notice};}
-    return {entry:e,next,receipt,patch};
+    return {entry:e,next,receipt,patch,playerId};
   }
-  private finish(p:Pending){
-    this.ensure();this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.sent.length=0;this.queue.shift();this.notify(this.blocked?'uncertain':'processing');
+  private async finish(p:Pending){
+    this.ensure();if(p.receipt.status==='accepted'&&this.persistence){await this.persistence.accepted(p.entry.uid,p.entry.input,p.next);this.ensure();if(p.playerId)this.stableAccepted.add(p.playerId+':'+p.entry.id);}
+    this.state=p.next;this.resolved.set(this.key(p.entry),p.receipt);this.pending=undefined;this.sent.length=0;this.queue.shift();this.notify(this.blocked?'uncertain':'processing');
   }
   private async reconcile(entry:Entry):Promise<boolean>{
     const r=await this.server(this.path(entry));
@@ -126,15 +130,16 @@ export class RoomSequencer{
       const privateData=await this.server('private/'+entry.uid) as {notice?:unknown}|null;
       if(privateData?.notice!==winner.receipt.notice)throw Error('Private projection mismatch; stop');
     }
-    this.finish(winner);return true;
+    await this.finish(winner);return true;
   }
   private async publish(p:Pending){
     this.ensure();
     if(this.paused||this.blocked||this.listenerFailed)throw Error('Publication gate closed');
+    if(this.persistence){await this.persistence.beforePublish();this.ensure();if(this.paused||this.blocked||this.listenerFailed)throw Error('Publication gate closed');}
     if(this.fence)p.patch.fence={generation:this.fence,uid:p.entry.uid,id:p.entry.id};
     if(!this.sent.some(x=>sameReceipt(x.receipt,p.receipt)))this.sent.push(p);
     await bounded(this.t.update(this.root,p.patch),this.timeout,this.abort.signal);
-    this.ensure();this.finish(p);
+    this.ensure();await this.finish(p);
   }
   private async run(){
     try{

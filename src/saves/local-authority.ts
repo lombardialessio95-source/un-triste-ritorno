@@ -1,4 +1,4 @@
-import {token,isCommand,type Command} from '../core/schema.js';
+import {token,isCommand,type Command,type State} from '../core/schema.js';
 import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
 
 // Local E-B/C archive. No game UI, RTDB, import/export, replay or automatic save.
@@ -223,6 +223,15 @@ export class LocalAuthority{
   }
   async exportConsolidated():Promise<string>{
     return this.operation(async()=>{await this.checked(()=>{});this.ensure();return JSON.stringify(this.checkpoint);});
+  }
+  // A room sequencer may adopt exactly one confirmed PING; no reconstruction from RTDB.
+  async adoptConfirmed(sender:string,input:unknown,confirmed:State):Promise<void>{
+    this.ensure();
+    const equal=(x:State,y:State)=>x.epoch===y.epoch&&x.counter===y.counter&&x.accepted.length===y.accepted.length&&x.accepted.every((v,i)=>v===y.accepted[i]);
+    if(equal(this.state.session,confirmed)){await this.assertCurrent();return;}
+    const proposed=this.plan(sender,input);
+    if(proposed.result!=='planned'||!proposed.plan||!this.pending||!equal(this.pending.next.session,confirmed)){void this.close();throw invalid();}
+    await this.promote(proposed.plan);
   }
   async promote(plan:PingPlan):Promise<void>{
     this.ensure();
