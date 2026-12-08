@@ -28,14 +28,15 @@ export class GameplayWire{
  private stopClock(){if(this.clockTimer!==undefined)clearTimeout(this.clockTimer);this.clockTimer=undefined;this.clockAt=undefined;this.clockGeneration=undefined;}
  private scheduleClock(){
   const configured=(this.hostView as {clockActive?:boolean}).clockActive===true;
-  if(!this.ready||!configured||!this.current){this.stopClock();return;}
+  if(!this.live||this.fault||this.managed.session.phase!=='active'||!configured||!this.current){this.stopClock();return;}
   const generation=this.current.generation;
   if(this.clockGeneration!==generation){this.stopClock();this.clockGeneration=generation;}
   this.clockAt??=performance.now();
   if(this.clockTimer!==undefined)return;
   this.clockTimer=setTimeout(()=>{
    this.clockTimer=undefined;
-   if(!this.ready||this.current?.generation!==generation||this.clockAt===undefined){this.stopClock();return;}
+   if(this.managed.session.phase!=='active'||this.current?.generation!==generation||this.clockAt===undefined){this.stopClock();return;}
+   if(!this.ready){this.scheduleClock();return;}
    const elapsedMs=Math.floor(performance.now()-this.clockAt);this.clockAt=undefined;
    if(elapsedMs>0)void this.hostAction({kind:'tick',elapsedMs}).catch(()=>{});
    else this.scheduleClock();
@@ -123,7 +124,7 @@ export class GameplayWire{
  async host(id:string){return this.hostAction({id});}
  async hostAction(action:Json){
   if(!this.ready||!this.current)throw Error('Gameplay not ready');
-  this.stopClock();this.busy=true;
+  this.busy=true;
   try{
    const b=await this.align(),first=b[0]!;
    const a=(await this.read('gameAcks')??{}) as Record<string,string>;
