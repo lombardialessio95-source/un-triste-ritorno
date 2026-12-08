@@ -88,6 +88,8 @@ export class GameplayBridge {
     if(!motor.host)throw Error('Host action unavailable');
     this.busy=true;try{return motor.host(request);}catch(e){this.failed=true;this.suspend();throw e;}finally{this.busy=false;}
   }
+  get canCheckpoint(){return !this.failed&&!this.busy&&this.engine.checkpoint()!==null;}
+  hostView():Json{const port=this.engine as GameplayPort&{hostView?:()=>unknown};return copyJson(port.hostView?.()??{});}
   tabletView():Json{return copyJson(this.engine.publicView());}
   phoneView(binding:VerifiedBinding):Json{
     if(!this.authorized(binding))throw Error('Binding not aligned');
