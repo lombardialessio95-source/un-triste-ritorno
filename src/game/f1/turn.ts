@@ -1,6 +1,6 @@
 import { append, getPlayer, getSlot, natural, operational, positive, procedures, reject } from './model.js';
 import type { Campaign, Decision, ID, Phase, Setup, Slot } from './model.js';
-import { applyMutiny, commandAuthority, recordDeaths, replaceCrew, transferTemporary } from './crew.js';
+import { applyMutiny, commandAuthority, participantStatus, recordDeaths, replaceCrew, transferTemporary } from './crew.js';
 
 export type Operation =
   | Readonly<{ kind:'heal'; actor:ID; target:ID }>
@@ -10,6 +10,7 @@ type ExternalStep = Exclude<Phase,'boundary'|'terminal'|'commanderConfirm'|'surv
 export type HostEffect =
   | Readonly<{ kind:'begin' }>
   | Readonly<{ kind:'finishOperations' }>
+  | Readonly<{ kind:'continueUnstaffed' }>
   | Readonly<{ kind:'replaceOpening'; choices:Parameters<typeof replaceCrew>[1] }>
   | Readonly<{ kind:'complete'; step:Exclude<ExternalStep,'navigation'> }>
   | Readonly<{ kind:'arrival'; hull:number; fuel:number; result:'continuing'|'winning' }>
@@ -82,6 +83,16 @@ export function applyHostEffect(s:Campaign,e:HostEffect,catalog:Setup['baseHp'])
       }
       if(s.phase==='return'&&s.slots.some(x=>x.life==='active'&&x.location!=='ship'))return reject(s,'return-pending');
       return next(s);
+    }
+    case 'continueUnstaffed': {
+      if(s.phase!=='commanderConfirm'||s.outcome||commandAuthority(s).kind!=='unavailable')return reject(s,'command');
+      const remaining=s.players.filter(p=>participantStatus(s,p.id)!=='eliminated');
+      const one=remaining[0];
+      const living=s.slots.filter(p=>p.life!=='eliminated');
+      if(remaining.length!==1||!one||participantStatus(s,one.id)!=='survivor'||!living.length||
+          living.some(p=>p.controller!==one.id||p.life!=='awaitingReplacement'||p.deaths!==1||p.diedTurn!==s.turn))
+        return reject(s,'command');
+      return next(s); // Moves through every normal end-turn effect/defeat gate and checkpoint.
     }
     case 'finishOperations':
       return s.phase==='operations'?next(s):reject(s,'phase');

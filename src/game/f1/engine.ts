@@ -30,13 +30,13 @@ export function createRun(state:Campaign,epoch:ID,baseHp:Setup['baseHp']) {
   const catalog=frozen({...baseHp});
   let campaign=frozen(state),revision=0,paused=false;
   const receipts=new Map<string,Entry>();
-  function execute<T>(request:Request<T>,scope:ID|null,apply:()=>Decision):Receipt {
+  function execute<T>(request:Request<T>,scope:ID|null,apply:()=>Decision,namespace='f1'):Receipt {
     if(!request||request.epoch!==epoch||!validId(request.id)||!natural(request.revision)||
       (scope!==null&&!validId(scope)))return {status:'invalid',revision};
     let fingerprint:string;
     try { fingerprint=JSON.stringify(intent(request.action)); }
     catch {return {status:'invalid',revision};}
-    const key=JSON.stringify([scope,request.id]);
+    const key=JSON.stringify([namespace,scope,request.id]);
     const seen=receipts.get(key);
     if(seen) {
       if(seen.fingerprint!==fingerprint)return {status:'collision',revision};
@@ -57,13 +57,20 @@ export function createRun(state:Campaign,epoch:ID,baseHp:Setup['baseHp']) {
     snapshot:()=>campaign, revision:()=>revision, isPaused:()=>paused,
     /** In future F0 determines when all expected devices are aligned. This switch only freezes F1. */
     setPaused(value:boolean) { if(typeof value!=='boolean')throw Error('pause-state');paused=value; },
-    submit(player:ID,request:Request<Operation>):Receipt {
+    submit(player:ID,request:Request<Operation>,guard?:()=>string|undefined):Receipt {
       if(!validId(player)||!request?.action||!['heal','repair','confirmEnd'].includes(request.action.kind))
         return {status:'invalid',revision};
-      return execute(request,player,()=>applyOperation(campaign,player,request.action));
+      return execute(request,player,()=>{
+        const reason=guard?.();return reason?{state:campaign,reason}:applyOperation(campaign,player,request.action);
+      });
+    },
+    /** Trusted application plug-in; player identity and resolver never come from the transport. */
+    resolve<T>(request:Request<T>,actor:ID|null,rule:(current:Campaign)=>Decision):Receipt {
+      if(actor!==null&&!validId(actor))return {status:'invalid',revision};
+      return execute(request,actor,()=>rule(campaign),actor===null?'extension':'f1');
     },
     apply(request:Request<HostEffect>):Receipt {
-      if(!request?.action||!['begin','finishOperations','replaceOpening','complete','arrival','closeSurvival','sealJournal',
+      if(!request?.action||!['begin','finishOperations','continueUnstaffed','replaceOpening','complete','arrival','closeSurvival','sealJournal',
         'harm','death','mutinyResolved','temporaryControl','privateMessage'].includes(request.action.kind))
         return {status:'invalid',revision};
       return execute(request,null,()=>applyHostEffect(campaign,request.action,catalog));
