@@ -1,4 +1,4 @@
-import { newVoyage } from '../f2/index.js';
+import { newVoyage, resumeVoyage } from '../f2/index.js';
 import type { Coordinate, Digit, PuzzleKind, Voyage } from '../f2/index.js';
 import { createDungeon } from '../f3/expedition-dungeon.js';
 import { expeditionAction, expeditionPersonal, expeditionPublic, prepareExpedition, reconcileExpedition } from '../f3/expedition.js';
@@ -17,8 +17,7 @@ import { localLayout, localSettings, random } from './local-config.js';
 
 type W=Voyage<number>;
 type Events=ReturnType<typeof emptySpaceEvents>;
-type Module=Readonly<{exp:Expedition|null;battles:readonly Battle[];people:People;events:Events;marks:readonly string[];curseAdvice?:Readonly<{option:'repair'|'decline';official:ID}>;advice?:Readonly<{service:'repair'|'heal';official:ID}>}>;
-const epoch='locale';
+type Module=Readonly<{config?:Readonly<{puzzle:PuzzleKind;baseHp:Setup['baseHp']}>;exp:Expedition|null;battles:readonly Battle[];people:People;events:Events;marks:readonly string[];curseAdvice?:Readonly<{option:'repair'|'decline';official:ID}>;advice?:Readonly<{service:'repair'|'heal';official:ID}>}>;
 const read=(w:W)=>w.modules?.local as Module|undefined;
 const pack=(w:W,m:Module):W=>({...w,modules:{...w.modules,local:m}});
 const ctx=(w:W,m:Module)=>({catalog:w.catalog,enemies:Object.fromEntries(m.battles.map(b=>[b.room,b.enemies.filter(e=>e.hp>0).length])),
@@ -59,8 +58,11 @@ const phaseName:Record<Campaign['phase'],string>={boundary:'Confine del turno',o
  return:'Rientro',commanderConfirm:'Conferma del comandante',mirrorPenalty:'Penalità dello specchio',alienDebt:'Debito alieno',
  hiddenFuel:'Recupero del carburante',survival:'Verifica di sopravvivenza',expiry:'Scadenze',journal:'Diario',terminal:'Partita conclusa'};
 
-export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
- const game=newVoyage(setup,epoch,{...localSettings,afterEffect:observe},1234567,localLayout);
+export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readonly<{epoch?:string;seed?:number;snapshot?:W}>={}) {
+ const epoch=options.epoch??'locale';
+ const settings={...localSettings,baseHp:setup.baseHp,afterEffect:observe};
+ const game=options.snapshot?resumeVoyage(options.snapshot,epoch,settings):newVoyage(setup,epoch,settings,options.seed??1234567,localLayout);
+ if(options.snapshot&&!read(options.snapshot))throw Error('Missing cumulative domain');
  let seq=0;
  const req=<T>(action:T)=>({epoch,id:'local_'+(++seq),revision:game.revision(),action});
  const now=game.inspectModule, mod=()=>read(now())!;
@@ -69,9 +71,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
  const f1=(a:Parameters<typeof game.applyF1>[0]['action'])=>receipt(game.applyF1(req(a)));
  const f2=(a:Parameters<typeof game.apply>[0]['action'])=>receipt(game.apply(req(a)));
  const submit=(p:ID,a:Parameters<typeof game.submit>[1]['action'])=>receipt(game.submit(p,req(a)));
- work(null,{kind:'initialise'},w=>{
+ if(!options.snapshot)work(null,{kind:'initialise'},w=>{
    const p=newPeople(w.campaign,random,w.random);
-   return pack({...w,random:p.state},{people:p.people,events:emptySpaceEvents(),exp:null,battles:[],marks:[]});
+   return pack({...w,random:p.state},{config:{puzzle,baseHp:setup.baseHp},people:p.people,events:emptySpaceEvents(),exp:null,battles:[],marks:[]});
  });
  const people=(actor:ID|null,a:PeopleAction)=>work(actor,a,(w,input)=>{
    const m=read(w)!;const n=reducePeople(w.campaign,m.people,actor,input);
@@ -372,7 +374,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
        enemies:Array.from({length:r.enemies},(_,i)=>'Nemico '+(i+1))} as PublicRoom:
      {visibility:'unexplored',column:r.column,row:r.row});
  }
- return {publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
+ return {revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
    phaseLabel:()=>phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,publicMessages,personalMessages,publicDungeon,
@@ -387,4 +389,18 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory') {
    dispatch:(p:ID,slots:readonly ID[],medical:number)=>expedition(p,{kind:'dispatch',slots,medical}),
    checkpoint:game.checkpoint,
  };
+}
+
+/** Only a validated consolidated snapshot on the trusted tablet may be restored. */
+export function restoreLocal(snapshot:unknown,epoch:string) {
+ const w=snapshot as W;
+ if(!w||!w.campaign||!Number.isInteger(w.random)||w.random<=0||w.random>0xffffffff||
+    !w.galaxy||!Array.isArray(w.catalog)||!Array.isArray(w.clues)||!Array.isArray(w.challenges)||
+    !w.effects||!w.ballot||!w.passive)throw Error('Incomplete voyage');
+ const m=read(w),cfg=m?.config;
+ if(!m||!cfg||!['memory','number','symbols','logic'].includes(cfg.puzzle)||!m.people||!m.events||!Array.isArray(m.battles)||!Array.isArray(m.marks))throw Error('Incomplete modules');
+ const campaign=w.campaign;
+ if(!Array.isArray(campaign.players)||!Array.isArray(campaign.slots)||!campaign.ship||!Array.isArray(campaign.journal)||
+    !Array.isArray(campaign.armory)||!Array.isArray(campaign.drops)||!Array.isArray(campaign.personal))throw Error('Incomplete campaign');
+ return startLocal({id:campaign.id,players:campaign.players,assignments:[],baseHp:cfg.baseHp},cfg.puzzle,{epoch,snapshot:w});
 }
