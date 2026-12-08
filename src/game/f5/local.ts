@@ -1,5 +1,5 @@
 import { mountPhone, mountTablet } from '../../ui/f5/index.js';
-import type { Choice, PhoneCharacter, Session, SectorId } from '../../ui/f5/index.js';
+import type { Choice, PhoneCharacter, Resource, Session, SectorId } from '../../ui/f5/index.js';
 import type { Coordinate, Digit, PuzzleKind } from '../f2/index.js';
 import type { ID, Specialty } from '../f1/index.js';
 import { roles } from '../f1/index.js';
@@ -9,10 +9,18 @@ import { startLocal } from './local-session.js';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.querySelector<HTMLElement>('#status')!;
 type Local=ReturnType<typeof startLocal>;
+const portrait={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const;
+const themeAsset={base:1,caves:2,ruins:3,lab:4,wreck:5} as const;
+const endings={WIN:1,LOSS_FUEL:2,LOSS_HULL:3,LOSS_CREW:4,LOSS_DEBT:5} as const;
+let voiceURI='',volume=1,rate=1,sessionIndex=0;
+type Audio= {ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
+ repeatFromGesture():boolean;suspend():void;release():void;disable():void;skip():boolean;cancel():void;
+ changeEpoch(epoch:string):boolean;voices():readonly SpeechSynthesisVoice[];
+ settings(opts:{voiceURI:string;volume:number;rate:number}):void;};
 let local:Local|undefined;
 let disposeSurface:(()=>void)|undefined, screen:'tablet'|ID='tablet', sector:Digit='1';
 let selected:ID|undefined, selection:Coordinate|undefined;
-let narrator:{ingest(value:unknown):boolean;enableFromGesture():boolean;repeatFromGesture():boolean;suspend():void;release():void;disable():void}|null=null;
+let narrator:Audio|null=null;
 let publicText='';
 const say=(s:string)=>{status.textContent=s;};
 const txt=(tag:'p'|'h1'|'h2'|'span'|'strong',text:string)=>{
@@ -50,7 +58,7 @@ function menu(n=3) {
   const go=button('Avvia partita locale',()=>{
     try {
       const sc=setup(n,roster.map(r=>r.value),held.map(x=>x.querySelector('select')!.value),focus.map(x=>x.querySelector('select')!.value as Specialty));
-      local=startLocal(sc,puzzle.value as PuzzleKind);screen='tablet';selection=undefined;selected=undefined;say('Campagna creata.');render();
+      local=startLocal(sc,puzzle.value as PuzzleKind);sessionIndex++;narrator?.changeEpoch('local-'+sessionIndex);publicText='';screen='tablet';selection=undefined;selected=undefined;say('Campagna creata.');render();
     }catch(e){say('Controlla le assegnazioni: '+(e instanceof Error?e.message:'dati non validi'));}
   });
   app.append(box('local-card',txt('h1','Prepara la campagna'),art,field('Numero di giocatori',people),
@@ -64,6 +72,27 @@ function run(work:()=>string|void) {
   render();
 }
 const session=():Session=>({state:local?.isPaused()?'paused':'active'});
+const artwork=(name:string,alt:string)=>{
+  const img=document.createElement('img');img.className='local-art';img.loading='lazy';
+  img.src='./assets/'+name+'.svg';img.alt=alt;return img;
+};
+const audioConfig=()=> {
+  const boxEl=document.createElement('details');
+  const summary=document.createElement('summary');summary.textContent='Voce e lettura';
+  const voices=narrator?.voices()??[];
+  const voice=options([['','Voce italiana locale automatica'],...voices.map(v=>[v.voiceURI,v.name] as const)]);
+  voice.value=voiceURI;
+  const slider=(min:number,max:number,value:number)=>{
+    const range=document.createElement('input');range.type='range';range.min=String(min);range.max=String(max);
+    range.step='0.1';range.value=String(value);return range;
+  };
+  const vol=slider(0,1,volume), speed=slider(.5,2,rate);
+  const changed=()=>{voiceURI=voice.value;volume=vol.valueAsNumber;rate=speed.valueAsNumber;narrator?.settings({voiceURI,volume,rate});};
+  voice.addEventListener('change',changed);vol.addEventListener('input',changed);speed.addEventListener('input',changed);
+  boxEl.append(summary,box('local-row',field('Voce',voice),field('Volume',vol),field('Velocità',speed),
+    button('Salta frase',()=>narrator?.skip()),button('Ferma la voce',()=>narrator?.cancel())));
+  return boxEl;
+};
 function render() {
   if(!local)return menu();
   const game=local;
@@ -83,11 +112,35 @@ function render() {
   const controls=box('local-panes');
   app.append(toolbar,surface,controls);
   if(isTablet) {
+    toolbar.after(audioConfig());
+    const final=game.terminalView();
+    if(final){
+      const result=final.outcome==='victory'?'Vittoria · Ritorno alla Terra':'Sconfitta · Il viaggio finisce qui';
+      const panel=box('local-card',txt('h1',result),artwork('outro-'+endings[final.ending],'Conclusione della campagna'),
+        txt('p','Turni raggiunti: '+final.turn));
+      if(final.traitor){
+        const p=final.traitor;
+        panel.append(txt('p','Obiettivo riservato ora rivelato: '+game.playerName(p.player)+' · '+p.objective+
+          ' · '+(p.achieved===null?'da decidere':p.achieved?'conseguito':'non conseguito')));
+      }
+      controls.append(panel,button('Nuova partita',()=>{
+        if(window.confirm('Chiudere questa partita locale e tornare alla preparazione?')){narrator?.cancel();local=undefined;menu();}
+      }));
+      narrator?.ingest({scope:'public',confirmed:true,epoch:'local-'+sessionIndex,occurrence:'final',key:final.ending,line:0,phase:'public',args:{}});
+      if(publicText)controls.append(txt('p',publicText));
+      return;
+    }
+    if(pub.phase==='boundary'&&pub.turn===1&&!pub.journal.length&&!game.isPaused()){
+      controls.append(artwork('intro-1','Introduzione della campagna'));
+      narrator?.ingest({scope:'public',confirmed:true,epoch:'local-'+sessionIndex,occurrence:'opening',key:'OPEN',line:0,phase:'public',args:{}});
+      if(publicText)controls.append(txt('p',publicText));
+    }
+    if(game.autoAvailable()&&!game.isPaused())toolbar.append(button('Avanza passaggi automatici',()=>run(()=>game.continueAutomatic())));
     const mounted=mountTablet(surface);disposeSurface=mounted.dispose;
-    const ships=[{label:'Scafo',value:pub.ship.hull+' / 100'},{label:'Carburante',value:String(pub.ship.fuel)},
-      {label:'Materiali',value:String(pub.ship.materials)},{label:'Scorte mediche',value:String(pub.ship.medical)}];
+    const ships:readonly Resource[]=[{label:'Scafo',value:pub.ship.hull+' / 100',icon:'hull'},{label:'Carburante',value:String(pub.ship.fuel),icon:'fuel'},
+      {label:'Materiali',value:String(pub.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(pub.ship.medical),icon:'medical'}];
     mounted.update({view:'board',title:pub.outcome?'Esito: '+(pub.outcome==='victory'?'vittoria':'sconfitta'):'Turno '+pub.turn,
-      phase:game.phaseLabel(),session:session(),resources:ships,galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
+      phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:['boundary','navigation'].includes(pub.phase),galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
       messages:game.publicMessages(),choices:game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
       onCoordinate:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. Confermala dal terminale autorizzato.';}),
@@ -96,12 +149,19 @@ function render() {
     if(extra.length){
       const dungeon=mountTablet(controls);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
       dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra},{});
+      const theme=game.dungeonTheme();if(theme)controls.append(artwork('dungeon-'+themeAsset[theme],'Ambiente della spedizione'));
+
     }
     const sound=game.narration();
     if(sound){
       const img=document.createElement('img');img.className='local-art';img.alt='Illustrazione pubblica dell’evento';
       img.src='./assets/event-'+sound.key.toLowerCase()+'.svg';
-      controls.append(img);if(!game.isPaused())narrator?.ingest(sound);
+      controls.append(img);
+      if(!game.isPaused()){
+        narrator?.ingest({...sound,epoch:'local-'+sessionIndex});
+        const summary=game.narrationSummary();
+        if(summary)narrator?.ingestSummary({...summary,epoch:'local-'+sessionIndex});
+      }
       if(publicText)controls.append(txt('p',publicText));
     }
   } else {
@@ -109,7 +169,7 @@ function render() {
     const data=game.personalView(player);
     const units=data?.slots??[];
     const slot=units.find(s=>s.id===selected)??units[0];
-    const person:PhoneCharacter|undefined=slot?{id:slot.id,name:slot.label,role:names[slot.role],
+    const person:PhoneCharacter|undefined=slot?{id:slot.id,name:slot.label,role:names[slot.role],portrait:portrait[slot.role],
       stats:[{label:'PV',value:slot.hp+' / '+slot.maxHp},{label:'Stato',value:slot.life==='active'?'Operativo':'Inattivo'}],
       equipment:[...slot.equipment]}:undefined;
     const actionList:readonly Choice[]=game.phoneChoices(player,slot?.id,selection);
@@ -157,6 +217,7 @@ interface AudioModule {
   browserAdapter():unknown;
 }
 void import(new URL('../../local-game/audio/narrator.mjs',import.meta.url).href).then((m:AudioModule)=>{
-  narrator=new m.Narrator({device:'tablet',epoch:'locale',port:m.browserAdapter(),render:s=>{publicText=s;},status:say});
+  narrator=new m.Narrator({device:'tablet',epoch:'local-'+sessionIndex,port:m.browserAdapter(),render:s=>{publicText=s;},status:say});
+  if(local&&screen==='tablet')render();
 }).catch(()=>{ /* Text projection remains available if speech module fails. */ });
 menu();

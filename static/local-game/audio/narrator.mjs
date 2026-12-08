@@ -87,8 +87,18 @@ export class Narrator {
     this.enabled=true;this.status('Voce pronta.');this.pump();return true;
   }
   disable(){this.enabled=false;this.drop();this.status('Solo testo.');}
-  ingest(event) {
-    const msg=publicMessage(event);
+  ingest(event) { return this.acceptPublic(publicMessage(event)); }
+  // This narrow entry takes the actual, already-public event summary from the
+  // authoritative UI adapter, never arbitrary transcript fields or private cards.
+  ingestSummary(event) {
+    if(!exact(event,['scope','confirmed','epoch','occurrence','key','text'])||
+       event.scope!=='public'||event.confirmed!==true||!id(event.epoch)||!id(event.occurrence)||
+       !/^[PDNS][0-9]{2}$/.test(event.key)||!own(catalog,event.key)||
+       typeof event.text!=='string'||!event.text.trim()||event.text.length>1200)return false;
+    return this.acceptPublic({id:JSON.stringify([event.epoch,event.occurrence,event.key,'summary']),
+      epoch:event.epoch,text:event.text});
+  }
+  acceptPublic(msg) {
     if(this.closed || this.suspended || !msg || this.epoch!==msg.epoch || this.seen.has(msg.id) || this.seen.size>=this.limit) return false;
     this.seen.add(msg.id);this.last=msg;
     this.render(msg.text); // always available, never waits for a browser callback

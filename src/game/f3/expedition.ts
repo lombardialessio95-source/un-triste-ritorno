@@ -1,12 +1,12 @@
 import { commandAuthority } from '../f1/crew.js';
-import { frozen, getSlot, natural, operational } from '../f1/model.js';
+import { frozen, getSlot, natural, operational, validId } from '../f1/model.js';
 import type { Campaign, ID, Slot } from '../f1/model.js';
 import { changeBalances, planetTrade, swapEquipment, yieldFor } from '../f2/ship.js';
 import type { Commerce, Item, Market } from '../f2/ship.js';
 import { neighbors, reachable } from './expedition-dungeon.js';
 import type { Dungeon, Path, Room } from './expedition-dungeon.js';
 
-type TradeRecord=Readonly<{player:ID;room:ID;action:Commerce}>;
+type TradeRecord=Readonly<{player:ID;room:ID;action:Commerce;member?:ID}>;
 type Loot=Readonly<{fuel:number;materials:number;items:readonly ID[]}>;
 const emptyLoot:Loot=frozen({fuel:0,materials:0,items:[]});
 export type Expedition=Readonly<{
@@ -46,6 +46,13 @@ const findRoom=(e:Expedition,id:ID)=>e.dungeon.rooms.find(x=>x.id===id);
 const isOpen=(e:Expedition,p:Path)=>(!p.gate||e.resolved.includes(p.gate))&&(!p.hidden||e.revealed.includes(p.id));
 const enemiesIn=(r:Room,ctx:ExpeditionContext)=>ctx.enemies?.[r.id]??r.foes.length;
 const blocked=(r:Room,ctx:ExpeditionContext)=>enemiesIn(r,ctx)>0||ctx.blockedRooms?.includes(r.id)===true;
+function tradeIntent(value:unknown):Commerce|null {
+  if(!value||typeof value!=='object'||!('kind' in value)||!('item' in value))return null;
+  const {kind,item}=value;
+  if(kind==='buyLot'&&(item==='materials'||item==='medical'))return {kind,item};
+  if((kind==='buyItem'||kind==='sellItem')&&validId(item))return {kind,item};
+  return null;
+}
 const supports=(s:Slot,role:string)=>s.role===role||s.role==='ensign'&&s.specialty===role;
 function owns(c:Campaign,e:Expedition,player:ID,id:ID) {
   const s=getSlot(c,id);
@@ -68,6 +75,7 @@ function closeIfEmpty(c:Campaign,e:Expedition,livingReturn:boolean) {
     visibleTrade:e.pendingTrade.length&&livingReturn?[...e.visibleTrade,...e.pendingTrade]:e.visibleTrade,pendingTrade:[]}};
 }
 export function reconcileExpedition(c:Campaign,e:Expedition,ctx?:ExpeditionContext) {
+  if(c.turn!==e.dungeon.turn)return {campaign:c,expedition:e};
   const settled=closeIfEmpty(c,e,false);
   if(ctx&&settled.expedition.status==='active'&&e.retreat){
     const retreat=returning(c,e,onSurface(c,e).map(s=>s.id),ctx,true);
@@ -98,7 +106,7 @@ function returning(c:Campaign,e:Expedition,ids:readonly ID[],ctx:ExpeditionConte
 
 /** Pure tablet authority. Pass through F1's shared sequencer for retries, pause, and atomic commits. */
 export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:ExpeditionCommand,ctx:ExpeditionContext):ExpeditionResult|string {
-  if(c.turn!==e.dungeon.turn||e.status==='closed'||e.status==='declined'||c.outcome)return 'expedition';
+  if(!op||typeof op!=='object'||!validId(player)||c.turn!==e.dungeon.turn||e.status==='closed'||e.status==='declined'||c.outcome)return 'expedition';
   const work=c.phase==='encounter'||c.phase==='operations';
   const returnStep=c.phase==='passiveIntercept'||c.phase==='return';
   if(!work&&!returnStep)return 'phase';
@@ -110,7 +118,8 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
   if(op.kind==='decline')return command&&e.status==='prepared'?result(c,{...e,status:'declined'}):'command';
   if(op.kind==='dispatch'){
     if(!work||!command||e.retreat||e.status==='active'&&!e.dungeon.connected||
-      !op.slots.length||op.slots.length+onSurface(c,e).length>4||new Set(op.slots).size!==op.slots.length||
+      !Array.isArray(op.slots)||!op.slots.length||op.slots.length+onSurface(c,e).length>4||
+      !op.slots.every(validId)||new Set(op.slots).size!==op.slots.length||
       !natural(op.medical))return 'dispatch';
     if(op.slots.some(id=>{const p=getSlot(c,id);return !p||!operational(c,p)||p.location!=='ship';}))return 'dispatch';
     const ship=changeBalances(c.ship,{medical:-op.medical}),medical=e.medical+op.medical;
@@ -124,15 +133,16 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
   }
   if(e.status!=='active')return 'expedition';
   if(op.kind==='trade'){
-    const r=findRoom(e,op.room),market=e.markets[op.room];
-    if(!work||e.retreat||!r||!market||!e.visited.includes(r.id)||blocked(r,ctx))return 'trade';
-    const stock=market.stock.items.find(x=>op.action.kind==='buyItem'&&x.id===op.action.item);
+    const r=findRoom(e,op.room), market=e.markets[op.room], action=tradeIntent(op.action);
+    if(!work||e.retreat||!r||!market||!action||!e.visited.includes(r.id)||blocked(r,ctx)||
+      op.member!==undefined&&(!validId(op.member)||action.kind==='buyLot'))return 'trade';
+    const stock=market.stock.items.find(x=>action.kind==='buyItem'&&x.id===action.item);
     const next=planetTrade(c,player,{market,room:r.id,connected:e.dungeon.connected,combat:false,
       entered:e.entries[r.id]??[],loot:e.loot.items,materials:e.loot.materials,medical:e.medical},
-      op.action,ctx.catalog,op.member);
+      action,ctx.catalog,op.member);
     if(!next)return 'trade';
     const v=next.visit;
-    const rec:TradeRecord={player,room:r.id,action:op.action};
+    const rec:TradeRecord={player,room:r.id,action,...(op.member!==undefined?{member:op.member}:{})};
     return result(next.campaign,{...e,medical:v.medical,loot:{...e.loot,materials:v.materials,items:v.loot},
       markets:{...e.markets,[r.id]:v.market},...(e.dungeon.connected?{visibleTrade:[...e.visibleTrade,rec]}:
         {pendingTrade:[...e.pendingTrade,rec]})},stock&&!ctx.catalog.some(i=>i.id===stock.id)?[...ctx.catalog,stock]:ctx.catalog);
@@ -156,7 +166,7 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
   }
   if(e.retreat)return 'retreat';
   if(op.kind==='move'){
-    if(!neighbors(e.dungeon,room.id,p=>isOpen(e,p)).includes(op.room))return 'path';
+    if((returnStep&&!e.visited.includes(op.room))||!neighbors(e.dungeon,room.id,p=>isOpen(e,p)).includes(op.room))return 'path';
     const moved=put(c,e,s.id,op.room);
     return result(moved.campaign,moved.expedition);
   }
@@ -195,6 +205,7 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
     if(!dropped||!item)return 'item';
     return findItem(item,op.equip===true,{...c,drops:c.drops.filter(x=>x!==dropped)},e,ctx.catalog);
   }
+  if(op.kind!=='interact')return 'expedition-action';
   const evt=room.event;
   if(!evt||evt.type==='merchant'||e.resolved.includes(evt.id))return 'interaction';
   if('specialty' in evt&&!supports(s,evt.specialty))return 'specialty';
@@ -208,7 +219,7 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
 /** Called only with a successfully resolved combat flee, never by phone commands. */
 export function expeditionFlee(c:Campaign,e:Expedition,slot:ID,to:ID) {
   const pos=getSlot(c,slot)?.location;
-  if(e.status!=='active'||getSlot(c,slot)?.life!=='active'||!pos||pos==='ship'||!neighbors(e.dungeon,pos.room,p=>isOpen(e,p)).includes(to))return null;
+  if(c.turn!==e.dungeon.turn||c.outcome||e.status!=='active'||getSlot(c,slot)?.life!=='active'||!pos||pos==='ship'||!neighbors(e.dungeon,pos.room,p=>isOpen(e,p)).includes(to))return null;
   return put(c,e,slot,to);
 }
 
@@ -230,13 +241,14 @@ export function expeditionPersonal(c:Campaign,e:Expedition,player:ID,ctx:Expedit
   const authority=commandAuthority(c);
   const specialWarning=e.status==='prepared'&&e.dungeon.special&&(authority.kind==='ordinary'||authority.kind==='temporary')&&authority.player===player;
   const local=onSurface(c,e).filter(s=>s.controller===player&&operational(c,s));
+  const returnOnly=c.phase==='passiveIntercept'||c.phase==='return';
   return {specialWarning,medical:local.length?e.medical:null,
     rooms:local.flatMap(s=>{
       const r=s.location==='ship'?undefined:findRoom(e,s.location.room);
       if(!r)return [];
       const event=r.event&&r.event.type!=='merchant'&&!e.resolved.includes(r.event.id)?r.event.type:null;
       return [{slot:s.id,room:r.id,canReturn:r.id===e.dungeon.entry&&!blocked(r,ctx),
-        destinations:blocked(r,ctx)?[]:neighbors(e.dungeon,r.id,p=>isOpen(e,p)),
+        destinations:blocked(r,ctx)||e.retreat?[]:neighbors(e.dungeon,r.id,p=>isOpen(e,p)).filter(id=>!returnOnly||e.visited.includes(id)),
         deposits:r.deposits.filter(d=>!e.collected.includes(d.id)&&(!d.gate||e.resolved.includes(d.gate))).map(d=>({id:d.id,resource:d.resource})),
         combat:blocked(r,ctx),event,shop:e.markets[r.id]?.stock??null,
         drops:c.drops.filter(d=>d.room===r.id).map(d=>d.item)}];

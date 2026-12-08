@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCampaign, roles } from '../dist/game/f1/index.js';
-import { newPeople, observePeople, peoplePublic, peoplePersonal, reducePeople } from '../dist/game/f4/people-state.js';
+import { enforcePeopleCustody, newPeople, observePeople, peoplePublic, peoplePersonal, reducePeople } from '../dist/game/f4/people-state.js';
 import { auditInvestigation, investigationEligibility } from '../dist/game/f4/people-investigation.js';
 
 const baseHp={commander:100,firstOfficer:110,security:120,engineer:90,communications:80,medic:90,ensign:80};
@@ -66,4 +66,34 @@ test('single accusation, reserve restored atomically, existing unavailability no
   assert.equal(recovered.campaign.ship.fuel,4);
   assert.equal(recovered.campaign.slots.find(x=>x.role==='commander').id,'s3');
   assert.equal(recovered.people.hidden,null);
+});
+test('electorate changes never count a stale vote or elect a stale slot',()=>{
+  const opened=reducePeople(host,empty,null,{kind:'mutiny-open',martial:false});
+  const changed={...host,slots:host.slots.map(s=>s.controller==='p1'?{...s,unavailable:true}:s)};
+  assert.equal(reducePeople(changed,opened.people,'p1',{kind:'mutiny-request',yes:true}),'mutiny-roster-changed');
+  assert.deepEqual(opened.people.mutiny.requests,[]);
+  const pending=reducePeople(host,opened.people,'p1',{kind:'mutiny-request',yes:true});
+  assert.equal(reducePeople(changed,pending.people,'p2',{kind:'mutiny-request',yes:true}),'mutiny-roster-changed');
+});
+test('provisional/titular disagreement leaves Usurper pending, not an invented victory',()=>{
+  const base={...empty,permanent:{player:'p0',objective:'usurper',target:null,progress:0,status:'pending'}};
+  const final={...campaign,phase:'terminal',outcome:'victory',
+    slots:campaign.slots.map(s=>s.id==='s0'?{...s,unavailable:true}:s)};
+  const p=observePeople(campaign,final,base,'winning-arrival');
+  assert.equal(p.permanent.status,'pending');
+  assert.equal(peoplePublic(final,p).permanent.achieved,null);
+  assert.equal(peoplePublic(final,p).permanent.decision,'usurper-effective-or-titular');
+  assert.equal(observePeople(campaign,{...final,slots:campaign.slots},base,'winning-arrival').permanent.status,'achieved');
+});
+test('hidden reserve cannot use debt flag outside shortage, and independent prison holds survive release',()=>{
+  const p={...empty,hidden:{slot:'s3',fuel:4,from:1,until:11},custody:[{slot:'s1',expires:3,exclusive:true}]};
+  const early={...campaign,turn:2,phase:'hiddenFuel'};
+  assert.equal(reducePeople(early,p,null,{kind:'hidden-fuel',debtNeedsFuel:true}),'phase');
+  assert.equal(reducePeople({...early,phase:'alienDebt'},p,null,{kind:'hidden-fuel',debtNeedsFuel:true}),'hidden-not-needed');
+  assert.equal(enforcePeopleCustody(campaign,p).slots.find(x=>x.id==='s1').unavailable,true);
+  const opening={...enforcePeopleCustody(campaign,p),turn:4,phase:'opening'};
+  assert.equal(reducePeople(opening,p,null,{kind:'people-expiry',otherHolds:['s1']}).campaign.slots.find(x=>x.id==='s1').unavailable,true);
+  const release=reducePeople(opening,p,null,{kind:'people-expiry',otherHolds:[]});
+  assert.equal(release.campaign.slots.find(x=>x.id==='s1').unavailable,false);
+  assert.deepEqual(release.people.custody,[]);
 });

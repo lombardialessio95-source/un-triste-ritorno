@@ -94,3 +94,54 @@ test('martial law lasts three subsequent turns and emergency only permits select
   assert.equal(permitsBoardService(protocol.events,2,'heal'),true);
   assert.equal(permitsBoardService(protocol.events,2,'repair'),false);
 });
+
+test('pirate abduction of the regular officer requires a commander-appointed substitute',()=>{
+  let w=checked(start(fixture(),'S04',[100,0]));
+  assert.equal(w.events.pending.prisoner,'s1');
+  assert.equal(privateSpaceEvent(w,'p1'),null);
+  assert.ok(privateSpaceEvent(w,'p0').substitutes.includes('s2'));
+  const appoint=(actor,slot)=>resolveSpaceEvent(w,actor,{kind:'appoint',option:slot},options);
+  assert.equal(appoint('p2','s3').ok,false);
+  assert.equal(appoint('p0','s1').ok,false);
+  assert.equal(choose(w,'p0','retreat').ok,false);
+  w=checked(appoint('p0','s2'));
+  assert.equal(appoint('p0','s3').ok,false);
+  const advise=(w,actor)=>resolveSpaceEvent(w,actor,{kind:'consult',option:'chase'},options);
+  assert.equal(advise(w,'p3').ok,false);
+  w=checked(advise(w,'p2'));
+  w=checked(choose(w,'p0','retreat'));
+  assert.match(publicSpaceEvent(w).result.summary,/contraddice/);
+  assert.equal(checked(advanceSpaceEvents(step(w,'expiry',5),'expiry',options)).campaign.slots[1].unavailable,true);
+  w=checked(advanceSpaceEvents(step(w,'expiry',6),'expiry',options));
+  assert.equal(w.campaign.slots[1].unavailable,false);
+  assert.equal(w.campaign.slots[1].hp,50);
+  assert.deepEqual(w.campaign.slots[1].equipment,[]);
+  assert.deepEqual(w.campaign.armory,[]);
+});
+test('private merchant offer and declined martial-law proposal are not disclosed early',()=>{
+  const deal=checked(start(fixture(),'D04',[0]));
+  const before=publicSpaceEvent(deal);
+  assert.equal(before.pending,null);
+  assert.equal(privateSpaceEvent(deal,'p1'),null);
+  assert.deepEqual(privateSpaceEvent(deal,'p0').choice,['item','materials']);
+  const selected=checked(choose(deal,'p0','materials'));
+  assert.match(publicSpaceEvent(selected).result.summary,/Offerta/);
+  const war=checked(start(fixture(),'S09'));
+  const decline=checked(choose(war,'p0','decline'));
+  assert.deepEqual(publicSpaceEvent(decline),publicSpaceEvent(war));
+  assert.equal(decline.campaign.ship.fuel,10);
+});
+test('last-fuel distress signal remains informative; private compliance is not a board action',()=>{
+  const base=fixture();
+  let distress=checked(start({...base,campaign:{...base.campaign,ship:{...base.campaign.ship,fuel:1}}},'D01'));
+  assert.match(publicSpaceEvent(distress).pending.unavailable,/Carburante insufficiente/);
+  distress=checked(consult(distress,'decline'));
+  assert.deepEqual(privateSpaceEvent(distress,'p0').choice,['decline']);
+  assert.equal(checked(choose(distress,'p0','decline')).campaign.ship.fuel,1);
+  let order=checked(start(base,'D15',[0]));
+  order=checked(choose(order,'p0','order'));
+  assert.equal(publicSpaceEvent(order).pending.ordered,true);
+  assert.deepEqual(publicSpaceEvent(order).pending.options,[]);
+  assert.equal(privateSpaceEvent(order,'p0'),null);
+  assert.deepEqual(privateSpaceEvent(order,'p1').choice,['obey','disobey']);
+});

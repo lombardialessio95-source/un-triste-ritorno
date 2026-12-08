@@ -67,3 +67,27 @@ pausa, rientro e conferma, fine turno, successiva estrazione evento
 e risorse locali. Le prove F3 verificano 85 semi e quelle F4 sono
 mirate ai contratti, non a ogni combinazione dei 45 eventi. Nessun merge,
 deploy, modifica Firebase operativo o costo aggiuntivo.
+
+### Delta di completamento · revisione 2.63
+
+Il ramo `dot/F3-F5-completamento` parte da `d0792f8`. L'avvio resta
+`/local-game/index.html`. La mappa galattica non occupa più la plancia
+durante spedizione, combattimento o voto. Il tablet può accorpare solo i
+passaggi tecnici senza scelta; resta fermo sulle conferme e procedure
+effettive. Collegati cura mirata, deposito in armeria, commercio a terra
+dalla plancia del comandante quando le comunicazioni lo permettono e
+vendite per oggetto/bottino espliciti. L'interfaccia conserva le guardie
+dei riduttori.
+
+Usati gli asset già inventariati (78 asset complessivi, provvisori):
+ritratti, introduzione, immagini conclusive, temi, icone e illustrazioni
+degli eventi. Il narratore riusa i testi approvati quando i campi reali
+sono disponibili; legge anche i riepiloghi già pubblici del motore senza
+dati fittizi. Solo plancia, voce locale attivata da gesto, volume,
+velocità, salto, arresto e ripetizione. La funzione è facoltativa:
+Chromium headless verifica l'accesso ai file e il fallback testuale,
+non una voce fisica.
+
+`DECISIONI-PROPRIETARIO.md` è l'unico elenco prioritario di decisioni.
+Il raccordo multiplayer non è nel perimetro. S03 continua a non essere
+estraibile; nessuna alternativa è stata approvata automaticamente.

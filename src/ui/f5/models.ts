@@ -4,7 +4,7 @@ export type Coordinate = Readonly<{
   id: string; label: string; kind: 'current' | 'visited' | 'excluded' | 'candidate';
   selectable: boolean;
 }>;
-export type Resource = Readonly<{ label: string; value: string }>;
+export type Resource = Readonly<{ label: string; value: string; icon?: 'hull'|'fuel'|'materials'|'medical' }>;
 export type Message = Readonly<{ title: string; text: string }>;
 export type Choice = Readonly<{ id: string; label: string; disabled?: boolean; hint?: string }>;
 export type Session = Readonly<{
@@ -23,13 +23,13 @@ export type TabletScreen =
   | Readonly<{ view: 'lobby'; title: string; roomCode?: string; attendance: string;
       roster: readonly Readonly<{ name: string; status: string }>[]; choices: readonly Choice[] }>
   | Readonly<{ view: 'board'; title: string; phase: string; session: Session;
-      resources: readonly Resource[]; galaxy: Galaxy; messages?: readonly Message[]; choices?: readonly Choice[] }>
+      resources: readonly Resource[]; galaxy: Galaxy; showGalaxy?: boolean; messages?: readonly Message[]; choices?: readonly Choice[] }>
   | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[] }>
   | Readonly<{ view: 'event' | 'log'; title: string; entries: readonly Message[] }>
   | Readonly<{ view: 'pause'; session: Session }>;
 
 export type PhoneCharacter = Readonly<{
-  id: string; name: string; role: string; symbol?: string;
+  id: string; name: string; role: string; symbol?: string; portrait?: number;
   stats: readonly Resource[]; equipment: readonly string[];
 }>;
 export type PhoneScreen =

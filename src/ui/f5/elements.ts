@@ -34,8 +34,13 @@ export function elements(doc: Document, signal: AbortSignal) {
   }
   function resources(items: readonly Resource[]) {
     const dl = node('dl', 'f5-grid f5-resources');
-    for (const { label, value } of items)
-      dl.append(wrap('div', 'f5-panel', node('dt', 'f5-muted', label), node('dd', 'f5-data', value)));
+    for (const { label, value, icon } of items) {
+      const title = node('dt', 'f5-muted', label);
+      const art=icon?{hull:'unit-1',fuel:'gear-4',materials:'gear-5',medical:'gear-6'}[icon]:undefined;
+      if(art){const img=node('img','f5-stock-icon');img.src=new URL('../../local-game/assets/'+art+'.svg',import.meta.url).href;
+        img.alt='';img.loading='lazy';title.prepend(img);}
+      dl.append(wrap('div', 'f5-panel', title, node('dd', 'f5-data', value)));
+    }
     return dl;
   }
   function messages(items: readonly Message[], heading = 'Messaggi') {

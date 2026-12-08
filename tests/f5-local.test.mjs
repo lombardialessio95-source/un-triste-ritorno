@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { Narrator } from '../static/local-game/audio/narrator.mjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +33,10 @@ test('local tablet and phones complete a real planetary turn on the application 
  const hit=label=>page.getByRole('button',{name:label,exact:true}).click({timeout:3500});
  async function surface(id){await page.getByLabel('Superficie locale').selectOption(id);}
  await hit('Avvia partita locale');
+ assert.equal(await page.getByRole('img',{name:'Introduzione della campagna'}).count(),1);
+ await page.getByText('Voce e lettura',{exact:true}).click();
+ assert.equal(await page.getByRole('slider',{name:'Volume'}).count(),1);
+ assert.equal(await page.getByRole('slider',{name:'Velocità'}).count(),1);
  await hit('Inizia il primo turno');
  await hit('Vai all’ammutinamento');
  await hit('Apri la consultazione');
@@ -40,11 +45,14 @@ test('local tablet and phones complete a real planetary turn on the application 
  await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
  await page.getByRole('button',{name:'113 · candidata',exact:true}).click();
  await surface('p0');await hit('Proponi 113');
- await surface('tablet');await hit('Prepara spedizione');
+ await surface('tablet');
+ assert.equal(await page.getByRole('group',{name:'Settori galattici'}).count(),0);
+ await hit('Prepara spedizione');
  await surface('p0');await page.getByRole('checkbox',{name:'Ingegnere',exact:true}).check();await hit('Invia squadra scelta');
  const engineerPlayer='p2';await surface(engineerPlayer);
  assert.ok(await page.getByRole('button',{name:'Ingegnere · Ingegnere'}).count());
  await page.getByRole('button',{name:'Ingegnere · Ingegnere'}).click();
+ assert.match(await page.locator('.f5-portrait img').getAttribute('src'),/\/assets\/portrait-3\.svg$/);
  assert.equal(await page.getByRole('button',{name:'Rientra sulla nave'}).count(),1);
  await hit('Pausa');
  assert.equal(await page.getByRole('button',{name:'Rientra sulla nave'}).isDisabled(),true);
@@ -56,7 +64,7 @@ test('local tablet and phones complete a real planetary turn on the application 
  await hit('Prosegui: Debito alieno');await hit('Prosegui: Recupero del carburante');
  await hit('Verifica condizioni finali');await hit('Prosegui: Scadenze');await hit('Consolida il turno');
  assert.equal(await page.getByRole('button',{name:'Apri il turno seguente'}).count(),1);
- await hit('Apri il turno seguente');await hit('Vai all’ammutinamento');await hit('Apri la consultazione');
+ await hit('Apri il turno seguente');await hit('Avanza passaggi automatici');await hit('Apri la consultazione');
  await surface('p1');await hit('Non chiedere ammutinamento');
  await surface('p2');await hit('Non chiedere ammutinamento');
  await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
@@ -71,4 +79,22 @@ test('local tablet and phones complete a real planetary turn on the application 
  const cover=await page.request.get(origin+'/local-game/assets/cover.svg');assert.equal(cover.status(),200);
  const speech=await page.request.get(origin+'/local-game/audio/narrator.mjs');assert.equal(speech.status(),200);
  assert.deepEqual(problems,[]);
+});
+
+
+test('narration accepts only confirmed public summaries once, with visible fallback and no private readout',()=>{
+ const shown=[];
+ const r=new Narrator({device:'tablet',epoch:'local-1',render:t=>shown.push(t)});
+ const base={scope:'public',confirmed:true,epoch:'local-1',occurrence:'turn-2',key:'P01',text:'Carburante: +2'};
+ assert.equal(r.ingestSummary({...base,scope:'private'}),false);
+ assert.equal(r.ingestSummary({...base,confirmed:false}),false);
+ assert.equal(r.ingestSummary({...base,epoch:'other'}),false);
+ assert.equal(r.ingestSummary({...base,token:'hidden'}),false);
+ assert.equal(r.ingestSummary(base),true);
+ assert.equal(r.ingestSummary(base),false);
+ assert.deepEqual(shown,['Carburante: +2']);
+ r.changeEpoch('local-2');
+ assert.equal(r.ingestSummary(base),false);
+ assert.equal(r.ingestSummary({...base,epoch:'local-2'}),true);
+ r.dispose();
 });
