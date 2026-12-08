@@ -1,9 +1,83 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Un triste ritorno — Campagna F0</title><link rel="stylesheet" href="./style.css"><main>
-<h1>Un triste ritorno — Tablet</h1><p>Campagna multiplayer di prova. Usare un solo tablet autorevole e terminali personali separati.</p>
-<section><h2>Nuova campagna</h2><label for="names">Da 3 a 12 nomi, uno per riga</label><textarea id="names" rows="4"></textarea><button id="new-campaign">Prepara posti e codici</button><p>Consegnare i codici individualmente, senza condividerli sulla plancia.</p></section>
-<dialog id="code-dialog"><p id="code-name"></p><p>Mostrare soltanto al giocatore interessato.</p><output id="personal-code"></output><button id="code-delivered">Consegnato, nascondi</button><button id="code-cancel">Annulla creazione</button></dialog>
-<section><h2>Riprendi / backup</h2><label for="campaign-id">Identificativo campagna</label><input id="campaign-id" autocomplete="off"><button id="open-campaign">Apri consolidato</button><label for="backup-file">Backup JSON riservato</label><input type="file" id="backup-file" accept=".json,application/json"><button id="import-backup">Verifica e importa</button><button id="export-backup" disabled>Esporta ultimo consolidato</button><p>Conservare il file in privato: contiene verificatori personali. Nessun salvataggio intermedio.</p></section>
-<section><h2>Sessione</h2><button id="start-room" disabled>Apri nuova stanza</button><p>Codice stanza: <strong id="managed-room"></strong></p><p>Stato: <strong id="managed-phase"></strong></p><p>Totale campagna: <strong id="cumulative">—</strong>; contatore tecnico: <strong id="technical">—</strong></p>
-<label for="pending-player">Richiesta telefono</label><select id="pending-player"></select><label for="stable-player">Posto esistente</label><select id="stable-player"></select><label for="recovery-code">Codice personale (in privato)</label><input id="recovery-code" type="password" autocomplete="off"><button id="recover-seat" disabled>Verifica e associa posto</button>
-<button id="begin-managed" disabled>Avvia sessione</button><button id="retry-managed" disabled>Riallinea</button><button id="restore-managed" hidden disabled>Riprendi dall’ultimo salvataggio</button><p id="game-sync-alert" role="status"></p><button id="terminate-managed" disabled>Termina sessione</button></section>
-<section id="game-board"></section><section id="game-admin"></section><section id="game-dungeon"></section><p id="campaign-status" aria-live="polite"></p><a href="./index.html">Menu</a></main><script type="module" src="./ui/game-tablet.js"></script></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un triste ritorno · Plancia</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./game-tablet.css">
+</head>
+<body>
+<main class="plancia">
+<header class="top"><h1>Un triste ritorno</h1><button type="button" id="tablet-fullscreen">Schermo intero</button></header>
+<p id="tablet-fullscreen-message" role="status" hidden></p>
+<p id="tablet-wake-message" role="status" hidden></p>
+<section id="home" class="card">
+ <h2>Plancia di gioco</h2>
+ <button class="primary" id="choose-new">Nuova campagna</button>
+ <button id="choose-resume">Riprendi campagna</button>
+ <button id="choose-import">Carica una copia</button>
+</section>
+<section id="wizard" class="card" hidden>
+ <h2 id="wizard-title" tabindex="-1">Nuova campagna</h2>
+ <form id="wizard-form">
+  <p id="wizard-step"></p>
+  <div id="step-name"><label for="campaign-name">Nome della campagna</label><input id="campaign-name" maxlength="60" placeholder="Es. Rotta verso casa"></div>
+  <div id="step-count" hidden><label for="player-count">Numero di giocatori</label><select id="player-count"></select></div>
+  <div id="step-players" hidden><p>Scrivi i nomi delle persone che giocano. Se ci sono due nomi uguali, puoi aggiungere un’iniziale per riconoscerli.</p><div id="player-fields"></div></div>
+  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><p>Prima di invitare i telefoni, consegnerai un codice a ciascun giocatore. Serve anche per tornare al proprio posto: ognuno lo conserva in privato.</p></div>
+  <div class="actions"><button class="primary" type="submit" id="new-campaign">Continua</button><button type="button" id="wizard-back">Indietro</button></div>
+ </form>
+</section>
+<dialog id="code-dialog" aria-labelledby="code-name">
+ <h2 id="code-name"></h2><p>Passa il tablet alla persona indicata prima di mostrare il codice. Non condividerlo nel gruppo.</p>
+ <button id="code-reveal">Mostra il mio codice</button>
+ <output id="personal-code" hidden></output><p id="code-help" hidden>Conservalo in privato, ad esempio in una nota sul tuo telefono.</p>
+ <button class="primary" id="code-delivered" hidden>Ho conservato il codice</button>
+ <button id="code-cancel">Annulla creazione</button>
+</dialog>
+<section id="resume" class="card" hidden>
+ <h2 id="resume-title" tabindex="-1">Riprendi campagna</h2><p id="catalog-status" role="status"></p><ul id="campaign-list"></ul>
+ <button class="primary" id="open-campaign" disabled>Riprendi la campagna scelta</button> <button data-home>Indietro</button>
+</section>
+<section id="import" class="card" hidden>
+ <h2 id="import-title" tabindex="-1">Carica una copia</h2><p>Scegli il file che avevi salvato. Non inviarlo al gruppo: contiene informazioni riservate.</p>
+ <label for="backup-file">File della campagna</label><input type="file" id="backup-file" accept=".json,application/json">
+ <div class="actions"><button class="primary" id="import-backup">Controlla e carica</button><button data-home>Indietro</button></div>
+</section>
+<section id="session-panel" class="card" hidden>
+ <h2 id="session-title" tabindex="-1">Invita i giocatori</h2>
+ <p id="session-name"></p><p id="managed-phase" role="status"></p>
+ <button id="start-room" class="primary" hidden>Riprova ad aprire la partita</button>
+ <div id="room-invite" hidden>
+  <p>Invia il link ai giocatori. Chi apre il gioco dal menu del telefono può usare questo codice: <strong id="managed-room"></strong></p>
+  <button id="share-invite">Condividi invito</button>
+  <input id="invite-link" readonly hidden aria-label="Link di invito">
+  <p id="invite-status" role="status"></p>
+ </div>
+ <div id="lobby-roster" hidden><h3>Giocatori</h3><ul id="lobby-names"></ul></div>
+ <details id="confirm-phone" hidden>
+  <summary>Conferma un telefono</summary>
+  <p>Chi ha chiesto di entrare deve mostrarti il proprio codice personale, in privato.</p>
+  <label for="pending-player">Chi ha chiesto di entrare?</label><select id="pending-player"></select>
+  <label for="stable-player">A chi appartiene il codice?</label><select id="stable-player"></select>
+  <label for="recovery-code">Codice personale</label><input id="recovery-code" type="password" autocomplete="off" spellcheck="false">
+  <button id="recover-seat" class="primary" disabled>Conferma il giocatore</button>
+ </details>
+ <button id="begin-managed" class="primary" hidden disabled>Inizia partita</button>
+ <button id="retry-managed" hidden disabled>Riprova il collegamento</button>
+ <button id="restore-managed" hidden disabled>Riprendi dall’ultimo salvataggio</button>
+ <p id="game-sync-alert" role="status"></p>
+ <details class="options"><summary>Opzioni della campagna</summary>
+  <button id="export-backup" disabled>Salva una copia</button>
+  <button id="terminate-managed" hidden disabled>Chiudi la partita</button>
+  <button id="back-campaigns" hidden>Torna alle campagne</button>
+ </details>
+</section>
+<section id="game-board" hidden></section><section id="game-admin" hidden></section><section id="game-dungeon" hidden></section>
+<p id="campaign-status" role="status"></p>
+<a href="./index.html">Menu del gioco</a>
+</main>
+<script type="module" src="./ui/game-tablet.js"></script>
+</body>
+</html>

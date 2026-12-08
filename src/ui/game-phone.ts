@@ -1,13 +1,22 @@
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
+import {gameInviteCode} from './game-invite.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
-import {normalizeCode,requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
+import {normalizeCode,playerName,requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
 import {photo,unpack,type Photo} from '../network/gameplay-wire.js';
 import {canonical,type Json} from '../network/gameplay-port.js';
 import {readAuthoritative,bounded} from '../network/receipts.js';
 const scope=new PageLifetime(), el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const status=el('status'),surface=el('surface'),extra=el('extra'),mounted=mountPhone(surface);
 const say=(s:string)=>{status.textContent=s;};
+const roomInput=el<HTMLInputElement>('room'),nameInput=el<HTMLInputElement>('name');
+const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry');
+const invited=gameInviteCode(window.location.hash);
+if(invited){
+ roomInput.value=invited;
+ el('invite-hint').textContent='Il codice è già inserito. Scrivi il tuo nome per chiedere di entrare.';
+}
+let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
@@ -17,9 +26,12 @@ const draft=new Map<string,string|boolean>();let draftScope='';
 function draw(){
  surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
  extra.replaceChildren();
- if(!member||!active||!pub||!priv||pub.stamp!==priv.stamp||pub.generation!==readiness?.generation){mounted.update({view:'pause',session:{state:'aligning',detail:'Attesa sessione e viste autorizzate'}},{});return;}
+ surface.hidden=!member;
+ retry.hidden=!member;
+ if(!member)return;
+ if(!active||!pub||!priv||pub.stamp!==priv.stamp||pub.generation!==readiness?.generation){mounted.update({view:'pause',session:{state:'aligning',detail:'Attendi che la partita sia pronta sul tablet.'}},{});return;}
  let data:{public:{phase:string};personal:Personal|null};
- try{data=unpack(priv) as unknown as typeof data;}catch{say('Proiezione non valida');return;}
+ try{data=unpack(priv) as unknown as typeof data;}catch{say('Non riesco a caricare la partita. Riprova a collegarti.');return;}
  const p=data.personal;
  const nextScope=pub.epoch+':'+data.public.phase;
  if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
@@ -33,40 +45,40 @@ function draw(){
  if(data.public.phase==='navigation'){const x=field('Coordinata');x.maxLength=3;button('Proponi rotta',()=>void send({kind:'propose',coordinate:x.value}));}
  if(p.dispatch){const inputs=p.dispatch.slots.map(s=>{const x=field(s.label,'checkbox');x.value=s.id;return x;});const med=field('Scorte mediche','number');if(med.value==='')med.value='0';button('Invia squadra',()=>void send({kind:'dispatch',slots:inputs.filter(x=>x.checked).map(x=>x.value),medical:med.valueAsNumber}));}
  for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle)+(ch.remainingMs===undefined?'':' · Tempo utile residuo: '+Math.ceil(ch.remainingMs/1000)+' s');extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta','text','answer:'+ch.clue);button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
- if(pending){const b=document.createElement('button');b.textContent='Verifica esito precedente';b.onclick=()=>void reconcile();extra.append(b);}
+ if(pending){const b=document.createElement('button');b.textContent='Controlla se la scelta è arrivata';b.onclick=()=>void reconcile();extra.append(b);}
 }
 let ackWriting='';
 async function acknowledge(){
  const p=pub,v=priv,transport=t;
  if(!transport||!active||!member||!p||!v||p.stamp!==v.stamp||p.generation!==readiness?.generation||v.generation!==p.generation||v.epoch!==p.epoch||v.revision!==p.revision||acked===p.stamp||ackWriting===p.stamp)return;
  ackWriting=p.stamp;
- try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(pub===p&&priv===v&&active&&member){acked=p.stamp;draw();}}catch{if(pub===p)say('Vista non ancora confermata');}finally{if(ackWriting===p.stamp)ackWriting='';}
+ try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(pub===p&&priv===v&&active&&member){acked=p.stamp;draw();}}catch{if(pub===p)say('La partita non è ancora pronta sul telefono. Attendi o riprova a collegarti.');}finally{if(ackWriting===p.stamp)ackWriting='';}
 }
 async function reconcile(){
  if(!t||!pending||!member||closed)return;const q=pending;
  try{const r=await readAuthoritative(t,root+'/gameReceipts/'+t.uid+'/'+q.id,5000);
  if(pending!==q||!member)return;
- if(typeof r==='string'){const result=JSON.parse(r) as {status:string};pending=undefined;say('Esito: '+result.status);}
+ if(typeof r==='string'){const result=JSON.parse(r) as {status:string;original?:string};pending=undefined;say((result.status==='accepted'||(result.status==='replay'&&result.original==='accepted'))?'Scelta confermata.':'Scelta non accettata. Controlla le opzioni e riprova.');}
  else if(active&&pub&&(q.photo.generation!==pub.generation||q.photo.stamp!==pub.stamp)){
   const queued=await readAuthoritative(t,root+'/gameInbox/'+t.uid+'/'+q.id,5000);
-  if(pending===q&&queued===null){pending=undefined;say('Comando non accodato: vista superata. Ripetere la scelta');}
+  if(pending===q&&queued===null){pending=undefined;say('La scelta non è partita. Controlla le opzioni aggiornate e riprova.');}
  }
- }catch{say('Esito incerto: nessuna nuova azione');}draw();
+ }catch{say('Non so ancora se la scelta è arrivata. Aspetta prima di inviarne un’altra.');}draw();
 }
 async function send(action:Json){
  if(!enabled()||!t||!pub)return;
  const {epoch,generation,stamp,revision}=pub;
  const q={id:crypto.randomUUID(),photo:{epoch,generation,stamp,revision,payload:canonical(action)}};
  pending=q;working=true;draw();
- try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);if(pending===q)say('Comando inviato');}
- catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Invio rifiutato: aggiornare la vista e ripetere la scelta');}else say('Esito incerto: verificare ricevuta');}
+ try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);if(pending===q)say('Scelta inviata.');}
+ catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Scelta non inviata. Controlla le opzioni aggiornate e riprova.');}else say('Non so ancora se la scelta è arrivata. Controlla prima di riprovare.');}
  finally{working=false;await reconcile();await refresh();draw();}
 }
 function clear(){draft.clear();draftScope='';active=false;pub=null;priv=null;acked='';selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
 function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
- readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say(detail);draw();},5000,true);
+ readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say('Il collegamento non è pronto. Attendi il tablet o riprova a collegarti.');else if(can)say('Sei collegato.');draw();},5000,true);
  const error=()=>{clear();say('Accesso non disponibile');};
  for(const [path,update] of [['gamePublic',(v:unknown)=>{pub=photo(v);}],['gamePrivate/'+tr.uid,(v:unknown)=>{priv=photo(v);}]] as const){
   offs.push(tr.subscribe(root+'/'+path,v=>{if(!member)return;update(v);void acknowledge();draw();void reconcile();},error));
@@ -83,16 +95,38 @@ async function refresh(){
  if(!nextPub||!nextPriv||nextPub.generation!==generation||nextPriv.generation!==generation||nextPub.stamp!==nextPriv.stamp||
     nextPub.epoch!==nextPriv.epoch||nextPub.revision!==nextPriv.revision||(priorPub?.generation===generation&&nextPub.revision<priorPub.revision))return;
  pub=nextPub;priv=nextPriv;await acknowledge();await reconcile();draw();
- }catch{if(readiness?.generation===generation)say('Viste in riallineamento');}
+ }catch{if(readiness?.generation===generation)say('Sto aggiornando la partita sul telefono.');}
 }
-el<HTMLButtonElement>('join').onclick=async()=>{
- if(t||closed)return;try{const code=normalizeCode(el<HTMLInputElement>('room').value);t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');root=roomRoot(code);
- await requestJoin(t,code,el<HTMLInputElement>('name').value);const tr=t;
- tr.subscribe(root+'/admissions/'+tr.uid,v=>{admission=v as Admission|null;start();},()=>clear());
- tr.subscribe(root+'/members/'+tr.uid,v=>{member=v===true;if(member){say('Posto associato');start();}else{clear();say('In attesa di associazione o accesso revocato');}},()=>clear());
- }catch{say('Ingresso non riuscito');}
+function showEntry(){
+ if(member&&admission?.status==='accepted'){say('Sei entrato. Attendi che la partita inizi sul tablet.');start();return;}
+ if(admission?.status==='rejected'){say('La richiesta non è stata accettata sul tablet.');return;}
+ if(admission?.status==='accepted'&&memberKnown&&!member){say('Questo telefono non è più collegato alla partita.');return;}
+ say('Richiesta inviata. Falla confermare sul tablet.');
+}
+form.onsubmit=event=>{
+ event.preventDefault();
+ if(joining||joined||closed)return;
+ let code:string,name:string;
+ try{code=normalizeCode(roomInput.value);}
+ catch{say('Controlla il codice della stanza: deve avere 16 caratteri, come sul tablet.');roomInput.focus();return;}
+ try{name=playerName(nameInput.value);}
+ catch{say('Scrivi il tuo nome prima di entrare.');nameInput.focus();return;}
+ joining=true;join.disabled=true;say('Invio la richiesta al tablet…');
+ void (async()=>{
+  try{
+   t??=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');
+   const tr=t;
+   root=roomRoot(code);
+   await requestJoin(tr,code,name);
+   joined=true;form.hidden=true;showEntry();
+   const unavailable=()=>{clear();say('Non riesco a vedere la partita. Controlla il codice con chi usa il tablet.');};
+   tr.subscribe(root+'/admissions/'+tr.uid,v=>{admission=v as Admission|null;showEntry();},unavailable);
+   tr.subscribe(root+'/members/'+tr.uid,v=>{memberKnown=true;member=v===true;if(!member)clear();showEntry();},unavailable);
+  }catch{if(!closed)say('Non riesco a inviare la richiesta. Controlla il collegamento e riprova.');}
+  finally{joining=false;join.disabled=joined||closed;}
+ })();
 };
-el<HTMLButtonElement>('retry').onclick=()=>{readiness?.availability(true);void refresh();};
+retry.onclick=()=>{readiness?.availability(true);void refresh();};
 document.addEventListener('visibilitychange',()=>readiness?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>readiness?.availability(false));
 window.addEventListener('pagehide',()=>{closed=true;clear();void scope.close();});

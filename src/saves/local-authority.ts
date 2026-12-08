@@ -1,5 +1,5 @@
 import {token,isCommand,type Command,type State} from '../core/schema.js';
-import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
+import {parseDurable,campaignLabel,InvalidCheckpoint,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
 
 // Local E-B/C archive. No game UI, RTDB, import/export, replay or automatic save.
 export const LOCAL_DB='utr-f0-e-a-local-v1';
@@ -102,6 +102,39 @@ function transact<T>(db:IDBDatabase,campaign:string,track:Set<IDBTransaction>,fn
     tx.onabort=()=>{track.delete(tx);fail(err??tx.error??invalid());};
     get.onsuccess=()=>{try{value=fn(get.result,store);}catch(e){err=e;tx.abort();}};
   });
+}
+export type SavedCampaign=Readonly<{id:string;name?:string;createdAt?:number;turn?:number;older:boolean}>;
+/** Read-only local catalog. No lock, epoch, repair, or secret leaves this reader. */
+export async function savedCampaigns(version:string):Promise<SavedCampaign[]>{
+  const db=await openDB();
+  try{
+    const rows=await new Promise<unknown[]>((ok,fail)=>{
+      const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();
+      tx.oncomplete=()=>ok(r.result);tx.onabort=()=>fail(tx.error??invalid());
+    });
+    const out:SavedCampaign[]=[];
+    for(const row of rows){
+      if(!row||typeof row!=='object'||!token((row as Meta).campaignId))continue;
+      const id=(row as Meta).campaignId;
+      try{
+        const m=meta(row);
+        const latest=await readCopy(m.proof,id);
+        const cp=latest??await readCopy(copies(m).previous,id);
+        if(cp?.domain?.version!==version)continue;
+        const snapshot=cp.domain.snapshot as {campaign?:{turn?:number}};
+        out.push({id,...campaignLabel(cp),turn:Number.isSafeInteger(snapshot.campaign?.turn)?snapshot.campaign?.turn:undefined,older:!latest});
+      }catch{/* Invalid or newer saves remain untouched and can still be restored from a backup. */}
+    }
+    return out.sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)||a.id.localeCompare(b.id));
+  }finally{db.close();}
+}
+export async function hasSavedCampaign(id:string):Promise<boolean>{
+  if(!token(id))return false;
+  const db=await openDB();
+  try{return await new Promise<boolean>((ok,fail)=>{
+    const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getKey(id);
+    tx.oncomplete=()=>ok(r.result!==undefined);tx.onabort=()=>fail(tx.error??invalid());
+  });}finally{db.close();}
 }
 export class LocalAuthority{
   private live=true;

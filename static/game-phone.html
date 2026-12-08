@@ -1,1 +1,25 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Un triste ritorno — Telefono</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Terminale personale</h1><label>Codice stanza<input id="room" maxlength="16" autocomplete="off"></label><label>Nome<input id="name" maxlength="60" autocomplete="off"></label><button id="join">Entra</button><button id="retry">Riallinea</button><p id="status" aria-live="polite"></p><section id="surface"></section><section id="extra"></section></main><script type="module" src="./ui/game-phone.js"></script></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Un triste ritorno — Entra in partita</title>
+ <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+ <main>
+  <h1>Entra in partita</h1>
+  <form id="join-form" novalidate>
+   <p id="invite-hint">Inserisci il codice che vedi sul tablet e scrivi il tuo nome.</p>
+   <p><label>Codice della stanza <input id="room" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label></p>
+   <p><label>Il tuo nome <input id="name" maxlength="60" autocomplete="off" required></label></p>
+   <button id="join" type="submit">Chiedi di entrare</button>
+  </form>
+  <button id="retry" type="button" hidden>Riprova a collegarti</button>
+  <p id="status" aria-live="polite"></p>
+  <section id="surface"></section>
+  <section id="extra"></section>
+ </main>
+ <script type="module" src="./ui/game-phone.js"></script>
+</body>
+</html>

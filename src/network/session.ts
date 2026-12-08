@@ -42,6 +42,8 @@ export class SessionCoordinator{
  get phase(){return this.status.phase;}
  get termination(){return this.terminalResult;}
  get roster(){return [...this.expected];}
+ // Display only: begin() still performs its authoritative server checks.
+ phoneConnected(uid:string){return !this.listenerFault&&this.members[uid]===true&&!!currentConnection(this.present,uid);}
  private read(path:string){return readAuthoritative(this.t,this.root+'/'+path,this.timeout,this.abort.signal);}
  private show(detail=''){if(this.live)this.changed(this.status.phase,this.timer.remaining,detail);}
  private setPhase(phase:Phase){this.status={...this.status,phase};this.show();}
@@ -58,7 +60,7 @@ export class SessionCoordinator{
    if(!valid())break;
    const stop=this.t.subscribe(this.root+'/'+path,v=>{
     if(!valid()||this.listenerFault)return;this.observed.add(path);
-    if(path==='presence'){this.present=(v??{}) as PresenceMap;this.observe();}
+    if(path==='presence'){this.present=(v??{}) as PresenceMap;this.observe();if(this.phase==='waiting')this.show();}
     else if(path==='members'){this.members=(v??{}) as Record<string,boolean>;this.rosterChanged(this.members);this.observe();}
     else this.kick();
    },e=>{if(valid()){this.listenerFault=true;this.invalidate(String(e));}});
