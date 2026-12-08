@@ -86,7 +86,8 @@ export class GameplayWire{
     const verified=await this.align(),now=verified.find(v=>v.uid===b.uid);
     if(!now||now.generation!==b.generation)return;
     if(q.epoch===b.epoch&&q.generation===b.generation&&q.stamp===this.current.stamp&&ack[b.uid]===q.stamp){
-     r=this.bridge.submit(now,{epoch:q.epoch,id,revision:q.revision,action:unpack(q)});
+     let action:Json|undefined;try{action=unpack(q);}catch{/* invalid JSON */}
+     r=action===undefined?{status:'invalid',revision:this.bridge.revision}:this.bridge.submit(now,{epoch:q.epoch,id,revision:q.revision,action});
     }
     const boundary=r.status==='accepted'&&this.isBoundary();
     this.pending={uid:b.uid,id,receipt:canonical(r),boundary};
