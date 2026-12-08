@@ -53,10 +53,10 @@ export async function parseDurable(json:string):Promise<Durable>{
   if(typeof d!=='string'||!/^[a-f0-9]{64}$/.test(d)||d!==await digest(b))return fail();
   return Object.freeze({...b,digest:d});
 }
-export async function genesis(campaignId:string,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function genesis(campaignId:string,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   return seal({schema:2,campaignId,checkpointId,previousId:null,generation:0,boundary:'initial',pingTotal:0});
 }
-export async function migrateLegacy(json:string,campaignId:string,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function migrateLegacy(json:string,campaignId:string,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   uniqueJson(json);
   const old=decode(json);
   return seal({schema:2,campaignId,checkpointId,previousId:null,generation:0,boundary:'migration',pingTotal:old.counter});
@@ -65,7 +65,7 @@ export function lineage(parent:Durable,child:Durable):boolean{
   return child.campaignId===parent.campaignId&&child.previousId===parent.checkpointId&&child.checkpointId!==parent.checkpointId&&
     parent.generation<Number.MAX_SAFE_INTEGER&&child.generation===parent.generation+1&&child.boundary==='consolidated'&&child.pingTotal>=parent.pingTotal;
 }
-export async function successor(parent:Durable,pingTotal:number,checkpointId=crypto.randomUUID()):Promise<Durable>{
+export async function successor(parent:Durable,pingTotal:number,checkpointId:string=crypto.randomUUID()):Promise<Durable>{
   const p=await parseDurable(JSON.stringify(parent));
   const child=await seal({schema:2,campaignId:p.campaignId,checkpointId,previousId:p.checkpointId,generation:p.generation+1,boundary:'consolidated',pingTotal});
   if(!lineage(p,child))return fail();return child;
