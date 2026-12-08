@@ -1,7 +1,5 @@
 import {LocalAuthority,FallbackRequired,RetrySave} from '../saves/local-authority.js';
-import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
-import {GameplayWire} from '../network/gameplay-wire.js';
-import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
+import {prepareRoster} from '../saves/recovery.js';
 import {previewBackup,importBackup,downloadBackup,requestPersistentStorage} from '../saves/backup.js';
 import {ManagedSession} from '../network/managed-session.js';
 import {PageLifetime} from './lifecycle.js';
@@ -13,16 +11,7 @@ const button=(id:string)=>el<HTMLButtonElement>(id);
 const input=(id:string)=>el<HTMLInputElement>(id);
 const status=el<HTMLElement>('campaign-status');
 let a:LocalAuthority|undefined,m:ManagedSession|undefined,t:Transport|undefined,busy=false,checkpointId:string|undefined;
-let prepared:Awaited<ReturnType<typeof prepareGame>>|undefined,delivery=0,off:()=>void=()=>{};
-let wire:GameplayWire|undefined,sector:SectorId=1;
-const board=mountTablet(el('game-board')),dungeon=mountTablet(el('game-dungeon'));
-type BoardData={turn:number;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[]};
-function drawGame(){
- if(!wire)return;
- const p=wire.view as unknown as BoardData;
- board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message('Esito: '+r.status);})});
- dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon},{});
-}
+let prepared:Awaited<ReturnType<typeof prepareRoster>>|undefined,delivery=0,off:()=>void=()=>{};
 let timer:ReturnType<typeof setTimeout>|undefined;
 const dialog=el<HTMLDialogElement>('code-dialog');
 function message(s:string){if(scope.active)status.textContent=s;}
@@ -36,7 +25,7 @@ function draw(){
  button('recover-seat').disabled=busy||!remote||!!checkpointId;
  button('begin-managed').disabled=busy||!remote||phase!=='waiting'||!m?.presence.current;
  button('retry-managed').disabled=busy||!remote||phase==='waiting'||phase==='active'||!!checkpointId;
- drawGame();
+ button('end-turn-demo').disabled=busy||!remote||(phase!=='active'&&!checkpointId);
  button('terminate-managed').disabled=busy||!remote||phase==='waiting'||!!checkpointId;
  el('managed-room').textContent=remote?m!.code:'';
  el('managed-phase').textContent=remote?phase!:'—';
@@ -61,7 +50,7 @@ function reveal(){
 }
 button('new-campaign').onclick=()=>run(async()=>{
  const names=el<HTMLTextAreaElement>('names').value.split('\n').map(x=>x.trim()).filter(Boolean);
- prepared=await prepareGame(names);scope.ensure();delivery=0;reveal();
+ prepared=await prepareRoster(crypto.randomUUID(),names);scope.ensure();delivery=0;reveal();
 });
 function cancelCodes(){prepared=undefined;delivery=0;clearSecret();dialog.close();draw();}
 button('code-cancel').onclick=cancelCodes;dialog.addEventListener('cancel',e=>{e.preventDefault();cancelCodes();});
@@ -76,7 +65,7 @@ button('open-campaign').onclick=()=>run(async()=>{
 });
 button('import-backup').onclick=()=>run(async()=>{
  const file=input('backup-file').files?.[0];if(!file)throw Error('Selezionare un backup');
- const json=await file.text();scope.ensure();const preview=await previewBackup(json);scope.ensure();const verified=await import('../saves/persistent.js').then(x=>x.parseDurable(json));if(verified.schema!==4||verified.domain?.version!==DOMAIN_VERSION)throw Error('Backup non compatibile');new SessionMotor(verified.domain.snapshot,crypto.randomUUID());
+ const json=await file.text();scope.ensure();const preview=await previewBackup(json);scope.ensure();
  if(!confirm('Importare campagna '+preview.campaignId+', generazione '+preview.generation+', '+preview.players+' posti?'))return;
  const replace=confirm('Se la campagna esiste già, autorizzare la sostituzione del consolidato locale? La copia sana verrà conservata.');
  await adopt(await importBackup(json,preview,replace));input('backup-file').value='';
@@ -85,14 +74,12 @@ button('export-backup').onclick=()=>run(async()=>{if(!a?.active)throw Error('Nes
 button('start-room').onclick=()=>run(async()=>{
  if(!a?.active)throw Error('Aprire una campagna');
  if(!t)t=await scope.open(()=>import('../network/firebase-sdk.mjs'),'tablet');
- scope.ensure();if(a.consolidated.schema!==4)throw Error('Selezionare una campagna di gioco, non un salvataggio PING');const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});if(!scope.active){await next.close();return;}m=next;
- const bridge=m.attachGameplay((snapshot,epoch)=>new SessionMotor(snapshot,epoch),DOMAIN_VERSION);
- wire=new GameplayWire(t,m,bridge,()=>draw());wire.start();
+ scope.ensure();const next=await ManagedSession.open(t,a,()=>draw());if(!scope.active){await next.close();return;}m=next;
  off();off=t.subscribe('rooms/'+m.code+'/requests',v=>{
   const select=el<HTMLSelectElement>('pending-player'),previous=select.value;select.replaceChildren();
   for(const [uid,r] of Object.entries((v??{}) as Record<string,JoinRequest>)){const o=document.createElement('option');o.value=uid;o.textContent=r.name+' ('+uid.slice(0,8)+')';select.append(o);}select.value=previous;
  },()=>message('Richieste non disponibili'));
- message('Stanza aperta. I telefoni usano il Terminale di gioco e il codice stanza; associare i posti con il codice personale.');
+ message('Stanza aperta. I telefoni usano Telefono F0-D e il codice stanza; associare i posti con il codice personale.');
 });
 button('recover-seat').onclick=()=>run(async()=>{
  const code=input('recovery-code').value.trim();clearSecret();
@@ -101,10 +88,13 @@ button('recover-seat').onclick=()=>run(async()=>{
 });
 button('begin-managed').onclick=()=>run(async()=>{await m?.begin();message('Riallineamento iniziale');});
 button('retry-managed').onclick=()=>{m?.availability(document.visibilityState==='visible');m?.session.retry();};
-
-button('terminate-managed').onclick=()=>run(async()=>{await m?.terminate();wire?.close();wire=undefined;off();m=undefined;checkpointId=undefined;message('Sessione terminata. Riprendere dal consolidato.');});
+button('end-turn-demo').onclick=()=>run(async()=>{
+ if(!m?.active)throw Error('Stanza chiusa');checkpointId??=crypto.randomUUID();
+ await m.checkpoint('end-turn',checkpointId,true);checkpointId=undefined;message('Turno PING consolidato');
+});
+button('terminate-managed').onclick=()=>run(async()=>{await m?.terminate();off();m=undefined;checkpointId=undefined;message('Sessione terminata. Riprendere dal consolidato.');});
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>m?.availability(false));document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
-function close(){wire?.close();clearSecret();prepared=undefined;off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function close(){clearSecret();prepared=undefined;off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted||!scope.active)close();});
 draw();
