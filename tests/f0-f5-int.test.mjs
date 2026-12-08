@@ -54,7 +54,7 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
    const db=await new Promise((ok,fail)=>{const r=indexedDB.open('utr-f0-e-a-local-v1',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
    const rows=await new Promise((ok,fail)=>{const r=db.transaction('authority').objectStore('authority').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});db.close();
    const cp=JSON.parse(rows[0].proof);const g=cp.domain.snapshot.galaxy;
-   return ['111','121','131','141'].find(c=>c!==g.target&&c!==g.current);
+   return Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&c!==g.current);
   });
   await phones[0].getByLabel('Coordinata',{exact:true}).fill(coord);
   await hit(phones[0],'Proponi rotta');
@@ -89,6 +89,24 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   for(let i=0;i<3;i++){await resumed[i].reload();await associate(resumed[i],i,'Ripresa '+i);}
   await tablet.locator('#begin-managed').click();
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'restored multiplayer boundary');
+  // Contested transfer: two distinct present humans and a consolidated majority.
+  await tablet.getByLabel('Posto da trasferire',{exact:true}).selectOption('s1');
+  await tablet.getByLabel('Nuovo controllante',{exact:true}).selectOption(seats[2]);
+  await tablet.getByLabel('Proposta contestata',{exact:true}).check();
+  await hit(tablet,'Trasferisci definitivamente il posto');
+  await tablet.getByText('Proposta in votazione:',{exact:false}).waitFor({state:'visible'});
+  for(const p of resumed.slice(0,2)){
+   const b=p.getByRole('button',{name:'Amministrazione: Approva',exact:true});
+   await b.click({timeout:20000});
+   await wait(async()=>await p.locator('#surface').getAttribute('data-ready')==='true'&&await b.count()===0,'administrative vote confirmed');
+   const stamp=await p.locator('#surface').getAttribute('data-stamp');
+   await wait(async()=> (await Promise.all(resumed.map(x=>x.locator('#surface').getAttribute('data-stamp')))).every(x=>x===stamp),'all projections aligned');
+  }
+  await hit(tablet,'Verifica la maggioranza amministrativa');
+  await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'administration saved');
+  const third=tablet.waitForEvent('download');await tablet.locator('#export-backup').click();const adminBackup=JSON.parse(await readFile(await (await third).path(),'utf8'));
+  assert.equal(adminBackup.generation,2);assert.equal(adminBackup.domain.snapshot.campaign.slots.find(s=>s.id==='s1').holder,seats[2]);
+  assert.deepEqual(adminBackup.domain.snapshot.galaxy,backup.domain.snapshot.galaxy);
   assert.deepEqual(errors,[]);
  }catch(e){
   console.log('F0-F5 test diagnostic',JSON.stringify({tabletPhase:await tablet.locator('#managed-phase').textContent().catch(()=>null),tabletStatus:await tablet.locator('#campaign-status').textContent().catch(()=>null),phoneStatus:await Promise.all(phones.map(p=>p.locator('#status').textContent().catch(()=>null))),errors}));
