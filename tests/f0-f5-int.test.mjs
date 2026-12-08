@@ -24,7 +24,7 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   const room=await tablet.locator('#managed-room').textContent(),campaign=await tablet.locator('#campaign-id').inputValue(),seats=await tablet.locator('#stable-player option').evaluateAll(x=>x.map(o=>o.value));
   async function associate(p,i,label){
    await p.locator('#room').fill(room);await p.locator('#name').fill(label);await p.locator('#join').click();
-   await wait(async()=>await tablet.locator('#pending-player option').evaluateAll(o=>o.some(x=>x.textContent.startsWith(label+' ('))),'join '+label);
+   await wait(async()=>await tablet.locator('#pending-player option').evaluateAll((o,n)=>o.some(x=>x.textContent.startsWith(n+' (')),label),'join '+label);
    const uid=await tablet.locator('#pending-player option').evaluateAll((o,n)=>o.find(x=>x.textContent.startsWith(n+' (')).value,label);
    await tablet.locator('#pending-player').selectOption(uid);await tablet.locator('#stable-player').selectOption(seats[i]);await tablet.locator('#recovery-code').fill(codes[i]);await tablet.locator('#recover-seat').click();
    await wait(async()=>/Posto associato/.test(await p.locator('#status').textContent()),'binding '+label);
@@ -42,7 +42,7 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
    const db=await new Promise((ok,fail)=>{const r=indexedDB.open('utr-f0-e-a-local-v1',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
    const rows=await new Promise((ok,fail)=>{const r=db.transaction('authority').objectStore('authority').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});db.close();
    const cp=JSON.parse(rows[0].proof);const g=cp.domain.snapshot.galaxy;
-   return ['111','121','131','141'].find(c=>c!==g.winning&&c!==g.winner&&c!==g.current);
+   return ['111','121','131','141'].find(c=>c!==g.target&&c!==g.current);
   });
   await phones[0].getByLabel('Coordinata',{exact:true}).fill(coord);
   await hit(phones[0],'Proponi rotta');
