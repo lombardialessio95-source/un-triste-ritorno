@@ -14,6 +14,7 @@ let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
 type Personal={name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:{title:string;text:string}[];challenges:{clue:string;stage:string;puzzle:{kind:string;sequence?:string[];prefix?:number[];before?:string[][]}}[];dispatch:{medical:number;slots:{id:string;label:string}[]}|null};
 const enabled=()=>active&&member&&!closed&&!!pub&&!!priv&&pub.stamp===priv.stamp&&acked===pub.stamp&&pub.generation===readiness?.generation&&!working&&!pending;
 function draw(){
+ surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
  extra.replaceChildren();
  if(!member||!active||!pub||!priv||pub.stamp!==priv.stamp||pub.generation!==readiness?.generation){mounted.update({view:'pause',session:{state:'aligning',detail:'Attesa sessione e viste autorizzate'}},{});return;}
  let data:{public:{phase:string};personal:Personal|null};
@@ -53,7 +54,7 @@ async function send(action:Json){
  if(!enabled()||!t||!pub)return;
  const q={id:crypto.randomUUID(),photo:{...pub,payload:canonical(action)}};
  pending=q;working=true;draw();
- try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);say('Comando inviato');}
+ try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);if(pending===q)say('Comando inviato');}
  catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Invio rifiutato: aggiornare la vista e ripetere la scelta');}else say('Esito incerto: verificare ricevuta');}
  finally{working=false;await reconcile();await refresh();draw();}
 }
