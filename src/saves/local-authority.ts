@@ -5,8 +5,8 @@ import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,line
 export const LOCAL_DB='utr-f0-e-a-local-v1';
 const STORE='authority';
 export type SaveKind='end-turn'|'administrative';
-export type SaveBoundary=Readonly<{kind:SaveKind;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
-type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null};
+export type SaveBoundary=Readonly<{kind:SaveKind;epoch:string;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
+type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null;boundaryEpoch:string|null;previousBoundaryEpoch:string|null};
 type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string|null;archive?:Copies};
 type Ticket=Readonly<Omit<Meta,'proof'|'archive'>>;
 export type PingPlan=Readonly<{sender:string;command:Command}>;
@@ -24,7 +24,7 @@ export class RetrySave extends Error {
 const invalid=()=>Error('Local authority unavailable, stale or uncertain');
 const kind=(v:unknown):v is SaveKind=>v==='end-turn'||v==='administrative';
 function copies(m:Meta):Copies{
-  return m.archive??{schema:1,previous:null,kind:null,previousKind:null};
+  return m.archive??{schema:1,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null};
 }
 function meta(x:unknown):Meta{
   if(!x||typeof x!=='object')throw invalid();
@@ -34,23 +34,25 @@ function meta(x:unknown):Meta{
      !Number.isSafeInteger(m.fence)||m.fence<1||(m.proof!==null&&typeof m.proof!=='string'))throw invalid();
   if(Object.hasOwn(m,'archive')){
     const a=m.archive;
-    if(!a||typeof a!=='object'||Object.keys(a).length!==4||a.schema!==1||
+    if(!a||typeof a!=='object'||Object.keys(a).length!==6||a.schema!==1||
        (a.previous!==null&&typeof a.previous!=='string')||(a.kind!==null&&!kind(a.kind))||
-       (a.previousKind!==null&&!kind(a.previousKind)))throw invalid();
+       (a.previousKind!==null&&!kind(a.previousKind))||
+       (a.boundaryEpoch!==null&&!token(a.boundaryEpoch))||(a.previousBoundaryEpoch!==null&&!token(a.previousBoundaryEpoch))||
+       ((a.kind===null)!==(a.boundaryEpoch===null))||((a.previousKind===null)!==(a.previousBoundaryEpoch===null)))throw invalid();
   }
   return m;
 }
 function same(a:Meta,b:Meta):boolean{
   const x=copies(a),y=copies(b);
   return a.campaignId===b.campaignId&&a.incarnation===b.incarnation&&a.owner===b.owner&&a.fence===b.fence&&a.epoch===b.epoch&&a.proof===b.proof&&
-    Object.hasOwn(a,'archive')===Object.hasOwn(b,'archive')&&x.schema===y.schema&&x.previous===y.previous&&x.kind===y.kind&&x.previousKind===y.previousKind;
+    Object.hasOwn(a,'archive')===Object.hasOwn(b,'archive')&&x.schema===y.schema&&x.previous===y.previous&&x.kind===y.kind&&x.previousKind===y.previousKind&&x.boundaryEpoch===y.boundaryEpoch&&x.previousBoundaryEpoch===y.previousBoundaryEpoch;
 }
 function requestValid(r:SaveBoundary):boolean{
-  return !!r&&kind(r.kind)&&token(r.checkpointId)&&token(r.expectedParent)&&Number.isSafeInteger(r.expectedGeneration)&&r.expectedGeneration>=0&&
+  return !!r&&kind(r.kind)&&token(r.epoch)&&token(r.checkpointId)&&token(r.expectedParent)&&Number.isSafeInteger(r.expectedGeneration)&&r.expectedGeneration>=0&&
     r.proceduresComplete===true&&r.effectsResolved===true&&r.checkpointId!==r.expectedParent;
 }
 function sameRequest(a:SaveBoundary,b:SaveBoundary):boolean{
-  return a.kind===b.kind&&a.checkpointId===b.checkpointId&&a.expectedParent===b.expectedParent&&a.expectedGeneration===b.expectedGeneration&&
+  return a.kind===b.kind&&a.epoch===b.epoch&&a.checkpointId===b.checkpointId&&a.expectedParent===b.expectedParent&&a.expectedGeneration===b.expectedGeneration&&
     a.proceduresComplete===b.proceduresComplete&&a.effectsResolved===b.effectsResolved;
 }
 // A future schema is not corruption: do not roll back or overwrite it.
@@ -78,7 +80,7 @@ async function inspect(m:Meta,campaign:string,choice?:FallbackChoice):Promise<{c
   if(!choice)throw new FallbackRequired(previous);
   if(choice.checkpointId!==previous.checkpointId||choice.digest!==previous.digest)throw Error('Fallback choice changed; archive untouched');
   // Only after explicit confirmation: retain the valid copy, discard the invalid one.
-  return {checkpoint:previous,proof:a.previous!,archive:{schema:1,previous:null,kind:a.previousKind,previousKind:null},status:'fallback'};
+  return {checkpoint:previous,proof:a.previous!,archive:{schema:1,previous:null,kind:a.previousKind,previousKind:null,boundaryEpoch:a.previousBoundaryEpoch,previousBoundaryEpoch:null},status:'fallback'};
 }
 function openDB():Promise<IDBDatabase>{
   return new Promise((ok,fail)=>{
@@ -135,7 +137,7 @@ export class LocalAuthority{
           db=await openDB();db.onversionchange=invalidate;db.onclose=invalidate;
           const old=await transact(db,campaign,track,x=>x===undefined?undefined:meta(x));
           if(!usable||old&&verifiedSeed||!old&&(!verifiedSeed||choice))throw invalid();
-          const selected=old?await inspect(old,campaign,choice):{checkpoint:verifiedSeed!,proof:JSON.stringify(verifiedSeed),archive:{schema:1 as const,previous:null,kind:null,previousKind:null},status:'single' as const};
+          const selected=old?await inspect(old,campaign,choice):{checkpoint:verifiedSeed!,proof:JSON.stringify(verifiedSeed),archive:{schema:1 as const,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null},status:'single' as const};
           const checkpoint=selected.checkpoint;
           if(!usable||checkpoint.campaignId!==campaign||old?.epoch===epoch)throw invalid();
           const state=await openPing(checkpoint,epoch);
@@ -213,16 +215,16 @@ export class LocalAuthority{
   async saveBoundary(input:SaveBoundary):Promise<Durable>{
     this.ensure();
     if(!input)throw Error('Boundary not ready');
-    const r:SaveBoundary=Object.freeze({kind:input.kind,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved});
+    const r:SaveBoundary=Object.freeze({kind:input.kind,epoch:input.epoch,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved});
     if(this.pending||this.busy||!requestValid(r))throw Error('Boundary not ready or intention unresolved');
     if(this.savePending&&!sameRequest(this.savePending.request,r))throw Error('Retry the pending boundary unchanged');
     const parent=this.checkpoint,a=copies(this.record);
     // Retry of the latest completed boundary is idempotent, even after reopening.
     if(!this.savePending&&parent.checkpointId===r.checkpointId&&parent.previousId===r.expectedParent&&
-       parent.generation===r.expectedGeneration+1&&a.kind===r.kind){
+       parent.generation===r.expectedGeneration+1&&a.kind===r.kind&&a.boundaryEpoch===r.epoch){
       return this.operation(async()=>{await this.checked(()=>{});this.ensure();return this.checkpoint;});
     }
-    if(parent.checkpointId!==r.expectedParent||parent.generation!==r.expectedGeneration)throw Error('Stale boundary base');
+    if(r.epoch!==this.record.epoch||parent.checkpointId!==r.expectedParent||parent.generation!==r.expectedGeneration)throw Error('Stale boundary base');
     return this.operation(async()=>{
       let p=this.savePending;
       if(!p){
@@ -232,7 +234,7 @@ export class LocalAuthority{
         this.ensure();
         if(previous?.checkpointId===candidate.checkpointId)throw Error('Checkpoint ID reused');
         // Never overwrite the only healthy checkpoint: rotate it into previous atomically.
-        const next:Meta={...this.record,proof:JSON.stringify(candidate),archive:{schema:1,previous:this.record.proof,kind:r.kind,previousKind:a.kind}};
+        const next:Meta={...this.record,proof:JSON.stringify(candidate),archive:{schema:1,previous:this.record.proof,kind:r.kind,previousKind:a.kind,boundaryEpoch:r.epoch,previousBoundaryEpoch:a.boundaryEpoch}};
         p={request:r,base,parent,candidate,next};this.savePending=p;
       }
       const plan=p,expected=this.record;
