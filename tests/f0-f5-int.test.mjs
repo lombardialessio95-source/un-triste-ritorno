@@ -97,8 +97,9 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   await tablet.locator('#begin-managed').click();
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'restored multiplayer boundary');
   // Contested transfer: two distinct present humans and a consolidated majority.
-  await tablet.getByLabel('Posto da trasferire',{exact:true}).selectOption('s1');
-  await tablet.getByLabel('Nuovo controllante',{exact:true}).selectOption(seats[2]);
+  await tablet.getByRole('heading',{name:'Amministrazione equipaggio',exact:true}).waitFor({state:'visible'});
+  await tablet.getByRole('combobox',{name:'Posto da trasferire',exact:true}).selectOption('s1');
+  await tablet.getByRole('combobox',{name:'Nuovo controllante',exact:true}).selectOption(seats[2]);
   await tablet.getByLabel('Proposta contestata',{exact:true}).check();
   await hit(tablet,'Trasferisci definitivamente il posto');
   await tablet.getByText('Proposta in votazione:',{exact:false}).waitFor({state:'visible'});
@@ -116,7 +117,7 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   assert.deepEqual(adminBackup.domain.snapshot.galaxy,backup.domain.snapshot.galaxy);
   assert.deepEqual(errors,[]);
  }catch(e){
-  console.log('F0-F5 test diagnostic',JSON.stringify({tabletPhase:await tablet.locator('#managed-phase').textContent().catch(()=>null),tabletStatus:await tablet.locator('#campaign-status').textContent().catch(()=>null),phoneStatus:await Promise.all(phones.map(p=>p.locator('#status').textContent().catch(()=>null))),errors}));
+  console.log('F0-F5 test diagnostic',JSON.stringify({tabletPhase:await tablet.locator('#managed-phase').textContent().catch(()=>null),tabletStatus:await tablet.locator('#campaign-status').textContent().catch(()=>null),admin:await tablet.locator('#game-admin').innerText().catch(()=>null),phoneStatus:await Promise.all(phones.map(p=>p.locator('#status').textContent().catch(()=>null))),errors}));
   throw e;
  }finally{await browser.close();await new Promise(ok=>server.close(ok));}
 });
