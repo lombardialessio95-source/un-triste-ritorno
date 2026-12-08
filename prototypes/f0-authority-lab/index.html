@@ -1,0 +1,13 @@
+<!doctype html><html lang="it"><meta charset="utf-8">
+<title>Un triste ritorno · F0-AUTHORITY-LAB</title>
+<h1>Laboratorio autorità singola</h1>
+<p>Solo dati sintetici. Apri due schede allo stesso indirizzo. Senza il lock non si può agire.</p>
+<button id="acquire">Prendi autorità</button>
+<button id="commit">Applica operazione</button>
+<button id="publish">Pubblica (simulazione)</button>
+<button id="reconcile">Conferma</button>
+<button id="checkpoint">Consolida fine turno</button>
+<button id="restore">Ripristina e cambia epoca</button>
+<button id="release">Rilascia</button>
+<pre id="status" aria-live="polite" role="status"></pre>
+<script type="module" src="ui.mjs"></script>
