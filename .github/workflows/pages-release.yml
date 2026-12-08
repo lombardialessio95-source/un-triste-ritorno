@@ -5,7 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/pages-release.yml'
-      - 'static/game-firebase-config.mjs'
+      - 'static/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
 permissions:
   contents: read
   pages: write
