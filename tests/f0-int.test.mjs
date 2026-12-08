@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {genesisDomain,parseDurable,successor,lineage,openPing} from '../dist/saves/persistent.js';
+import {GameplayBridge} from '../dist/network/gameplay-port.js';
+const players=Array.from({length:3},(_,i)=>({playerId:'00000000-0000-4000-8000-00000000000'+i,name:'P'+i,verifier:String(i).repeat(64)}));
+const snapshot=(fuel=10)=>({campaign:{id:'campaign',phase:'boundary',players:players.map(p=>({id:p.playerId})),ship:{fuel}},random:{seed:42},secret:'private'});
+test('full checkpoint, exact round trip, lineage, immutable domain and new epoch',async()=>{
+ const a=await genesisDomain('campaign',players,'game-v1',snapshot(),'cp1');
+ const b=await successor(a,3,'cp2',{version:'game-v1',snapshot:snapshot(9)});
+ assert.ok(lineage(a,b));assert.deepEqual(await parseDurable(JSON.stringify(b)),b);
+ assert.equal(b.domain.snapshot.campaign.ship.fuel,9);
+ assert.throws(()=>{b.domain.snapshot.campaign.ship.fuel=0;});
+ const live=await openPing(b,'new-epoch');assert.equal(live.anchor,3);assert.equal(live.session.counter,0);
+ const broken=JSON.parse(JSON.stringify(b));broken.domain.snapshot.random.seed++;
+ await assert.rejects(parseDurable(JSON.stringify(broken)));
+ await assert.rejects(successor(a,3,'cp2'));
+ await assert.rejects(genesisDomain('wrong',players,'game-v1',snapshot(),'cp1'));
+ await assert.rejects(genesisDomain('campaign',players,'game-v1',{...snapshot(),campaign:{...snapshot().campaign,phase:'operations'}},'cp1'));
+});
+test('bridge checks identity and generation, delegates retry, isolates views and freezes on pause',()=>{
+ let rev=0,paused=false;const seen=new Map();
+ const engine={revision:()=>rev,setPaused:p=>{paused=p;},submit:(p,q)=>{
+  assert.equal(paused,false);const k=p+':'+q.id;
+  if(seen.has(k))return {status:seen.get(k)===JSON.stringify(q.action)?'replay':'collision',revision:rev};
+  seen.set(k,JSON.stringify(q.action));return {status:'accepted',revision:++rev};
+ },publicView:()=>({fuel:9}),personalView:p=>({recipient:p}),checkpoint:()=>({kind:'end-turn',snapshot:snapshot()})};
+ const bridge=new GameplayBridge(engine,'epoch',new Set(players.map(p=>p.playerId)));
+ const bindings=players.map((p,i)=>({uid:'uid'+i,playerId:p.playerId,epoch:'epoch',generation:'g1'}));
+ const q={epoch:'epoch',id:'q1',revision:0,action:{kind:'move'}};
+ assert.equal(bridge.submit(bindings[0],q).status,'invalid');
+ bridge.align('g1',bindings);
+ assert.equal(bridge.submit({...bindings[0],playerId:players[1].playerId},q).status,'invalid');
+ assert.equal(bridge.submit(bindings[0],q).status,'accepted');
+ assert.equal(bridge.submit(bindings[0],q).status,'replay');assert.equal(rev,1);
+ assert.equal(bridge.submit(bindings[0],{...q,action:{kind:'other'}}).status,'collision');
+ assert.deepEqual(bridge.tabletView(),{fuel:9});
+ assert.deepEqual(bridge.phoneView(bindings[0]),{public:{fuel:9},personal:{recipient:players[0].playerId}});
+ assert.throws(()=>bridge.boundary());
+ bridge.suspend();assert.equal(paused,true);assert.throws(()=>bridge.phoneView(bindings[0]));
+ assert.equal(bridge.boundary().snapshot.secret,'private');
+ const replaced=bindings.map((b,i)=>({...b,uid:i===0?'newuid':b.uid,generation:'g2'}));
+ bridge.align('g2',replaced);assert.equal(bridge.submit(bindings[0],q).status,'invalid');
+ assert.equal(bridge.submit(replaced[0],q).status,'replay');assert.equal(rev,1);
+});
