@@ -56,8 +56,15 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
    const cp=JSON.parse(rows[0].proof);const g=cp.domain.snapshot.galaxy;
    return Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&c!==g.current);
   });
-  await phones[0].getByLabel('Coordinata',{exact:true}).fill(coord);
+  await wait(async()=>await phones[0].locator('#surface').getAttribute('data-ready')==='true'&&await phones[0].getByLabel('Coordinata',{exact:true}).isVisible().catch(()=>false),'commander route view');
+  const route=phones[0].getByLabel('Coordinata',{exact:true});
+  assert.match(coord,/^[1-9]{3}$/);await route.fill(coord);
+  // A new draw must retain the typed destination.
+  await phones[0].locator('#retry').click();
+  await wait(async()=>await phones[0].locator('#surface').getAttribute('data-ready')==='true','route view realigned');
+  assert.equal(await route.inputValue(),coord);
   await hit(phones[0],'Proponi rotta');
+  await wait(async()=>await phones[0].locator('#status').textContent()==='Esito: accepted','route accepted');
   await hit(tablet,'Vai alle attività di bordo');
   await hit(tablet,'Termina attività di bordo');
   await hit(tablet,'Intercetta trasmissione');await hit(tablet,'Vai al rientro');await hit(tablet,'Prosegui: Rientro');
