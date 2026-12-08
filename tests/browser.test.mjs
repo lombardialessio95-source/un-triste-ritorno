@@ -1592,7 +1592,7 @@ test('F0EDE real SDK session, pause, seat replacement, checkpoint and cold resto
   const check=(v,l)=>{if(!v)throw Error(l);},reject=async f=>{try{await f();return false;}catch{return true;}};
   const until=async(fn,l)=>{const end=Date.now()+22000;while(!await fn()){if(Date.now()>end)throw Error('Timeout '+l+' '+JSON.stringify(phases.slice(-4)));await new Promise(ok=>setTimeout(ok,25));}};
   const open=async()=>{const t=await openEmulator();transports.push(t);return t;};
-  const attach=async(t,seat,code)=>{await requestJoin(t,m.code,'Player');await m.recover(t.uid,seat,code);const p=new PhoneReadiness(t,m.code,seat,async()=>true,()=>{},()=>{});ready.push(p);p.start();return p;};
+  const attach=async(t,seat,code)=>{t.connection(true);await requestJoin(t,m.code,'Player');await m.recover(t.uid,seat,code);const p=new PhoneReadiness(t,m.code,seat,async()=>true,()=>{},()=>{});ready.push(p);p.start();return p;};
   const send=async(t,p,id,epoch=m.authority.ticket.epoch)=>{
    check(p.canSend,'phone not ready');
    await t.update('rooms/'+m.code,{['commands/'+t.uid+'/'+id]:{id,epoch,kind:'PING'},['submissionFences/'+t.uid+'/'+id]:p.generation});

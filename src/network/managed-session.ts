@@ -60,6 +60,9 @@ export class ManagedSession{
   let managed:ManagedSession|undefined;
   try{
    await a.assertCurrent();
+   // F0-D presence close deliberately takes this SDK transport offline. Reopening
+   // a new session on the same tablet must explicitly reconnect it.
+   t.connection?.(true);
    const observed=await readAuthoritative(t,path,timeout);
    const prior=observed===null?undefined:registry(observed,t.uid);
    if(prior?.epoch===ticket.epoch)throw Error('Already opened epoch');
