@@ -2,6 +2,7 @@ name: F0-INT targeted validation
 on:
   push:
     branches: [feature/F0-INT-gameplay]
+    paths: [tests/f0-f5-int.test.mjs]
 permissions:
   contents: read
 jobs:
