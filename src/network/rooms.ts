@@ -46,7 +46,7 @@ export async function requestJoin(t:Transport,code:string,name:string):Promise<v
   try{await t.write(path,{name:n});}
   catch(e){if(!denied(e))throw e;const prior=await t.read(path) as JoinRequest|null;if(prior?.name!==n)throw e;}
 }
-export async function decide(t:Transport,code:string,uid:string,accept:boolean,generate=()=>crypto.randomUUID()):Promise<Admission>{
+export async function decide(t:Transport,code:string,uid:string,accept:boolean,generate:()=>string=()=>crypto.randomUUID()):Promise<Admission>{
   const root=roomRoot(code),u=uidPath(uid),path=root+'/admissions/'+u;
   const prior=await t.read(path) as Admission|null;
   if(prior){if((prior.status==='accepted')===accept)return prior;throw Error('Richiesta già decisa');}
