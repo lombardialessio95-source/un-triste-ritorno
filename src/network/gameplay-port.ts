@@ -81,6 +81,13 @@ export class GameplayBridge {
     }catch(e){this.failed=true;this.suspend();throw e;}
     finally{this.busy=false;}
   }
+  get revision(){return this.engine.revision();}
+  host(bindingGeneration:string,request:GameRequest):GameReceipt{
+    if(!this.gate.active||this.gate.generation!==bindingGeneration||this.failed||this.busy||request.epoch!==this.gate.epoch)throw Error('Host gate closed');
+    const motor=this.engine as GameplayPort&{host?:(q:GameRequest)=>GameReceipt};
+    if(!motor.host)throw Error('Host action unavailable');
+    this.busy=true;try{return motor.host(request);}catch(e){this.failed=true;this.suspend();throw e;}finally{this.busy=false;}
+  }
   tabletView():Json{return copyJson(this.engine.publicView());}
   phoneView(binding:VerifiedBinding):Json{
     if(!this.authorized(binding))throw Error('Binding not aligned');
