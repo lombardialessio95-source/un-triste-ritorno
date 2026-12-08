@@ -7,7 +7,7 @@ const STORE='authority';
 export type SaveKind='end-turn'|'administrative';
 export type SaveBoundary=Readonly<{kind:SaveKind;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
 type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null};
-type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string;archive?:Copies};
+type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string|null;archive?:Copies};
 type Ticket=Readonly<Omit<Meta,'proof'|'archive'>>;
 export type PingPlan=Readonly<{sender:string;command:Command}>;
 type Pending={plan:PingPlan;base:LivePing;next:LivePing};
@@ -31,12 +31,12 @@ function meta(x:unknown):Meta{
   const m=x as Meta,keys=Object.keys(m);
   if(keys.length!==(Object.hasOwn(m,'archive')?7:6)||keys.some(k=>!['campaignId','incarnation','owner','fence','epoch','proof','archive'].includes(k))||
      !token(m.campaignId)||!token(m.incarnation)||!token(m.owner)||!token(m.epoch)||
-     !Number.isSafeInteger(m.fence)||m.fence<1||typeof m.proof!=='string')throw invalid();
+     !Number.isSafeInteger(m.fence)||m.fence<1||(m.proof!==null&&typeof m.proof!=='string'))throw invalid();
   if(Object.hasOwn(m,'archive')){
     const a=m.archive;
     if(!a||typeof a!=='object'||Object.keys(a).length!==4||a.schema!==1||
        (a.previous!==null&&typeof a.previous!=='string')||(a.kind!==null&&!kind(a.kind))||
-       (a.previousKind!==null&&!kind(a.previousKind))||(a.previous===null&&a.previousKind!==null))throw invalid();
+       (a.previousKind!==null&&!kind(a.previousKind)))throw invalid();
   }
   return m;
 }
@@ -72,7 +72,7 @@ async function inspect(m:Meta,campaign:string,choice?:FallbackChoice):Promise<{c
   if(latest&&previous&&!lineage(previous,latest))throw Error('Conflicting valid checkpoint lineage; archive untouched');
   if(latest){
     if(choice)throw Error('Fallback choice no longer applicable');
-    return {checkpoint:latest,proof:m.proof,archive:a,status:previous?'healthy':a.previous!==null||latest.generation>0?'degraded':'single'};
+    return {checkpoint:latest,proof:m.proof!,archive:a,status:previous?'healthy':a.previous!==null||latest.generation>0?'degraded':'single'};
   }
   if(!previous)throw Error('No valid checkpoint; archive untouched');
   if(!choice)throw new FallbackRequired(previous);
@@ -211,8 +211,10 @@ export class LocalAuthority{
   // Trusted local coordinator attests completed boundary procedures and resolved effects.
   // There is intentionally no manual/intermediate/pagehide save API.
   async saveBoundary(input:SaveBoundary):Promise<Durable>{
-    this.ensure();if(this.pending||this.busy||!requestValid(input))throw Error('Boundary not ready or intention unresolved');
-    const r:SaveBoundary=Object.freeze({kind:input.kind,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:true,effectsResolved:true});
+    this.ensure();
+    if(!input)throw Error('Boundary not ready');
+    const r:SaveBoundary=Object.freeze({kind:input.kind,checkpointId:input.checkpointId,expectedParent:input.expectedParent,expectedGeneration:input.expectedGeneration,proceduresComplete:input.proceduresComplete,effectsResolved:input.effectsResolved});
+    if(this.pending||this.busy||!requestValid(r))throw Error('Boundary not ready or intention unresolved');
     if(this.savePending&&!sameRequest(this.savePending.request,r))throw Error('Retry the pending boundary unchanged');
     const parent=this.checkpoint,a=copies(this.record);
     // Retry of the latest completed boundary is idempotent, even after reopening.

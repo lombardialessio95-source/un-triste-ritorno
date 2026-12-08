@@ -1374,3 +1374,179 @@ test('F0EA-A02 real tab termination releases native lock without timeout takeove
   console.log('F0EA tab-termination '+JSON.stringify(restored));
  }finally{await ctx.close();}
 });
+
+// E-B/C: tests exercise the actual application modules in Chromium, not a substitute model.
+async function runBC(fn){
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');return await page.evaluate(fn);}
+ finally{await ctx.close();}
+}
+test('F0EBC B/C real archive rotation, allowed boundaries, pending gate and idempotent retries',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const reject=async f=>{try{await f();return false;}catch{return true;}};
+  const check=(v,label)=>{if(!v)throw Error(label);};
+  const campaign='bc-rotation',a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+  const req=(x,id,kind='end-turn')=>({kind,checkpointId:id,expectedParent:x.consolidated.checkpointId,expectedGeneration:x.consolidated.generation,proceduresComplete:true,effectsResolved:true});
+  const r1=req(a,'cp1'),c={id:'one',epoch:a.ticket.epoch,kind:'PING'};
+  check(a.archiveStatus==='single','initial status');
+  for(const invalid of [{...r1,kind:'manual'},{...r1,kind:'pagehide'},{...r1,proceduresComplete:false},{...r1,effectsResolved:false},{...r1,expectedGeneration:99}])check(await reject(()=>a.saveBoundary(invalid)),'invalid boundary');
+  const p=a.plan('uid',c).plan;
+  check(a.saveBlocked&&await reject(()=>a.saveBoundary(r1)),'pending effects gate');
+  await a.promote(p);check(!a.saveBlocked,'ready gate');
+  const cp1=await a.saveBoundary(r1);check(cp1.pingTotal===1&&cp1.generation===1,'first save');
+  const repeated=await a.saveBoundary(r1);check(repeated===cp1,'same object retry');
+  check(await reject(()=>a.saveBoundary({...r1,kind:'administrative'})),'changed retry');
+  const p2=a.plan('uid',{...c,id:'two'}).plan;await a.promote(p2);
+  const r2=req(a,'cp2','administrative'),cp2=await a.saveBoundary(r2);
+  check(cp2.pingTotal===2&&cp2.previousId==='cp1'&&cp2.generation===2&&a.archiveStatus==='healthy','second save');
+  check(a.snapshot.anchor===0&&a.snapshot.session.accepted.length===2&&a.plan('uid',c).result==='duplicate','markers kept');
+  check(await reject(()=>a.saveBoundary(r1)),'old boundary retry');
+  check(await reject(()=>a.saveBoundary(req(a,'cp1'))),'previous id reuse');
+  await a.close();
+  const db=await new Promise((ok,fail)=>{const q=indexedDB.open(LOCAL_DB,1);q.onsuccess=()=>ok(q.result);q.onerror=()=>fail(q.error);});
+  const row=await new Promise((ok,fail)=>{const tx=db.transaction('authority'),q=tx.objectStore('authority').get(campaign);q.onsuccess=()=>ok(q.result);q.onerror=()=>fail(q.error);});db.close();
+  check(JSON.parse(row.proof).checkpointId==='cp2'&&JSON.parse(row.archive.previous).checkpointId==='cp1','physical copies');
+  const b=await LocalAuthority.open(campaign);check(b.archiveStatus==='healthy'&&b.snapshot.anchor===2&&b.snapshot.session.counter===0,'local reopen');
+  const repeat=await b.saveBoundary(r2);check(repeat.checkpointId==='cp2'&&repeat.generation===2,'persisted idempotence');
+  check(b.plan('uid',c).result==='rejected','old epoch');
+  await b.close();
+  return{current:'cp2',previous:'cp1',total:2,markerCount:2,retryGeneration:repeat.generation,invalidBoundaries:5};
+ });
+ assert.deepEqual(result,{current:'cp2',previous:'cp1',total:2,markerCount:2,retryGeneration:2,invalidBoundaries:5});console.log('F0EBC rotation '+JSON.stringify(result));
+});
+test('F0EBC quota and real transaction abort preserve both copies and immutable retry',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority,RetrySave,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const check=(v,label)=>{if(!v)throw Error(label);},reject=async f=>{try{await f();return false;}catch{return true;}};
+  const campaign='bc-quota',a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+  const req=id=>({kind:'end-turn',checkpointId:id,expectedParent:a.consolidated.checkpointId,expectedGeneration:a.consolidated.generation,proceduresComplete:true,effectsResolved:true});
+  const apply=async id=>{const p=a.plan('uid',{id,epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);};
+  await apply('one');await a.saveBoundary(req('cp1'));await apply('two');
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  const read=()=>new Promise((ok,fail)=>{const tx=db.transaction('authority'),r=tx.objectStore('authority').get(campaign);r.onsuccess=()=>ok(JSON.stringify(r.result));r.onerror=()=>fail(r.error);});
+  const before=await read(),r=req('cp2'),original=IDBObjectStore.prototype.put;
+  let quota=false,abort=false;
+  IDBObjectStore.prototype.put=function(...args){throw new DOMException('Injected quota failure','QuotaExceededError');};
+  try{await a.saveBoundary(r);}catch(e){quota=e instanceof RetrySave&&e.cause?.name==='QuotaExceededError';}finally{IDBObjectStore.prototype.put=original;}
+  const pending=a.pendingCheckpoint;
+  check(quota&&pending?.checkpointId==='cp2'&&a.active&&a.saveBlocked&&await read()===before,'quota preservation');
+  check(Object.isFrozen(pending)&&a.consolidated.checkpointId==='cp1','immutable pending');
+  check(await reject(()=>a.plan('uid',{id:'three',epoch:a.ticket.epoch,kind:'PING'})),'new action blocked');
+  check(await reject(()=>a.saveBoundary({...r,checkpointId:'different'})),'different save blocked');
+  IDBObjectStore.prototype.put=function(...args){const q=original.apply(this,args);q.addEventListener('success',()=>this.transaction.abort(),{once:true});return q;};
+  try{await a.saveBoundary(r);}catch(e){abort=e instanceof RetrySave;}finally{IDBObjectStore.prototype.put=original;}
+  check(abort&&a.pendingCheckpoint===pending&&await read()===before,'atomic abort preserves both');
+  const cp=await a.saveBoundary(r);
+  check(cp===pending&&cp.pingTotal===2&&!a.saveBlocked&&a.snapshot.session.accepted.length===2,'exact immutable retry');
+  const after=JSON.parse(await read());check(JSON.parse(after.proof).checkpointId==='cp2'&&JSON.parse(after.archive.previous).checkpointId==='cp1','rotated copies');
+  db.close();await a.close();
+  return{quota,abort,unchangedOnFailure:true,exactCandidate:true,total:cp.pingTotal};
+ });
+ assert.deepEqual(result,{quota:true,abort:true,unchangedOnFailure:true,exactCandidate:true,total:2});console.log('F0EBC abort '+JSON.stringify(result));
+});
+test('F0EBC explicit fallback to previous copy and rebuild redundancy without overwriting healthy copy',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority,FallbackRequired,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const check=(v,label)=>{if(!v)throw Error(label);},reject=async f=>{try{await f();return false;}catch{return true;}};
+  const campaign='bc-fallback',a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+  const save=async(x,id)=>{const p=x.plan('u',{id,epoch:x.ticket.epoch,kind:'PING'}).plan;await x.promote(p);return x.saveBoundary({kind:'end-turn',checkpointId:id,expectedParent:x.consolidated.checkpointId,expectedGeneration:x.consolidated.generation,proceduresComplete:true,effectsResolved:true});};
+  await save(a,'cp1');await save(a,'cp2');await a.close();
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  const access=fn=>new Promise((ok,fail)=>{const tx=db.transaction('authority','readwrite'),s=tx.objectStore('authority'),q=s.get(campaign);let value;q.onsuccess=()=>{value=q.result;if(fn)s.put(fn(value));};tx.oncomplete=()=>ok(value);tx.onabort=()=>fail(tx.error);});
+  const original=await access();await access(m=>({...m,proof:null}));const damaged=JSON.stringify(await access());
+  let choice;try{await LocalAuthority.open(campaign);}catch(e){if(e instanceof FallbackRequired)choice=e.choice;else throw e;}
+  check(choice?.checkpointId==='cp1'&&JSON.stringify(await access())===damaged,'no implicit fallback');
+  check(await reject(()=>LocalAuthority.open(campaign,undefined,{...choice,digest:'0'.repeat(64)}))&&JSON.stringify(await access())===damaged,'wrong consent');
+  const b=await LocalAuthority.open(campaign,undefined,choice);
+  check(b.archiveStatus==='fallback'&&b.consolidated.pingTotal===1&&b.consolidated.checkpointId==='cp1','explicit valid copy');
+  const adopted=await access();check(adopted.proof===original.archive.previous&&adopted.archive.previous===null,'healthy copy preserved');
+  const cp=await save(b,'replacement');const repaired=await access();check(cp.pingTotal===2&&repaired.archive.previous===original.archive.previous,'rebuild');
+  await b.close();db.close();
+  return{offered:choice.checkpointId,explicit:true,preserved:true,current:cp.checkpointId,total:cp.pingTotal};
+ });
+ assert.deepEqual(result,{offered:'cp1',explicit:true,preserved:true,current:'replacement',total:2});console.log('F0EBC fallback '+JSON.stringify(result));
+});
+test('F0EBC degraded backup, E-A migration, two invalid copies, future schemas and conflicting lineage',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis,successor}=await import('/saves/persistent.js');
+  const check=(v,label)=>{if(!v)throw Error(label);},reject=async f=>{try{await f();return false;}catch{return true;}};
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('authority',{keyPath:'campaignId'});r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  const access=(campaign,fn)=>new Promise((ok,fail)=>{const tx=db.transaction('authority','readwrite'),s=tx.objectStore('authority'),q=s.get(campaign);let value;q.onsuccess=()=>{value=q.result;if(fn)s.put(fn(value));};tx.oncomplete=()=>ok(value);tx.onabort=()=>fail(tx.error);});
+  const save=(x,id)=>x.saveBoundary({kind:'administrative',checkpointId:id,expectedParent:x.consolidated.checkpointId,expectedGeneration:x.consolidated.generation,proceduresComplete:true,effectsResolved:true});
+  const outcomes=[];
+  try{
+   for(const mode of ['degraded','legacy','both-invalid','future-current','future-previous','lineage','foreign']){
+    const a=await LocalAuthority.open(mode,await genesis(mode,'root'));await save(a,'cp1');await a.close();
+    const foreign=await genesis('different','foreign'),other=await genesis(mode,'different-root');
+    await access(mode,m=>{
+     if(mode==='legacy'){const {archive,...old}=m;return old;}
+     if(mode==='degraded')return {...m,archive:{...m.archive,previous:'{'}};
+     if(mode==='both-invalid')return {...m,proof:'{',archive:{...m.archive,previous:'{'}};
+     if(mode==='future-current')return {...m,proof:'{"schema":3}'};
+     if(mode==='future-previous')return {...m,archive:{...m.archive,previous:'{"schema":3}'}};
+     return {...m,archive:{...m.archive,previous:JSON.stringify(mode==='foreign'?foreign:other)}};
+    });
+    const before=await access(mode);
+    if(mode==='legacy'||mode==='degraded'){
+      const b=await LocalAuthority.open(mode);check(b.archiveStatus==='degraded'&&b.consolidated.checkpointId==='cp1','degraded adoption');
+      await save(b,'cp2');const after=await access(mode);check(after.archive.previous===before.proof&&b.archiveStatus==='healthy','valid current retained');await b.close();
+    }else{
+      check(await reject(()=>LocalAuthority.open(mode)),'unsafe opening '+mode);
+      check(JSON.stringify(await access(mode))===JSON.stringify(before),'no write '+mode);
+    }
+    outcomes.push(mode);
+   }
+  }finally{db.close();}
+  return outcomes;
+ });
+ assert.deepEqual(result,['degraded','legacy','both-invalid','future-current','future-previous','lineage','foreign']);console.log('F0EBC compatibility '+JSON.stringify(result));
+});
+test('F0EBC actual committed write with lost confirmation reconciles same candidate, no second commit',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const check=(v,label)=>{if(!v)throw Error(label);};
+  const a=await LocalAuthority.open('bc-lost',await genesis('bc-lost','root'));
+  const p=a.plan('uid',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);
+  const r={kind:'end-turn',checkpointId:'cp1',expectedParent:'root',expectedGeneration:0,proceduresComplete:true,effectsResolved:true};
+  const native=IDBDatabase.prototype.transaction,put=IDBObjectStore.prototype.put;let injected=false,writes=0;
+  IDBObjectStore.prototype.put=function(...args){writes++;return put.apply(this,args);};
+  IDBDatabase.prototype.transaction=function(...args){
+   const tx=native.apply(this,args);
+   if(!injected&&args[0]==='authority'&&args[1]==='readwrite'){
+    tx.addEventListener('complete',()=>{
+      injected=true;
+      // The browser transaction genuinely completed; simulate lost/negative delivery
+      // of that confirmation to the application, not a rollback of the commit.
+      const onabort=tx.onabort;tx.oncomplete=null;
+      onabort?.call(tx,new Event('abort'));
+    },{once:true});
+   }
+   return tx;
+  };
+  let cp;
+  try{
+   cp=await a.saveBoundary(r);check(injected&&a.active&&cp.pingTotal===1&&cp.generation===1,'reconciliation');
+   check(await a.saveBoundary(r)===cp&&writes===1,'one physical put');
+  }finally{IDBDatabase.prototype.transaction=native;IDBObjectStore.prototype.put=put;}
+  await a.close();
+  return{injected,writes,total:cp.pingTotal,generation:cp.generation};
+ });
+ assert.deepEqual(result,{injected:true,writes:1,total:1,generation:1});console.log('F0EBC lost-confirmation '+JSON.stringify(result));
+});
+test('F0EBC unavailable post-commit readback blocks authority and retains committed copies',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {LocalAuthority}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const campaign='bc-readback',a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+  const p=a.plan('uid',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);
+  const native=IDBDatabase.prototype.transaction;let txs=0,failed=false;
+  IDBDatabase.prototype.transaction=function(...args){if(args[0]==='authority'&&args[1]==='readwrite'&&++txs===2)throw new DOMException('Injected readback outage','InvalidStateError');return native.apply(this,args);};
+  try{await a.saveBoundary({kind:'end-turn',checkpointId:'cp1',expectedParent:'root',expectedGeneration:0,proceduresComplete:true,effectsResolved:true});}catch{failed=true;}finally{IDBDatabase.prototype.transaction=native;}
+  await a.close();
+  if(!failed||a.active||!a.saveBlocked)throw Error('unverified promotion');
+  const b=await LocalAuthority.open(campaign);
+  if(b.consolidated.checkpointId!=='cp1'||b.consolidated.pingTotal!==1||b.archiveStatus!=='healthy')throw Error('committed copies lost');
+  const outcome={failed,transactions:txs,checkpoint:b.consolidated.checkpointId,total:b.consolidated.pingTotal,status:b.archiveStatus};await b.close();return outcome;
+ });
+ assert.deepEqual(result,{failed:true,transactions:2,checkpoint:'cp1',total:1,status:'healthy'});console.log('F0EBC readback '+JSON.stringify(result));
+});
