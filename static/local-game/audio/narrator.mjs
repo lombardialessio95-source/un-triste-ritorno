@@ -1,0 +1,171 @@
+import { catalog } from './catalog.mjs';
+
+const own = (o,k) => Object.hasOwn(o,k);
+const plain = o => !!o && Object.getPrototypeOf(o) === Object.prototype;
+const exact = (o, keys) => plain(o) && Object.keys(o).length === keys.length && keys.every(k=>own(o,k));
+const labels = Object.freeze({coordinata:/^[1-9]{3}$/});
+const numberFields = new Set(['quantità','punti','durata base','turno']);
+const phrases = Object.freeze({A:{crew1:'Iria',crew2:'Lio'},B:{crew1:'Iria',crew2:'Lio'},personaggio:{crew1:'Iria',crew2:'Lio'},
+  'personaggio danneggiato':{crew1:'Iria',crew2:'Lio'},oggetto:{item1:'analizzatore',item2:'scudo portatile'},
+  scelta:{materials:'i materiali di riparazione',equipment:'l’equipaggiamento'},
+  'indizio comune':{sample:'La seconda cifra non è il sette'},
+  'opzione A':{help:'intervenire',pursue:'inseguire'},'opzione B':{ignore:'ignorare',retreat:'arrendersi'},
+  'autorità prevista':{commander:'il comandante',officer:'il primo ufficiale'},
+  autorità:{commander:'Il comandante',officer:'Il primo ufficiale'},
+  'riepilogo pubblico delle variazioni effettive':{sample:'Recuperate quattro unità di carburante'},
+  'motivo pubblico':{fuel:'carburante insufficiente',stock:'scorte insufficienti'},
+  'bottino pubblico effettivamente consegnato':{sample:'Due scorte mediche consegnate'},
+  risorsa:{fuel:'carburante',medical:'scorte mediche',repair:'materiali di riparazione'},
+  risorse:{sample:'quattro unità di carburante e due scorte mediche'},
+  'risorse effettive':{sample:'quattro unità di carburante e due scorte mediche'}});
+const id = s => typeof s === 'string' && /^[a-zA-Z0-9._-]{1,48}$/.test(s);
+export const fields = text => [...new Set([...text.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]))];
+export function publicMessage(o) {
+  if(!exact(o,['scope','confirmed','epoch','occurrence','key','line','phase','args']) ||
+     o.scope!=='public' || o.confirmed!==true || !id(o.epoch) || !id(o.occurrence) ||
+     !own(catalog,o.key) || !Number.isInteger(o.line)) return null;
+  const entry=catalog[o.key].texts[o.line];
+  if(!entry || entry.phase!==o.phase) return null;
+  const keys=fields(entry.text);
+  if(!exact(o.args,keys)) return null;
+  const vals={};
+  for(const k of keys) {
+    const v=o.args[k];
+    if(numberFields.has(k) && Number.isSafeInteger(v) && 0<=v && v<=99999) vals[k]=String(v);
+    else if(own(labels,k) && typeof v==='string' && labels[k].test(v)) vals[k]=v;
+    else if(own(phrases,k) && typeof v==='string' && own(phrases[k],v)) vals[k]=phrases[k][v];
+    else return null;
+  }
+  return {id: JSON.stringify([o.epoch,o.occurrence,o.key,o.phase,o.line]), epoch:o.epoch, text:entry.text.replace(/\[([^\]]+)\]/g,(_,k)=>vals[k])};
+}
+export function localItalian(voices=[]) {
+  return [...voices].filter(v=>v.localService===true && /^it(?:[-_]|$)/i.test(v.lang))
+    .sort((a,b)=>Number(/Google/i.test(b.name))-Number(/Google/i.test(a.name)) || a.name.localeCompare(b.name) || a.voiceURI.localeCompare(b.voiceURI));
+}
+export function browserAdapter(win=window) {
+  const syn=win.speechSynthesis;
+  if(!syn || typeof win.SpeechSynthesisUtterance!=='function' || typeof syn.speak!=='function') return null;
+  const boundary={
+    voices:()=>syn.getVoices(),
+    watch:fn=>{
+      try { syn.addEventListener?.('voiceschanged',fn); }
+      catch { return ()=>{}; }
+      return ()=>{try { syn.removeEventListener?.('voiceschanged',fn); } catch { /* optional platform listener */ }};
+    },
+    say({text,voice,volume,rate,start,end,error}) {
+      const u=new win.SpeechSynthesisUtterance(text);
+      u.lang=voice.lang;u.voice=voice;u.volume=volume;u.rate=rate;
+      u.onstart=start;u.onend=end;u.onerror=error;
+      syn.speak(u);
+      return ()=>{u.onstart=null;u.onend=null;u.onerror=null};
+    },
+    pause:()=>syn.pause(), resume:()=>syn.resume(), cancel:()=>syn.cancel(),
+  };
+  return boundary;
+}
+export class Narrator {
+  constructor({device,epoch,port=null,render=()=>{},status=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=t=>clearTimeout(t),timeout=5000,limit=4096}) {
+    this.device=device;this.port=port;this.render=render;this.status=status;this.epoch=id(epoch)?epoch:null;
+    this.setTimer=setTimer;this.clearTimer=clearTimer;this.timeout=timeout;this.limit=limit;
+    this.seen=new Set;this.queue=[];this.active=null;this.last=null;this.serial=0;this.enabled=false;this.paused=false;
+    this.suspended=false;this.volume=1;this.rate=1;this.voiceURI='';this.closed=false;
+  }
+  voices(){
+    if(this.device!=='tablet' || this.closed) return [];
+    try { return localItalian(this.port?.voices()??[]); }
+    catch { return []; } // failed enumeration must not disable the text interface
+  }
+  settings({voiceURI=this.voiceURI,volume=this.volume,rate=this.rate}={}) {
+    this.voiceURI=String(voiceURI);
+    this.volume=Number.isFinite(volume)?Math.max(0,Math.min(1,volume)):1;
+    this.rate=Number.isFinite(rate)?Math.max(.5,Math.min(2,rate)):1;
+  }
+  enableFromGesture() {
+    if(this.closed || this.suspended || this.device!=='tablet' || !this.port || !this.voices().length) {
+      this.status('Solo testo: voce italiana locale non disponibile.'); return false;
+    }
+    this.enabled=true;this.status('Voce pronta.');this.pump();return true;
+  }
+  disable(){this.enabled=false;this.drop();this.status('Solo testo.');}
+  ingest(event) {
+    const msg=publicMessage(event);
+    if(this.closed || this.suspended || !msg || this.epoch!==msg.epoch || this.seen.has(msg.id) || this.seen.size>=this.limit) return false;
+    this.seen.add(msg.id);this.last=msg;
+    this.render(msg.text); // always available, never waits for a browser callback
+    if(this.enabled && this.device==='tablet' && this.port) {
+      if(this.queue.length<32){this.queue.push(msg);this.pump();}
+      else this.status('Coda piena: l’ultimo messaggio è disponibile come testo.');
+    }
+    return true;
+  }
+  pump() {
+    if(this.closed || this.suspended || this.paused || !this.enabled || this.active || !this.queue.length) return;
+    const voices=this.voices();
+    const voice=voices.find(v=>v.voiceURI===this.voiceURI) ?? voices[0];
+    if(!voice){this.disable();this.status('Voce italiana locale non disponibile: resta il testo.');return;}
+    const it=this.queue.shift(), token=++this.serial;
+    this.active={it,token,timer:null,watch:null,started:false,unbind:null};
+    const safe=fn=>()=>{if(this.active?.token===token) fn();};
+    const done=safe(()=>{this.finish();this.status('Voce pronta.');this.pump();});
+    const fail=safe(()=>this.audioError());
+    this.status('Lettura in corso…');
+    this.armTimer();
+    try {
+      const unbind=this.port.say({text:it.text,voice,volume:this.volume,rate:this.rate,
+        start:safe(()=>{this.active.started=true;this.stopTimer();}),end:done,error:fail});
+      if(this.active?.token===token) this.active.unbind=unbind;
+      else unbind?.();
+    } catch {fail();}
+  }
+  audioError(){this.disable();this.status('Voce non avviata o interrotta: resta il testo. Riattivala con un gesto.');}
+  armTimer(){
+    const a=this.active;
+    if(!a || a.started || this.paused || a.watch) return;
+    const watch=Symbol();
+    a.watch=watch;
+    a.timer=this.setTimer(()=>{if(this.active===a && a.watch===watch && !this.paused && !a.started)this.audioError();},this.timeout);
+  }
+  stopTimer(){
+    const a=this.active;
+    if(!a)return;
+    a.watch=null; // invalidate even a callback already queued by the browser
+    if(a.timer!=null){this.clearTimer(a.timer);a.timer=null;}
+  }
+  finish(){
+    const a=this.active;
+    this.stopTimer();this.active=null;++this.serial;
+    try{a?.unbind?.();}catch{ /* callbacks are already invalidated */ }
+  }
+  cancelActive(){
+    const hasActive=!!this.active;
+    this.finish();
+    if(hasActive){
+      try{this.port.cancel();}catch{ /* already detached; keep text usable */ }
+      if(this.paused){try{this.port.resume();}catch{ /* optional recovery */ }}
+    }
+  }
+  skip(){if(this.closed || !this.active)return false;this.cancelActive();this.paused=false;this.pump();return true;}
+  pause(){
+    if(this.closed || this.paused || !this.enabled || !this.active)return false;
+    this.paused=true;this.stopTimer();
+    try{this.port.pause();}catch{this.audioError();return false;}
+    return true;
+  }
+  resume(){
+    if(this.closed || this.suspended || !this.paused)return false;
+    this.paused=false;
+    try{this.port.resume();}catch{this.audioError();return false;}
+    this.armTimer();this.pump();return true;
+  }
+  drop(){this.queue.length=0;this.cancelActive();this.paused=false;}
+  cancel(){this.drop();this.status('Lettura annullata; testo disponibile.');}
+  repeatFromGesture(){
+    if(!this.last || this.suspended || !this.enableFromGesture()) return false;
+    if(this.queue.length>=32)return false;
+    this.queue.push(this.last);this.pump();return true;
+  }
+  suspend(){this.suspended=true;this.disable();this.status('Narrazione sospesa; nessuna ripresa automatica.');}
+  release(){if(!this.closed&&this.suspended){this.suspended=false;this.status('Collegamento ristabilito. Per l’audio serve un gesto.');}}
+  changeEpoch(epoch){if(this.closed||!id(epoch)||epoch===this.epoch)return false;this.disable();this.epoch=epoch;this.seen.clear();this.last=null;return true;}
+  dispose(){this.disable();this.closed=true;}
+}

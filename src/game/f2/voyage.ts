@@ -3,7 +3,7 @@ import { createRun } from '../f1/engine.js';
 import type { Request, Receipt } from '../f1/engine.js';
 import { frozen, getSlot, operational, reject, sample, validId } from '../f1/model.js';
 import type { Campaign, Decision, ID, RandomPort, Setup, Ship } from '../f1/model.js';
-import { applyHostEffect } from '../f1/turn.js';
+import { applyHostEffect, applyOperation } from '../f1/turn.js';
 import type { HostEffect, Operation } from '../f1/turn.js';
 import { canVisit, createGalaxy, pickHint, sectorView, usefulHints } from './galaxy.js';
 import type { Cipher, Coordinate, Destination, Digit, Galaxy, Hint, Layout } from './galaxy.js';
@@ -19,9 +19,9 @@ type Passive=Readonly<{turn:number; waiting:ID|null}>;
 export type Voyage<S>=Readonly<{
   campaign:Campaign; random:S; galaxy:Galaxy; destination:Destination|'winning'|null;
   market:Market|null; catalog:readonly Item[]; clues:readonly Cipher[];
-  effects:Effects; ballot:Ballot; challenges:readonly Challenge[]; passive:Passive;
+  effects:Effects; modules?:Readonly<Record<string,unknown>>; ballot:Ballot; challenges:readonly Challenge[]; passive:Passive;
 }>;
-export type VoyageSettings<S>=Readonly<{random:RandomPort<S>;puzzles:Profiles;baseHp:Setup['baseHp']}>;
+export type VoyageSettings<S>=Readonly<{random:RandomPort<S>;puzzles:Profiles;baseHp:Setup['baseHp']; afterEffect?:(before:Voyage<S>,after:Voyage<S>)=>Voyage<S>}>;
 type PlayerAction = Commerce | Equip
   | Readonly<{kind:'propose';destination:Coordinate}>
   | Readonly<{kind:'routeVote';destination:Coordinate;approve:boolean}>
@@ -53,9 +53,10 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
   function process<T>(request:Request<T>,player:ID|null,fn:(now:Voyage<S>,action:T)=>Voyage<S>|string):Receipt {
     let updated:Voyage<S>|undefined;
     const out=engine.resolve(request,player,s=>{
-      const result=fn({...world,campaign:s},request.action);
+      const before={...world,campaign:s};
+      const result=fn(before,request.action);
       if(typeof result==='string')return reject(s,result);
-      updated=frozen(result);
+      updated=frozen(settings.afterEffect?.(before,result)??result);
       return {state:updated.campaign};
     });
     if(out.status==='accepted'&&updated)world=updated;
@@ -210,6 +211,11 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
   }
   return {
     revision:engine.revision,isPaused:engine.isPaused,setPaused:engine.setPaused,
+    /** Installed local, authoritative modules only. These are not projection or network endpoints. */
+    inspectModule:current,
+    applyModule<T>(q:Request<T>,player:ID|null,reducer:(value:Voyage<S>,action:T)=>Voyage<S>|string) {
+      return process(q,player,(value,a)=>value.campaign.phase==='terminal'?'terminal':reducer(value,a));
+    },
     /** Private authoritative state, never expose to a player. */
     checkpoint() { const now=current(), b=checkpointBoundary(now.campaign); return b?{kind:b.kind,snapshot:frozen(now)}:null; },
     publicView(sector:Digit) {
@@ -226,14 +232,14 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
         .map(x=>({clue:x.clue,slot:x.slot,stage:x.stage,puzzle:prompt(x.puzzle,x.stage)}))}:null;
     },
     submitF1(player:ID,q:Request<Operation>) {
-      // Do not double-spend a reserved slot while it is resolving a puzzle.
-      const slot=q?.action&&'actor' in q.action?q.action.actor:null;
-      if(slot&&world.challenges.some(x=>x.slot===slot)) {
-        // Put the phase guard inside a separate current-revision rejection, preserving ordinary replay.
-        // An accepted/replayed F1 receipt for the same key remains accessible.
-        return engine.submit(player,q,()=> 'decipher-pending');
-      }
-      return engine.submit(player,q);
+      if(!validId(player)||!q?.action||!['heal','repair','confirmEnd'].includes(q.action.kind))
+        return {status:'invalid' as const,revision:engine.revision()};
+      return process(q,player,(w,a)=>{
+        const slot='actor' in a?a.actor:null;
+        if(slot&&w.challenges.some(x=>x.slot===slot))return 'decipher-pending';
+        const decision=applyOperation(w.campaign,player,a);
+        return decision.reason??{...w,campaign:decision.state};
+      });
     },
     submit(player:ID,q:Request<PlayerAction>) { return validId(player)?process(q,player,(w,a)=>action(w,player,a)):
       {status:'invalid' as const,revision:engine.revision()}; },
