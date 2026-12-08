@@ -11,8 +11,8 @@ type Motor=ReturnType<typeof startLocal>;
 const digits=['1','2','3','4','5','6','7','8','9'] as const;
 const isCoordinate=(v:unknown):v is Coordinate=>typeof v==='string'&&/^[1-9]{3}$/.test(v);
 const string=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160;
-export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming){
- const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names);
+export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming,chosenCodes?:readonly string[]){
+ const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names,chosenCodes);
  const roster=prepared.checkpoint.players!;
  const base=setup(names.length,names,holders,focus);
  const mapped={...base,id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
@@ -20,6 +20,9 @@ export async function prepareGame(names:readonly string[],holders:readonly strin
  const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,...(puzzleTiming?{puzzleTiming}:{})});
  const initial=motor.checkpoint();if(!initial||initial.kind!=='initial')throw Error('Missing initial boundary');
  return {...prepared,checkpoint:await genesisDomain(campaignId,roster,DOMAIN_VERSION,initial.snapshot)};
+}
+export function prepareGameWithCodes(names:readonly string[],codes:readonly string[]){
+ return prepareGame(names,undefined,undefined,undefined,undefined,codes);
 }
 export class SessionMotor implements GameplayPort{
  private readonly motor:Motor;

@@ -101,7 +101,7 @@ function showEntry(){
  if(member&&admission?.status==='accepted'){say('Sei entrato. Attendi che la partita inizi sul tablet.');start();return;}
  if(admission?.status==='rejected'){say('La richiesta non è stata accettata sul tablet.');return;}
  if(admission?.status==='accepted'&&memberKnown&&!member){say('Questo telefono non è più collegato alla partita.');return;}
- say('Richiesta inviata. Falla confermare sul tablet.');
+ say('Richiesta inviata. Usa sul tablet il tuo codice personale per confermare il telefono.');
 }
 form.onsubmit=event=>{
  event.preventDefault();

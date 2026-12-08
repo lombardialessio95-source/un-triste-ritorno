@@ -27,3 +27,4 @@
  .plancia #home button,.plancia .actions button { width:100%; }
  .plancia .top h1 { font-size:1.5rem; }
 }
+.plancia .player-entry { margin-block:.7rem; padding:.65rem; border:1px solid #536172; border-radius:.4rem; }

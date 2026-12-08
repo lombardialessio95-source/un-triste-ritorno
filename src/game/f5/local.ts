@@ -58,12 +58,17 @@ function menu(n=3) {
   const go=button('Avvia partita locale',()=>{
     try {
       const sc=setup(n,roster.map(r=>r.value),held.map(x=>x.querySelector('select')!.value),focus.map(x=>x.querySelector('select')!.value as Specialty));
-      local=startLocal(sc,puzzle.value as PuzzleKind);sessionIndex++;narrator?.changeEpoch('local-'+sessionIndex);publicText='';screen='tablet';selection=undefined;selected=undefined;say('Campagna creata.');render();
+      local=startLocal(sc,puzzle.value as PuzzleKind);sessionIndex++;narrator?.changeEpoch('local-'+sessionIndex);publicText='';screen='tablet';sector='1';selection=undefined;selected=undefined;say('Prova avviata.');render();
     }catch(e){say('Controlla le assegnazioni: '+(e instanceof Error?e.message:'dati non validi'));}
   });
-  app.append(box('local-card',txt('h1','Prepara la campagna'),art,field('Numero di giocatori',people),
+  const config=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent='Personalizza la prova';
+  config.append(summary,field('Numero di giocatori da controllare',people),
     box('local-fields',...roster.map((input,i)=>field('Nome giocatore '+(i+1),input))),
-    txt('h2','Assegna i posti'),box('local-fields',...held,...focus,field('Tipo minigioco per la prova',puzzle)),go));
+    txt('h2','Assegna i ruoli'),box('local-fields',...held,...focus,field('Tipo di minigioco',puzzle)));
+  if(n!==3)config.open=true;
+  app.append(box('local-card',txt('h1','Modalità prova'),
+    txt('p','Inizia con tre giocatori che controlli tu. Per votare, scegliere una rotta o muovere un personaggio, passa al giocatore interessato.'),go,config,art));
 }
 
 function run(work:()=>string|void) {
@@ -98,14 +103,18 @@ function render() {
   const game=local;
   clear();
   const pub=game.publicView(sector), isTablet=screen==='tablet';
-  const picker=options([['tablet','Plancia tablet'],...game.roster().map(p=>[p.id,'Telefono · '+p.name] as const)]);
+  const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
+  picker.id='trial-view';
   picker.value=screen;
-  picker.addEventListener('change',()=>{screen=picker.value;selected=undefined;publicText='';if(screen!=='tablet')narrator?.disable();say('');render();});
-  const toolbar=box('local-row',field('Superficie locale',picker),
+  picker.addEventListener('change',()=>{screen=picker.value;selected=undefined;publicText='';if(screen!=='tablet')narrator?.disable();say('');render();document.getElementById('trial-view')?.focus();});
+  const toolbar=box('local-row',field('Gioca come',picker),
     button(game.isPaused()?'Riprendi':'Pausa',()=>run(()=>{
       if(game.isPaused()){game.setPaused(false);narrator?.release();}
       else {game.setPaused(true);narrator?.suspend();}
-    })));
+    })),button('Ricomincia la prova',()=>{
+      if(!window.confirm('Chiudere questa prova e ricominciare? I progressi della prova andranno persi.'))return;
+      narrator?.cancel();local=undefined;publicText='';say('');menu();
+    }));
   if(isTablet)toolbar.append(button('Attiva voce italiana locale',()=>{if(!narrator?.enableFromGesture())say('Voce italiana locale non disponibile. Resta il testo.');}),
     button('Riascolta',()=>{narrator?.repeatFromGesture();}));
   const surface=box('local-panes');
