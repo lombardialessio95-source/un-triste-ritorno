@@ -28,7 +28,12 @@ export function createRun(state:Campaign,epoch:ID,baseHp:Setup['baseHp']) {
   if(!validId(epoch)||!roles.every(r=>positive(baseHp[r]))||!positive(baseHp.ensign))throw Error('run-config');
   if(state.schema!=='utr-f1/1'||(state.phase!=='boundary'&&state.phase!=='terminal')) throw Error('not-a-checkpoint');
   const catalog=frozen({...baseHp});
-  let campaign=frozen(state),revision=0,paused=false;
+  // Earlier builds recorded permanent transfers in assigned while retaining the
+  // original holder. Normalize only that legacy mismatch (never controller,
+  // which may be a temporary delegation).
+  const restored=state.slots.some(x=>x.holder!==x.assigned)?{...state,
+    slots:state.slots.map(x=>x.holder===x.assigned?x:{...x,holder:x.assigned})}:state;
+  let campaign=frozen(restored),revision=0,paused=false;
   const receipts=new Map<string,Entry>();
   function execute<T>(request:Request<T>,scope:ID|null,apply:()=>Decision,namespace='f1'):Receipt {
     if(!request||request.epoch!==epoch||!validId(request.id)||!natural(request.revision)||
@@ -58,7 +63,7 @@ export function createRun(state:Campaign,epoch:ID,baseHp:Setup['baseHp']) {
     /** In future F0 determines when all expected devices are aligned. This switch only freezes F1. */
     setPaused(value:boolean) { if(typeof value!=='boolean')throw Error('pause-state');paused=value; },
     submit(player:ID,request:Request<Operation>,guard?:()=>string|undefined):Receipt {
-      if(!validId(player)||!request?.action||!['heal','repair','confirmEnd'].includes(request.action.kind))
+      if(!validId(player)||!request?.action||!['heal','repair','confirmEnd','crewVote','replacementChoice'].includes(request.action.kind))
         return {status:'invalid',revision};
       return execute(request,player,()=>{
         const reason=guard?.();return reason?{state:campaign,reason}:applyOperation(campaign,player,request.action);
@@ -71,7 +76,7 @@ export function createRun(state:Campaign,epoch:ID,baseHp:Setup['baseHp']) {
     },
     apply(request:Request<HostEffect>):Receipt {
       if(!request?.action||!['begin','finishOperations','continueUnstaffed','replaceOpening','complete','arrival','closeSurvival','sealJournal',
-        'harm','death','mutinyResolved','temporaryControl','privateMessage'].includes(request.action.kind))
+        'harm','death','mutinyResolved','temporaryControl','definitiveControl','resolveSuccession','openAdministrationVote','resolveAdministrationVote','privateMessage'].includes(request.action.kind))
         return {status:'invalid',revision};
       return execute(request,null,()=>applyHostEffect(campaign,request.action,catalog));
     }

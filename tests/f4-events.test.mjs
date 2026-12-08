@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createCampaign,roles} from '../dist/game/f1/index.js';
 import {EVENTS,drawSpaceEvent,emptySpaceEvents,isSpaceEventAdmissible,
   openSpaceEvent,resolveSpaceEvent,privateSpaceEvent,publicSpaceEvent,advanceSpaceEvents,
-  chooseBoardService,permitsBoardService,suppressesMutiny} from '../dist/game/f4/events.js';
+  chooseBoardService,decideCurseRepair,permitsBoardService,suppressesMutiny} from '../dist/game/f4/events.js';
 
 const rewardPool=[{slot:'weapon',rarity:'common'}];
 const options={rewardPool,canGrantHint:true,random:{between:(state,min,max)=>{
@@ -144,4 +144,51 @@ test('last-fuel distress signal remains informative; private compliance is not a
   assert.deepEqual(publicSpaceEvent(order).pending.options,[]);
   assert.equal(privateSpaceEvent(order,'p0'),null);
   assert.deepEqual(privateSpaceEvent(order,'p1').choice,['obey','disobey']);
+});
+
+test('one operative human decides eligible consultations directly without creating a vote',()=>{
+  const raw=fixture();
+  const sole={...raw,campaign:{...raw.campaign,slots:raw.campaign.slots.map((s,i)=>
+    i<3?{...s,controller:'p0'}:{...s,unavailable:true})}};
+  let debt=checked(start(sole,'S05'));
+  const projection=privateSpaceEvent(debt,'p0');
+  assert.deepEqual(projection.consult,[]);
+  assert.deepEqual(projection.choice,['accept','decline']);
+  assert.equal(consult(debt,'decline').ok,false);
+  assert.equal(resolveSpaceEvent(debt,'p0',{kind:'consult',option:'accept'},options).ok,false);
+  assert.equal(choose(step(debt,'emergency'),'p0','accept').ok,false);
+  debt=checked(choose(debt,'p0','accept'));
+  assert.equal(debt.campaign.ship.fuel,16);
+  assert.doesNotMatch(debt.events.log.at(-1).summary,/suggerimento/i);
+  for(const id of ['D05','D07','D08','D10','D12','D14','D15','S03']) {
+    assert.equal(isSpaceEventAdmissible(sole,id,options),false,id);
+  }
+  const protocol=step(checked(start(sole,'S10')),'emergency',2);
+  assert.equal(chooseBoardService(protocol,'p0','heal','p0','heal',options).ok,false);
+  assert.equal(chooseBoardService(step(protocol,'board'),'p0','heal',null,null,options).ok,false);
+  assert.equal(chooseBoardService(step(checked(start(raw,'S10')),'emergency',2),'p0','heal',null,null,options).ok,false);
+  assert.equal(checked(chooseBoardService(protocol,'p0','heal',null,null,options)).events.service,'heal');
+  const curse=decideCurseRepair(step(sole,'emergency',2),'p0','repair',null,null,{...options,activeNavigation:['curse']});
+  assert.equal(curse.ok&&curse.clear,true);
+  assert.equal(curse.world.campaign.ship.materials,5);
+});
+test('physical thresholds count characters; social thresholds and private ballots count humans',()=>{
+  const raw=fixture();
+  const two={...raw,campaign:{...raw.campaign,slots:raw.campaign.slots.map((s,i)=>
+    i===0?s:i<3?{...s,controller:'p1'}:{...s,unavailable:true})}};
+  assert.equal(isSpaceEventAdmissible(two,'D12',options),false);
+  assert.equal(isSpaceEventAdmissible(two,'D13',options),true);
+  let veto=checked(start(two,'D13'));
+  veto=checked(vote(veto,'p1','accept'));
+  assert.equal(vote(veto,'p1','accept').ok,false);
+  veto=checked(vote(veto,'p0','accept'));
+  assert.equal(veto.campaign.ship.fuel,16);
+  assert.deepEqual(veto.campaign.slots.slice(0,3).map(x=>x.hp),[90,60,90]);
+  const one={...two,campaign:{...two.campaign,slots:two.campaign.slots.map(s=>({...s,controller:'p0'}))}};
+  let contamination=checked(start(one,'D03',[0,0]));
+  assert.deepEqual(privateSpaceEvent(contamination,'p0').choice,['s0','s1']);
+  contamination=checked(choose(contamination,'p0','s0'));
+  assert.equal(contamination.campaign.slots[1].unavailable,true);
+  assert.equal(isSpaceEventAdmissible({...one,campaign:{...one.campaign,
+    slots:one.campaign.slots.map((s,i)=>i<2?s:{...s,unavailable:true})}},'D13',options),false);
 });

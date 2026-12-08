@@ -7,7 +7,7 @@ import { expeditionFlee, reconcileExpedition } from './expedition.js';
 import type { Expedition, ExpeditionContext } from './expedition.js';
 import { neighbors } from './expedition-dungeon.js';
 import type { Foe, Room } from './expedition-dungeon.js';
-import { chooseBattle, createBattle, forceBattleFlee, queueBattleEntry, resolveBattles, resumeBattle } from './combat.js';
+import { chooseBattle, combatRoundSealed, createBattle, forceBattleFlee, stageCombatRetreat, queueBattleEntry, resolveBattles, resumeBattle } from './combat.js';
 import type { Battle, BattleAction, Enemy, Fighter } from './combat.js';
 
 export type BattleLedger=Readonly<Record<ID,Battle>>;
@@ -28,7 +28,8 @@ function roomCrew(c:Campaign,room:ID) {
   return c.slots.filter(p=>p.life==='active'&&roomOf(c,p.id)===room).map(p=>p.id);
 }
 function fighterList(c:Campaign,e:Expedition,b:Battle,catalog:CombatCatalog,items:readonly Item[]):Fighter[]|null {
-  const exits=neighbors(e.dungeon,b.room,p=>(!p.gate||e.resolved.includes(p.gate))&&(!p.hidden||e.revealed.includes(p.id)));
+  const exits=neighbors(e.dungeon,b.room,p=>(!p.gate||e.resolved.includes(p.gate))&&(!p.hidden||e.revealed.includes(p.id)))
+    .filter(id=>!e.retreat||combatRoundSealed(b)||e.visited.includes(id));
   const fighters:Fighter[]=[];
   for(const id of b.active) {
     const p=getSlot(c,id);
@@ -47,7 +48,7 @@ function fighterList(c:Campaign,e:Expedition,b:Battle,catalog:CombatCatalog,item
  * armory, loot and all room battles remain inside one authoritative transaction. */
 export function combatAfterMovement(c:Campaign,e:Expedition,battles:BattleLedger,stats:CombatCatalog):BattleLedger|string {
   if(e.status!=='active')return battles;
-  const next={...battles};
+  const next=e.retreat?Object.fromEntries(Object.entries(battles).map(([room,b])=>[room,stageCombatRetreat(b)])):{...battles};
   for(const room of e.dungeon.rooms) {
     if(!room.foes.length||!e.visited.includes(room.id))continue;
     const group=roomCrew(c,room.id);
@@ -89,7 +90,7 @@ export function expeditionCombatChoice(c:Campaign,e:Expedition,battles:BattleLed
   if(e.status!=='active'||!b||getSlot(c,slot)?.controller!==player||(e.retreat&&action.kind!=='flee'))return 'combat-authority';
   const fighters=fighterList(c,e,b,stats,items);
   if(!fighters)return 'combat-roster';
-  const next=chooseBattle(b,round,slot,action,fighters,paused);
+  const next=chooseBattle(e.retreat?stageCombatRetreat(b):b,round,slot,action,fighters,paused);
   return 'battle' in next?{...battles,[b.room]:next.battle}:next.reason;
 }
 
@@ -104,8 +105,7 @@ export function expeditionCombatResolve<S>(c:Campaign,e:Expedition,battles:Battl
     if(!b.active.length)continue;
     const fighters=fighterList(c,e,b,stats,items);
     if(!fighters)return 'combat-roster';
-    if(e.retreat&&b.choices.some(x=>x.action.kind!=='flee'))return 'CB-B01';
-    if(b.choices.length===b.active.length)requests.push({battle:b,round:b.round,fighters});
+    if(combatRoundSealed(b))requests.push({battle:b,round:b.round,fighters});
     else if(e.retreat) {
       const forced=forceBattleFlee(b,fighters);
       if(!('battle' in forced))return forced.reason;

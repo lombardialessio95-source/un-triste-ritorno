@@ -42,7 +42,9 @@ test('permanent traitor has no leak, human owns objective, success precedes simu
   const after={...campaign,slots:campaign.slots.map(s=>['s1','s2','s3'].includes(s.id)?{...s,life:'eliminated',deaths:2,hp:0}:s)};
   assert.equal(observePeople(campaign,after,forced).permanent.status,'achieved');
   const absent={...campaign,players:campaign.players.map(x=>x.id==='p1'?{...x,absent:true}:x)};
-  assert.equal(observePeople(absent,{...after,players:absent.players},forced).permanent.status,'pending');
+  const onlyTarget={...absent,slots:absent.slots.map(s=>s.id==='s3'?{...s,life:'eliminated',deaths:2,hp:0}:s)};
+  assert.equal(observePeople(absent,onlyTarget,forced).permanent.status,'pending');
+  assert.equal(observePeople(absent,{...after,players:absent.players},forced).permanent.status,'failed');
 });
 test('S03 remains unavailable when optional confessions are the only discriminant',()=>{
   const roster={commander:'c',witnesses:['a','b'],suspects:['a','b']};
@@ -75,14 +77,18 @@ test('electorate changes never count a stale vote or elect a stale slot',()=>{
   const pending=reducePeople(host,opened.people,'p1',{kind:'mutiny-request',yes:true});
   assert.equal(reducePeople(changed,pending.people,'p2',{kind:'mutiny-request',yes:true}),'mutiny-roster-changed');
 });
-test('provisional/titular disagreement leaves Usurper pending, not an invented victory',()=>{
+test('Usurper wins only as definitive commander at the victorious arrival',()=>{
   const base={...empty,permanent:{player:'p0',objective:'usurper',target:null,progress:0,status:'pending'}};
   const final={...campaign,phase:'terminal',outcome:'victory',
     slots:campaign.slots.map(s=>s.id==='s0'?{...s,unavailable:true}:s)};
   const p=observePeople(campaign,final,base,'winning-arrival');
-  assert.equal(p.permanent.status,'pending');
-  assert.equal(peoplePublic(final,p).permanent.achieved,null);
-  assert.equal(peoplePublic(final,p).permanent.decision,'usurper-effective-or-titular');
+  assert.equal(p.permanent.status,'achieved');
+  assert.equal(peoplePublic(final,p).permanent.achieved,true);
+  const temporary={...base,permanent:{...base.permanent,player:'p1'}};
+  assert.equal(observePeople(campaign,final,temporary,'winning-arrival').permanent.status,'failed');
+  const delegated={...final,slots:final.slots.map(s=>s.id==='s0'?{...s,controller:'p1',unavailable:false}:s)};
+  assert.equal(observePeople(campaign,delegated,temporary,'winning-arrival').permanent.status,'failed');
+  assert.equal(observePeople(campaign,{...final,outcome:'defeat'},base,'hull').permanent.status,'failed');
   assert.equal(observePeople(campaign,{...final,slots:campaign.slots},base,'winning-arrival').permanent.status,'achieved');
 });
 test('hidden reserve cannot use debt flag outside shortage, and independent prison holds survive release',()=>{

@@ -1,32 +1,38 @@
 import { checkpointBoundary, createCampaign, personalProjection, publicProjection } from '../f1/campaign.js';
+import { commandAuthority } from '../f1/crew.js';
 import { createRun } from '../f1/engine.js';
 import type { Request, Receipt } from '../f1/engine.js';
 import { frozen, getSlot, operational, reject, sample, validId } from '../f1/model.js';
 import type { Campaign, Decision, ID, RandomPort, Setup, Ship } from '../f1/model.js';
 import { applyHostEffect, applyOperation } from '../f1/turn.js';
 import type { HostEffect, Operation } from '../f1/turn.js';
-import { canVisit, createGalaxy, pickHint, sectorView, usefulHints } from './galaxy.js';
+import { canVisit, createGalaxy, drawUsefulHint, pickHint, quotaLayout, sectorView } from './galaxy.js';
 import type { Cipher, Coordinate, Destination, Digit, Galaxy, Hint, Layout } from './galaxy.js';
 import { createPuzzle, difficulty, prompt, verifyAnswer } from './puzzles.js';
-import type { Profiles, Puzzle, PuzzleKind } from './puzzles.js';
+import type { Difficulty, Profiles, Puzzle, PuzzleKind } from './puzzles.js';
 import { ballot, navigator, noEffects, simulateJump } from './route.js';
 import type { Ballot, Effects } from './route.js';
-import { applyEquip, changeBalances, createMarket, spaceTrade } from './ship.js';
+import { adjudicateEquip, applyEquip, changeBalances, createMarket, spaceTrade } from './ship.js';
 import type { Commerce, Equip, Item, Market } from './ship.js';
 
-type Challenge=Readonly<{clue:ID;slot:ID;player:ID;turn:number;stage:'reveal'|'answer';puzzle:Puzzle}>;
+export type PuzzleTiming=Readonly<Partial<Record<PuzzleKind,Partial<Record<Difficulty,Readonly<{ revealMs?:number; answerMs:number }>>>>>>;
+type Challenge=Readonly<{clue:ID;slot:ID;player:ID;turn:number;stage:'reveal'|'answer';puzzle:Puzzle;remainingMs?:number;answerMs?:number}>;
+type ArmoryCase=Readonly<{item:ID;slot:ID;turn:number;claimants:readonly ID[]}>;
 type Passive=Readonly<{turn:number; waiting:ID|null}>;
 export type Voyage<S>=Readonly<{
   campaign:Campaign; random:S; galaxy:Galaxy; destination:Destination|'winning'|null;
-  market:Market|null; catalog:readonly Item[]; clues:readonly Cipher[];
+  market:Market|null; catalog:readonly Item[]; clues:readonly Cipher[]; armoryCases?:readonly ArmoryCase[];
   effects:Effects; modules?:Readonly<Record<string,unknown>>; ballot:Ballot; challenges:readonly Challenge[]; passive:Passive;
 }>;
-export type VoyageSettings<S>=Readonly<{random:RandomPort<S>;puzzles:Profiles;baseHp:Setup['baseHp']; afterEffect?:(before:Voyage<S>,after:Voyage<S>)=>Voyage<S>}>;
+export type VoyageSettings<S>=Readonly<{random:RandomPort<S>;puzzles:Profiles;puzzleTiming?:PuzzleTiming;baseHp:Setup['baseHp']; afterEffect?:(before:Voyage<S>,after:Voyage<S>,catalog:Setup['baseHp'])=>Voyage<S>}>;
 type PlayerAction = Commerce | Equip
   | Readonly<{kind:'propose';destination:Coordinate}>
   | Readonly<{kind:'routeVote';destination:Coordinate;approve:boolean}>
   | Readonly<{kind:'appointDeputy';slot:ID}>
-  | Readonly<{kind:'answer';clue:ID;answer:unknown}>;
+  | Readonly<{kind:'answer';clue:ID;answer:unknown}>
+  | Readonly<{kind:'abandonPuzzle';clue:ID}>
+  | Readonly<{kind:'contestEquip';item:ID;actor:ID}>
+  | Readonly<{kind:'resolveEquip';item:ID;winner:ID}>;
 type HostAction =
   | Readonly<{kind:'activate';effect:'mirror'|'dual'|'curse'}>
   | Readonly<{kind:'grantHint';clue:ID;level:Hint['kind']}>
@@ -34,9 +40,10 @@ type HostAction =
   | Readonly<{kind:'passiveFallback';level:Hint['kind']}>
   | Readonly<{kind:'openPuzzle';clue:ID;slot:ID;puzzle:PuzzleKind}>
   | Readonly<{kind:'hidePuzzle';clue:ID}>
+  | Readonly<{kind:'tickPuzzles';elapsedMs:number}>
   | Readonly<{kind:'settledResources';delta:Partial<Pick<Ship,'fuel'|'materials'|'medical'>>}>;
 
-export function newVoyage<S>(setup:Setup,epoch:ID,settings:VoyageSettings<S>,rngState:S,layout:Layout<S>,start:Coordinate|null=null) {
+export function newVoyage<S>(setup:Setup,epoch:ID,settings:VoyageSettings<S>,rngState:S,layout:Layout<S>=quotaLayout(settings.random),start:Coordinate|null=null) {
   const g=createGalaxy(settings.random,structuredClone(rngState),layout,start);
   return resumeVoyage({campaign:createCampaign(setup),random:g.state,galaxy:g.galaxy,destination:null,
     market:null,catalog:[],clues:[],effects:noEffects,ballot:ballot(1),challenges:[],passive:{turn:0,waiting:null}},epoch,settings);
@@ -50,13 +57,27 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
   const current=():Voyage<S>=>({...world,campaign:engine.snapshot()});
   const port=settings.random;
   const profiles=frozen(structuredClone(settings.puzzles));
+  const timing=frozen(structuredClone(settings.puzzleTiming??{}));
+  for(const group of Object.values(timing))for(const t of Object.values(group??{}))
+    if(!t||!Number.isSafeInteger(t.answerMs)||t.answerMs<=0||
+       t.revealMs!==undefined&&(!Number.isSafeInteger(t.revealMs)||t.revealMs<=0))throw Error('puzzle-timing');
+  function spend(w:Voyage<S>,ch:Challenge,decoded:boolean):Voyage<S> {
+    const c=w.campaign;
+    return {...w,challenges:w.challenges.filter(x=>x!==ch),
+      clues:w.clues.map(x=>x.id===ch.clue?{...x,decoded,attemptedTurn:c.turn}:x),
+      campaign:{...c,slots:c.slots.map(x=>x.id===ch.slot?{...x,usedTurn:c.turn}:x)}};
+  }
+  function answering(ch:Challenge):Challenge {
+    const {remainingMs:_old,...rest}=ch;
+    return {...rest,stage:'answer',...(ch.answerMs?{remainingMs:ch.answerMs}:{})};
+  }
   function process<T>(request:Request<T>,player:ID|null,fn:(now:Voyage<S>,action:T)=>Voyage<S>|string):Receipt {
     let updated:Voyage<S>|undefined;
     const out=engine.resolve(request,player,s=>{
       const before={...world,campaign:s};
       const result=fn(before,request.action);
       if(typeof result==='string')return reject(s,result);
-      updated=frozen(settings.afterEffect?.(before,result)??result);
+      updated=frozen(settings.afterEffect?.(before,result,baseHp)??result);
       return {state:updated.campaign};
     });
     if(out.status==='accepted'&&updated)world=updated;
@@ -105,24 +126,45 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
         return a.approve?jump(w,a.destination,next):{...w,ballot:next};
       }
       case 'equip': {
+        const current=w.armoryCases??[];
+        if(current.some(x=>x.turn===c.turn&&x.claimants.length&&x.slot===a.actor&&
+          c.slots.find(s=>s.id===a.actor)?.equipment.includes(x.item)&&w.catalog.find(y=>y.id===x.item)?.slot===a.slot))
+          return 'armory-dispute';
         const campaign=applyEquip(c,player,a,w.catalog);
-        return campaign?{...w,campaign}:'equipment';
+        if(!campaign)return 'equipment';
+        const stillIssued=current.filter(x=>x.turn===c.turn&&campaign.slots.find(s=>s.id===x.slot)?.equipment.includes(x.item));
+        return {...w,campaign,armoryCases:a.item?[...stillIssued,{item:a.item,slot:a.actor,turn:c.turn,claimants:[]}]:stillIssued};
+      }
+      case 'contestEquip': {
+        const match=w.armoryCases?.find(x=>x.item===a.item&&x.turn===c.turn);
+        if(c.phase!=='operations'||!match||!actor(c,a.actor,player)||match.slot===a.actor||
+          match.claimants.includes(a.actor)||c.slots.find(s=>s.id===match.slot)?.controller===player||
+          !actor(c,match.slot)||!c.slots.find(s=>s.id===match.slot)?.equipment.includes(a.item))return 'armory-dispute';
+        return {...w,armoryCases:w.armoryCases!.map(x=>x===match?{...x,claimants:[...x.claimants,a.actor]}:x)};
+      }
+      case 'resolveEquip': {
+        const auth=commandAuthority(c),match=w.armoryCases?.find(x=>x.item===a.item&&x.turn===c.turn);
+        const item=w.catalog.find(x=>x.id===a.item);
+        if(c.phase!=='operations'||(auth.kind!=='ordinary'&&auth.kind!=='temporary')||auth.player!==player||
+          !match?.claimants.length||!item||!(match.slot===a.winner||match.claimants.includes(a.winner)))return 'armory-dispute';
+        const campaign=adjudicateEquip(c,item,match.slot,a.winner,w.catalog);
+        return campaign?{...w,campaign,armoryCases:w.armoryCases!.filter(x=>x!==match)}:'armory-dispute';
       }
       case 'buyLot': case 'buyItem': case 'sellItem': {
         const changed=w.market?spaceTrade(c,player,w.market,a,w.catalog):null;
         return changed?{...w,...changed}:'trade';
       }
+      case 'abandonPuzzle':
       case 'answer': {
         const ch=w.challenges.find(k=>k.clue===a.clue);
         const clue=w.clues.find(x=>x.id===a.clue);
         const slot=ch?actor(c,ch.slot,player):null;
-        if(!decoding(c)||!ch||ch.player!==player||!slot||!clue||ch.stage!=='answer'||ch.turn!==c.turn||
+        if(!decoding(c)||!ch||ch.player!==player||!slot||!clue||a.kind==='answer'&&ch.stage!=='answer'||ch.turn!==c.turn||
           slot.usedTurn===c.turn||clue.attemptedTurn===c.turn||clue.decoded)return 'decipher';
+        if(a.kind==='abandonPuzzle')return spend(w,ch,false);
         if(ch.puzzle.kind==='number' ? !Number.isSafeInteger(a.answer) :
             !Array.isArray(a.answer)||!a.answer.length||!a.answer.every(x=>typeof x==='string'))return 'answer-format';
-        const decoded=verifyAnswer(ch.puzzle,a.answer);
-        return {...w,challenges:w.challenges.filter(x=>x!==ch),clues:w.clues.map(x=>x===clue?{...x,decoded,attemptedTurn:c.turn}:x),
-          campaign:{...c,slots:c.slots.map(x=>x===slot?{...x,usedTurn:c.turn}:x)}};
+        return spend(w,ch,verifyAnswer(ch.puzzle,a.answer));
       }
       default:return 'action';
     }
@@ -148,14 +190,12 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
       case 'grantHint': return c.phase==='encounter'||c.phase==='operations'?addHint(w,a.clue,a.level):'phase';
       case 'passiveIntercept': {
         if(c.phase!=='passiveIntercept'||w.passive.turn===c.turn||!validId(a.clue)||w.clues.some(x=>x.id===a.clue))return 'intercept';
-        // Existing rule 138 baseline. No default fallback policy is invented.
-        const roll=sample(port,w.random,1,100), next={...w,random:roll.state,passive:{turn:c.turn,waiting:null}};
+        const roll=sample(port,w.random,1,100);
+        const next={...w,random:roll.state,passive:{turn:c.turn,waiting:null}};
         if(roll.value>20)return next;
-        const level=sample(port,roll.state,1,100);
-        const added=addHint({...next,random:level.state},a.clue,level.value<=50?'coordinate':level.value<=85?'prefix':'digit');
-        if(typeof added!=='string')return added;
-        const possible=levels.some(k=>usefulHints(w.galaxy,w.clues,k).length>0);
-        return {...next,random:level.state,passive:{turn:c.turn,waiting:possible?a.clue:null}};
+        const result=drawUsefulHint(w.galaxy,w.clues,port,roll.state);
+        return {...next,random:result.state,clues:result.hint?
+          [...w.clues,{id:a.clue,hint:result.hint,attemptedTurn:null,decoded:false}]:w.clues};
       }
       case 'passiveFallback': {
         if(c.phase!=='passiveIntercept'||w.passive.turn!==c.turn||!w.passive.waiting)return 'intercept';
@@ -167,13 +207,32 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
         if(!decoding(c)||!slot||!clue||clue.decoded||clue.attemptedTurn===c.turn||slot.usedTurn===c.turn||
           w.challenges.some(x=>x.clue===a.clue||x.slot===a.slot)||!['memory','symbols','number','logic'].includes(a.puzzle))
           return 'decipher';
-        const p=createPuzzle(a.puzzle,difficulty(slot),profiles,port,w.random);
+        const d=difficulty(slot), p=createPuzzle(a.puzzle,d,profiles,port,w.random), t=timing[a.puzzle]?.[d];
+        const stage=a.puzzle==='memory'||a.puzzle==='symbols'?'reveal':'answer';
+        const remaining=stage==='reveal'?t?.revealMs:t?.answerMs;
         return {...w,random:p.state,challenges:[...w.challenges,{clue:clue.id,slot:slot.id,player:slot.controller,
-          turn:c.turn,stage:a.puzzle==='memory'||a.puzzle==='symbols'?'reveal':'answer',puzzle:p.puzzle}]};
+          turn:c.turn,stage,puzzle:p.puzzle,...(t?{answerMs:t.answerMs}:{}),...(remaining?{remainingMs:remaining}:{})}]};
       }
       case 'hidePuzzle': {
         if(!decoding(c)||!w.challenges.some(x=>x.clue===a.clue&&x.stage==='reveal'))return 'decipher';
-        return {...w,challenges:w.challenges.map(x=>x.clue===a.clue?{...x,stage:'answer'}:x)};
+        return {...w,challenges:w.challenges.map(x=>x.clue===a.clue?answering(x):x)};
+      }
+      case 'tickPuzzles': {
+        if(!decoding(c)||!Number.isSafeInteger(a.elapsedMs)||a.elapsedMs<=0||
+          !w.challenges.some(x=>x.remainingMs!==undefined))return 'timer';
+        // A trusted monotonic driver passes only active time. The run gate rejects all ticks during pause.
+        let next=w;
+        for(const original of w.challenges) {
+          const ch=next.challenges.find(x=>x.clue===original.clue);
+          if(!ch||ch.remainingMs===undefined)continue;
+          let elapsed=a.elapsedMs,left=ch.remainingMs,stage=ch.stage;
+          if(stage==='reveal'&&elapsed>=left){
+            elapsed-=left;stage='answer';left=ch.answerMs!;
+          }
+          if(elapsed>=left)next=spend(next,ch,false);
+          else next={...next,challenges:next.challenges.map(x=>x===ch?{...x,stage,remainingMs:left-elapsed}:x)};
+        }
+        return next;
       }
       case 'settledResources': {
         if(!['encounter','operations','alienDebt','hiddenFuel'].includes(c.phase))return 'phase';
@@ -188,6 +247,8 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
     if(a.kind==='complete'&&a.step==='passiveIntercept'&&(w.passive.turn!==c.turn||w.passive.waiting||w.challenges.length))
       return 'intercept-pending';
     if(a.kind==='finishOperations'&&w.challenges.length)return 'decipher-pending';
+    if(a.kind==='finishOperations'&&w.armoryCases?.some(x=>x.turn===c.turn&&x.claimants.length&&actor(c,x.slot)&&
+      c.slots.find(s=>s.id===x.slot)?.equipment.includes(x.item)&&x.claimants.some(s=>actor(c,s))))return 'armory-dispute';
     let campaign=c,effects=w.effects;
     if(a.kind==='complete'&&a.step==='mirrorPenalty'&&effects.penaltyTurn===c.turn&&c.phase===a.step) {
       const fuel=c.ship.fuel, loss=Math.floor(fuel/10)+(fuel%10===0?0:1);
@@ -206,7 +267,7 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
       const unstaffed=applyHostEffect(next,{kind:'continueUnstaffed'},baseHp);
       if(!unstaffed.reason)next=unstaffed.state;
     }
-    return {...w,campaign:next,effects:next.phase==='terminal'?noEffects:effects,
+    return {...w,campaign:next,...(a.kind==='begin'?{armoryCases:[]}:{}),effects:next.phase==='terminal'?noEffects:effects,
       destination:a.kind==='begin'?null:w.destination,market:next.phase==='terminal'||a.kind==='begin'?null:w.market};
   }
   return {
@@ -229,10 +290,10 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
     personalView(player:ID) {
       const w=current(), mine=personalProjection(w.campaign,player);
       return mine?{...mine,challenges:w.challenges.filter(x=>x.player===player&&actor(w.campaign,x.slot,player))
-        .map(x=>({clue:x.clue,slot:x.slot,stage:x.stage,puzzle:prompt(x.puzzle,x.stage)}))}:null;
+        .map(x=>({clue:x.clue,slot:x.slot,stage:x.stage,puzzle:prompt(x.puzzle,x.stage),...(x.remainingMs!==undefined?{remainingMs:x.remainingMs}:{})}))}:null;
     },
     submitF1(player:ID,q:Request<Operation>) {
-      if(!validId(player)||!q?.action||!['heal','repair','confirmEnd'].includes(q.action.kind))
+      if(!validId(player)||!q?.action||!['heal','repair','confirmEnd','crewVote','replacementChoice'].includes(q.action.kind))
         return {status:'invalid' as const,revision:engine.revision()};
       return process(q,player,(w,a)=>{
         const slot='actor' in a?a.actor:null;

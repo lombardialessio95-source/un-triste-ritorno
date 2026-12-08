@@ -145,6 +145,33 @@ function render() {
       onSector:s=>{sector=String(s) as Digit;render();},
       onCoordinate:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. Confermala dal terminale autorizzato.';}),
       onChoice:id=>run(()=>game.boardAction(id))});
+    const admin=game.administration();
+    if(admin&&!game.isPaused()){
+      const panel=box('local-card',txt('h2','Amministrazione equipaggio'));
+      if(admin.pending){
+        const change=admin.pending.change;
+        const text=change.kind==='definitiveControl'?change.transfers.map(x=>
+          (admin.slots.find(y=>y.id===x.slot)?.label??x.slot)+' → '+game.playerName(x.holder)).join('; '):
+          'Assenze: '+(change.absent.map(game.playerName).join(', ')||'nessuna')+
+          (change.transfers.length?'; deleghe: '+change.transfers.map(x=>(admin.slots.find(y=>y.id===x.slot)?.label??x.slot)+' → '+game.playerName(x.controller)).join('; '):'');
+        panel.append(txt('p','Proposta in votazione: '+text));
+      } else {
+        const slot=options([['','Nessun trasferimento'],...admin.slots.filter(x=>x.role!=='commander').map(x=>[x.id,x.label] as const)]);
+        const person=options(admin.players.map(x=>[x.id,x.name] as const));
+        const contested=document.createElement('input');contested.type='checkbox';
+        const presence=admin.players.map(p=>{const x=document.createElement('input');x.type='checkbox';x.value=p.id;x.checked=p.absent;
+          panel.append(field('Assenza volontaria · '+p.name,x));return x;});
+        panel.append(box('local-fields',field('Posto da trasferire',slot),field('Nuovo controllante',person),field('Proposta contestata',contested)),
+          box('local-row',button('Conferma assenze e deleghe temporanee',()=>run(()=>{
+            const slots=admin.slots.filter(x=>x.controller!==x.holder&&x.id!==slot.value&&presence.some(p=>p.value===x.holder&&p.checked)&&
+              !presence.some(p=>p.value===x.controller&&p.checked));
+            return game.administer({kind:'temporaryControl',absent:presence.filter(x=>x.checked).map(x=>x.value),transfers:[
+              ...slots.map(x=>({slot:x.id,controller:x.controller})),...(slot.value?[{slot:slot.value,controller:person.value}]:[])]},contested.checked);
+          })),button('Trasferisci definitivamente il posto',()=>run(()=>slot.value?
+            game.administer({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]},contested.checked):'Seleziona il posto da trasferire.'))));
+      }
+      controls.append(panel);
+    }
     const extra=game.publicDungeon();
     if(extra.length){
       const dungeon=mountTablet(controls);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
@@ -197,6 +224,7 @@ function render() {
     for(const challenge of data?.challenges??[]){
       const panel=box('local-card',txt('h2','Decifrazione'));
       const value=challenge.puzzle;
+      if(challenge.remainingMs!==undefined)panel.append(txt('p','Tempo utile residuo: '+Math.ceil(challenge.remainingMs/1000)+' s'));
       if('sequence' in value)panel.append(txt('p',value.sequence?.join(' ')??''));
       if(value.prefix)panel.append(txt('p','Differenza costante: '+value.prefix.join(', ')+', …'));
       if(value.before)panel.append(txt('p',value.before.map(x=>x.join(' precede ')).join('; ')));

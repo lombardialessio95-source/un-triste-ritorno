@@ -151,3 +151,19 @@ export function planetTrade(c:Campaign,player:ID,v:PlanetVisit,action:Commerce,c
   if(new Set(loot).size!==loot.length)return null;
   return {campaign:{...c,ship:trade.ship,slots},visit:{...v,loot,market:{...v.market,stock:trade.stock}}};
 }
+
+/** Commander adjudication transfers one already-issued object atomically, not a personal inventory. */
+export function adjudicateEquip(c:Campaign,item:Item,prior:ID,winner:ID,catalog:readonly Item[]) {
+  const old=getSlot(c,prior), target=getSlot(c,winner);
+  if(c.phase!=='operations'||!old||!target||!operational(c,old)||!operational(c,target)||
+    old.location!=='ship'||target.location!=='ship'||!old.equipment.includes(item.id)||
+    c.armory.includes(item.id))return null;
+  if(old===target)return c;
+  const detached=swapEquipment(old,item.slot,null,catalog);
+  const replacement=equipped(target,item.slot,catalog);
+  const attached=swapEquipment(target,item.slot,item,catalog);
+  if(!detached||!attached)return null;
+  const armory=replacement?[...c.armory,replacement.id]:c.armory;
+  if(new Set(armory).size!==armory.length)return null;
+  return {...c,armory,slots:c.slots.map(x=>x===old?detached:x===target?attached:x)};
+}

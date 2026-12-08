@@ -1,6 +1,7 @@
 import type { ID, Setup, RandomPort, Role, Specialty } from '../f1/index.js';
 import { roles } from '../f1/index.js';
-import type { Layout, VoyageSettings } from '../f2/index.js';
+import { quotaLayout } from '../f2/index.js';
+import type { VoyageSettings } from '../f2/index.js';
 export const specialties=['firstOfficer','security','engineer','communications','medic'] as const;
 export const names=Object.freeze({commander:'Comandante',firstOfficer:'Primo ufficiale',security:'Sicurezza',
   engineer:'Ingegnere',communications:'Comunicazioni',medic:'Medico',ensign:'Guardiamarina'});
@@ -31,6 +32,4 @@ export const random:RandomPort<number>={
 export const localSettings:VoyageSettings<number>={random,
   baseHp:{commander:100,firstOfficer:110,engineer:90,communications:80,security:120,medic:90,ensign:80},
   puzzles:{easy:{length:3,stepMax:2},medium:{length:4,stepMax:5},hard:{length:5,stepMax:9}}};
-// Explicit local test itinerary, not the still-unapproved 65/30/5 layout algorithm.
-export const localLayout:Layout<number>=(state,cells)=>({state,kinds:cells.map(c=>
-  c.endsWith('1')?'merchant':c.endsWith('2')?'event':'planet')});
+export const localLayout=quotaLayout(random);

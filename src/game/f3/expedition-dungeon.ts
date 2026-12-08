@@ -21,7 +21,7 @@ export type Dungeon=Readonly<{id:ID;turn:number;special:boolean;favorable:boolea
   theme:typeof dungeonThemes[number];entry:ID;rooms:readonly Room[];paths:readonly Path[]}>;
 export type DungeonPolicy<S>=Readonly<{
   size?:(special:boolean,state:S)=>Readonly<{state:S;value:number}>;
-  /** Placement after topology and reservations: callers must decide how to handle incompatible event weights. */
+  /** Placement after topology and reservations: callbacks receive only compatible event types and their relative weights. */
   event?:(choices:readonly RoomEvent['type'][],weights:readonly number[],state:S)=>Readonly<{state:S;value:RoomEvent['type']|null}>;
 }>;
 const eventWeights={door:15,machine:10,teleport:5,terminal:15,signal:10,contaminated:10,trap:10,prisoner:10,locker:10,merchant:5};
@@ -83,7 +83,10 @@ export function createDungeon<S>(id:ID,turn:number,port:RandomPort<S>,initial:S,
     r!.deposits.push({id:r!.id+'_fuel',resource:'fuel',easy:false});
   }
   let ordinaryDeposits=0;
-  for(const r of rooms.slice(1)){
+  // The safe entry is not an eligible room for the profile distribution.
+  // Mandatory favorable fuel and its safe route take priority over indicative weights.
+  const contentRooms=rooms.slice(1);
+  for(const r of contentRooms){
     if(r===rooms[1]&&favorable||r===easyRoom)continue;
     const hit=roll(1,100),hostile=special?50:30,res=special?30:25,evt=special?15:20;
     if(hit<=hostile){
@@ -107,11 +110,9 @@ export function createDungeon<S>(id:ID,turn:number,port:RandomPort<S>,initial:S,
     let selected:RoomEvent['type']|null=null;
     if(policy.event){const chosen=policy.event(choices,weights,state);state=chosen.state;selected=chosen.value;}
     else {
-      // Without a DU-A02 policy, preserve the original 100-point draw: do not
-      // silently renormalize an incompatible type or draw until it fits.
-      let hit=roll(1,100);
-      for(const [q,w] of Object.entries(eventWeights)){hit-=w;if(hit<=0){selected=q as RoomEvent['type'];break;}}
-      if(selected&&!choices.includes(selected))selected=null;
+      // DU-A02: retain relative weights within the compatible subset, in one draw.
+      let hit=roll(1,weights.reduce((total,w)=>total+w,0));
+      for(const [i,q] of choices.entries()){hit-=weights[i]!;if(hit<=0){selected=q;break;}}
     }
     if(selected===null)continue;
     if(!choices.includes(selected))throw Error('incompatible-dungeon-event');
@@ -122,7 +123,10 @@ export function createDungeon<S>(id:ID,turn:number,port:RandomPort<S>,initial:S,
       r.event={id:eid,type:selected,specialty:selected==='signal'?'communications':selected==='trap'?'security':'engineer',path};
     }else if(selected==='machine'||selected==='contaminated'){
       r.event={id:eid,type:selected,specialty:selected==='machine'?'engineer':'medic'};
-      r.deposits.push({id:r.id+'_locked',resource:selected==='machine'?'materials':'medical',easy:false,gate:eid});
+      const resource=selected==='machine'?'materials':'medical';
+      const existing=r.deposits.findIndex(d=>d.resource===resource&&!d.easy&&!d.gate);
+      if(existing<0)r.deposits.push({id:r.id+'_locked',resource,easy:false,gate:eid});
+      else r.deposits[existing]={...r.deposits[existing]!,gate:eid};
     }else if(selected==='terminal'||selected==='prisoner'){
       r.event={id:eid,type:selected,specialty:selected==='terminal'?'communications':'firstOfficer'};
     }else if(selected==='locker') {
