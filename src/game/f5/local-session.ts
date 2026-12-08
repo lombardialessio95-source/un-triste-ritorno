@@ -502,7 +502,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        slots:state.slots.filter(s=>s.life!=='eliminated').map(({id,label,role,holder,controller})=>({id,label,role,holder,controller})),
        pending:state.crewDecisions?.administration??null};
    },
-   administer:(change:AdministrativeChange,contested:boolean)=>contested?f1({kind:'openAdministrationVote',id:'table_'+(seq+1),change}):f1(change),
+   administer:(change:AdministrativeChange,contested:boolean)=>contested?f1({kind:'openAdministrationVote',id:'table_'+epoch+'_'+(seq+1),change}):f1(change),
    advancePuzzleClock:(elapsedMs:number)=>positive(elapsedMs)?f2({kind:'tickPuzzles',elapsedMs}):undefined,
    puzzleClockActive:()=>now().challenges.some(ch=>ch.remainingMs!==undefined),
    checkpoint:()=>now().campaign.crewDecisions?.administration?null:game.checkpoint(),
