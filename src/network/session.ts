@@ -32,10 +32,11 @@ export class SessionCoordinator{
  private readonly root:string;private status:SessionStatus;
  private expected:string[]=[];private present:PresenceMap={};private members:Record<string,boolean>={};
  private connection:string|undefined;private signature='';private localVersion=0;
+ private held=false;private holding=false;
  private live=true;private running=false;private dirty=false;private needsFence=true;private starting=false;private ending=false;private terminalCandidate:SessionStatus|undefined;private terminalUncertain=false;private terminalResult:'none'|'pending'|'denied'|'uncertain'|'confirmed'='none';private work:Promise<void>|undefined;
  private offs:(()=>void)[]=[];private listenerGeneration=0;private listenerFault=false;private observed=new Set<string>();private readonly abort=new AbortController();
  readonly timer=new ActiveTimer();
- constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{}){
+ constructor(private readonly t:Transport,code:string,epoch:string,private readonly seq:RoomSequencer,private readonly changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},private readonly timeout=5000,private readonly rosterChanged:(members:Record<string,boolean>)=>void=()=>{},private readonly authority?:()=>Promise<void>){
   this.root=roomRoot(code);this.status=initialSession(epoch);seq.pause();
  }
  get phase(){return this.status.phase;}
@@ -93,6 +94,7 @@ export class SessionCoordinator{
   if(!this.live||this.phase!=='waiting'||this.starting||!this.connection)throw Error('Avvio non disponibile');
   this.starting=true;
   try{
+   if(this.authority)await this.authority();
    const members=(await this.read('members')??{}) as Record<string,boolean>;
    const uids=Object.keys(members).filter(u=>members[u]===true&&!absent.has(u)).sort();
    if(uids.length<3||uids.length>12)throw Error('Servono da 3 a 12 partecipanti attesi');
@@ -106,6 +108,7 @@ export class SessionCoordinator{
   }finally{this.starting=false;}
  }
  private async publish(phase:Phase,generation:string,counter:number,version?:number):Promise<SessionStatus>{
+  if(this.authority)await this.authority();
   const remote=await this.read('session') as SessionStatus|null;
   if(!this.live||this.ending||!this.connection||!remote||remote.epoch!==this.status.epoch||remote.phase==='terminated')throw Error('Stato sessione non verificabile');
   if(version!==undefined&&version!==this.localVersion)throw Error('Transizione obsoleta');
@@ -117,7 +120,7 @@ export class SessionCoordinator{
   return candidate;
  }
  kick(){
-  if(!this.live||this.phase==='waiting'||this.phase==='terminated')return;
+  if(!this.live||this.held||this.phase==='waiting'||this.phase==='terminated')return;
   this.dirty=true;if(this.running)return;
   this.running=true;this.work=this.loop();
  }
@@ -126,7 +129,7 @@ export class SessionCoordinator{
   finally{this.running=false;}
  }
  private async step(){
-  if(!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length)return;
+  if(this.held||!this.connection||this.phase==='active'||this.phase==='terminated'||!this.expected.length)return;
   if(this.needsFence){
    const version=this.localVersion;
    const paused=await this.publish('suspended',uuid(),this.seq.snapshot.counter);
@@ -163,8 +166,29 @@ export class SessionCoordinator{
   if(version!==this.localVersion||connection!==this.connection){this.needsFence=true;return;}
   this.status=active;this.seq.resume(active.generation);this.timer.start();this.show();
  }
+ async holdForBoundary():Promise<void>{
+  if(!this.live||this.holding||this.ending||!this.connection||this.phase==='waiting'||this.phase==='terminated')throw Error('Boundary unavailable');
+  this.holding=true;this.held=true;this.seq.pause();this.timer.pause();this.localVersion++;this.needsFence=true;this.setPhase('suspended');
+  try{
+   await this.work;
+   if(!this.live)throw Error('Session closed');
+   const paused=await this.publish('suspended',uuid(),this.seq.snapshot.counter);
+   if(!this.live)throw Error('Session closed');this.status=paused;
+   if(!await this.seq.settlePaused(true))throw Error('Unresolved effects');
+   const pub=await this.read('public') as {epoch?:string;counter?:number}|null;
+   if(!this.live||this.seq.inFlight||pub?.epoch!==this.seq.snapshot.epoch||pub.counter!==this.seq.snapshot.counter)throw Error('Unreconciled boundary');
+   this.needsFence=false;this.show('Confine in verifica');
+  }finally{this.holding=false;}
+ }
+ replaceExpected(oldUid:string,newUid:string){
+  if(!this.live||!this.held||this.holding||this.expected.includes(newUid))throw Error('Replacement gate closed');
+  const i=this.expected.indexOf(oldUid);if(i<0)throw Error('Unknown expected participant');
+  this.expected[i]=newUid;this.localVersion++;this.needsFence=true;this.signature=this.fingerprint();
+ }
+ releaseBoundary(){if(!this.live||!this.held||this.holding)throw Error('Boundary not held');this.held=false;this.needsFence=true;this.kick();}
  async terminate(){
   if(!this.live||this.phase==='terminated')return;
+  if(this.held)throw Error('Boundary unresolved');
   if(this.phase==='waiting')throw Error('Sessione non avviata');
   this.ending=true;this.seq.pause();this.timer.pause();this.localVersion++;
   if(this.terminalResult==='none'||this.terminalResult==='denied')this.terminalResult='pending';
@@ -175,6 +199,7 @@ export class SessionCoordinator{
   if(!this.live||!this.ending)return;
   this.seq.pause();this.timer.pause();
   try{
+   if(this.authority)await this.authority();
    if(!this.connection)throw Error('Tablet offline');
    let remote=await this.read('session') as SessionStatus|null;
    if(!this.live||!remote||remote.epoch!==this.status.epoch)throw Error('Stato terminale non verificabile');

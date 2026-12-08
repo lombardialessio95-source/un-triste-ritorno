@@ -1,4 +1,4 @@
-import {token,isCommand,type Command} from '../core/schema.js';
+import {token,isCommand,type Command,type State} from '../core/schema.js';
 import {parseDurable,InvalidCheckpoint,openPing,proposePing,successor,total,lineage,type Durable,type LivePing} from './persistent.js';
 
 // Local E-B/C archive. No game UI, RTDB, import/export, replay or automatic save.
@@ -6,13 +6,14 @@ export const LOCAL_DB='utr-f0-e-a-local-v1';
 const STORE='authority';
 export type SaveKind='end-turn'|'administrative';
 export type SaveBoundary=Readonly<{kind:SaveKind;epoch:string;checkpointId:string;expectedParent:string;expectedGeneration:number;proceduresComplete:true;effectsResolved:true}>;
-type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null;boundaryEpoch:string|null;previousBoundaryEpoch:string|null};
+type Copies={schema:1;previous:string|null;kind:SaveKind|null;previousKind:SaveKind|null;boundaryEpoch:string|null;previousBoundaryEpoch:string|null;detached?:true};
 type Meta={campaignId:string;incarnation:string;owner:string;fence:number;epoch:string;proof:string|null;archive?:Copies};
 type Ticket=Readonly<Omit<Meta,'proof'|'archive'>>;
 export type PingPlan=Readonly<{sender:string;command:Command}>;
 type Pending={plan:PingPlan;base:LivePing;next:LivePing};
 type SavePending={request:SaveBoundary;base:LivePing;parent:Durable;candidate:Durable;next:Meta};
 export type FallbackChoice=Readonly<{checkpointId:string;digest:string}>;
+export type ImportChoice=Readonly<{digest:string;replace:boolean}>;
 export type ArchiveStatus='single'|'healthy'|'degraded'|'fallback';
 export class FallbackRequired extends Error {
   readonly choice:FallbackChoice;
@@ -34,7 +35,7 @@ function meta(x:unknown):Meta{
      !Number.isSafeInteger(m.fence)||m.fence<1||(m.proof!==null&&typeof m.proof!=='string'))throw invalid();
   if(Object.hasOwn(m,'archive')){
     const a=m.archive;
-    if(!a||typeof a!=='object'||Object.keys(a).length!==6||a.schema!==1||
+    if(!a||typeof a!=='object'||Object.keys(a).length!==(Object.hasOwn(a,'detached')?7:6)||Object.hasOwn(a,'detached')&&a.detached!==true||a.schema!==1||
        (a.previous!==null&&typeof a.previous!=='string')||(a.kind!==null&&!kind(a.kind))||
        (a.previousKind!==null&&!kind(a.previousKind))||
        (a.boundaryEpoch!==null&&!token(a.boundaryEpoch))||(a.previousBoundaryEpoch!==null&&!token(a.previousBoundaryEpoch))||
@@ -45,7 +46,7 @@ function meta(x:unknown):Meta{
 function same(a:Meta,b:Meta):boolean{
   const x=copies(a),y=copies(b);
   return a.campaignId===b.campaignId&&a.incarnation===b.incarnation&&a.owner===b.owner&&a.fence===b.fence&&a.epoch===b.epoch&&a.proof===b.proof&&
-    Object.hasOwn(a,'archive')===Object.hasOwn(b,'archive')&&x.schema===y.schema&&x.previous===y.previous&&x.kind===y.kind&&x.previousKind===y.previousKind&&x.boundaryEpoch===y.boundaryEpoch&&x.previousBoundaryEpoch===y.previousBoundaryEpoch;
+    Object.hasOwn(a,'archive')===Object.hasOwn(b,'archive')&&x.schema===y.schema&&x.previous===y.previous&&x.kind===y.kind&&x.previousKind===y.previousKind&&x.boundaryEpoch===y.boundaryEpoch&&x.previousBoundaryEpoch===y.previousBoundaryEpoch&&x.detached===y.detached;
 }
 function requestValid(r:SaveBoundary):boolean{
   return !!r&&kind(r.kind)&&token(r.epoch)&&token(r.checkpointId)&&token(r.expectedParent)&&Number.isSafeInteger(r.expectedGeneration)&&r.expectedGeneration>=0&&
@@ -62,7 +63,7 @@ async function readCopy(json:string|null,campaign:string):Promise<Durable|undefi
   let raw:unknown;
   try{raw=JSON.parse(json);}catch{return undefined;}
   if(raw&&typeof raw==='object'&&Object.hasOwn(raw,'schema')&&typeof (raw as {schema:unknown}).schema==='number'&&
-      (raw as {schema:number}).schema>2)throw Error('Future checkpoint schema; archive untouched');
+      (raw as {schema:number}).schema>3)throw Error('Future checkpoint schema; archive untouched');
   try{
     const cp=await parseDurable(json);
     if(cp.campaignId!==campaign)throw Error('Checkpoint campaign mismatch');
@@ -71,7 +72,7 @@ async function readCopy(json:string|null,campaign:string):Promise<Durable|undefi
 }
 async function inspect(m:Meta,campaign:string,choice?:FallbackChoice):Promise<{checkpoint:Durable;proof:string;archive:Copies;status:ArchiveStatus}>{
   const a=copies(m),latest=await readCopy(m.proof,campaign),previous=await readCopy(a.previous,campaign);
-  if(latest&&previous&&!lineage(previous,latest))throw Error('Conflicting valid checkpoint lineage; archive untouched');
+  if(latest&&previous&&!a.detached&&!lineage(previous,latest))throw Error('Conflicting valid checkpoint lineage; archive untouched');
   if(latest){
     if(choice)throw Error('Fallback choice no longer applicable');
     return {checkpoint:latest,proof:m.proof!,archive:a,status:previous?'healthy':a.previous!==null||latest.generation>0?'degraded':'single'};
@@ -120,12 +121,13 @@ export class LocalAuthority{
   }
   // A seed is an explicitly prepared initial/migration checkpoint from the trusted
   // coordinator after creation is complete. Never use it to replace an existing archive.
-  static async open(campaign:string,seed?:Durable,fallback?:FallbackChoice):Promise<LocalAuthority>{
+  static async open(campaign:string,seed?:Durable,fallback?:FallbackChoice,restore?:ImportChoice):Promise<LocalAuthority>{
     if(!token(campaign)||!globalThis.isSecureContext||!navigator.locks?.request||!globalThis.indexedDB||!globalThis.crypto?.subtle||!crypto.randomUUID)throw invalid();
     const epoch=crypto.randomUUID();
     const verifiedSeed=seed?await parseDurable(JSON.stringify(seed)):undefined;
     const choice=fallback?Object.freeze({...fallback}):undefined;
-    if(verifiedSeed&&(verifiedSeed.campaignId!==campaign||verifiedSeed.generation!==0||choice))throw invalid();
+    const importing=restore?Object.freeze({...restore}):undefined;
+    if(verifiedSeed&&(verifiedSeed.campaignId!==campaign||!importing&&verifiedSeed.generation!==0||choice)||importing&&(!verifiedSeed||importing.digest!==verifiedSeed.digest||typeof importing.replace!=='boolean'))throw invalid();
     return new Promise((resolve,reject)=>{
       let release!:()=>void,opened=false,failure:unknown=invalid();
       const held=new Promise<void>(ok=>{release=ok;});
@@ -136,8 +138,24 @@ export class LocalAuthority{
         try{
           db=await openDB();db.onversionchange=invalidate;db.onclose=invalidate;
           const old=await transact(db,campaign,track,x=>x===undefined?undefined:meta(x));
-          if(!usable||old&&verifiedSeed||!old&&(!verifiedSeed||choice))throw invalid();
-          const selected=old?await inspect(old,campaign,choice):{checkpoint:verifiedSeed!,proof:JSON.stringify(verifiedSeed),archive:{schema:1 as const,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null},status:'single' as const};
+          if(!usable||old&&verifiedSeed&&!importing||!old&&(!verifiedSeed||choice)||old&&importing&&!importing.replace)throw invalid();
+          const empty:Copies={schema:1,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null};
+          let selected:{checkpoint:Durable;proof:string;archive:Copies;status:ArchiveStatus};
+          if(importing&&verifiedSeed){
+            // Never destroy the last healthy local checkpoint. Explicit replacement is
+            // not a normal successor; the prior valid copy is retained as a detached fallback.
+            const c=old?copies(old):empty;
+            const latest=old?await readCopy(old.proof,campaign):undefined;
+            const previous=old?await readCopy(c.previous,campaign):undefined;
+            if(latest&&previous&&!c.detached&&!lineage(previous,latest))throw Error('Conflicting archive; no replacement');
+            const keep=latest??previous;
+            if(keep?.digest===verifiedSeed.digest&&latest){
+              selected={checkpoint:latest,proof:old!.proof!,archive:c,status:previous?'healthy':'degraded'};
+            }else{
+              const retained=keep&&keep.digest!==verifiedSeed.digest?JSON.stringify(keep):null;
+              selected={checkpoint:verifiedSeed,proof:JSON.stringify(verifiedSeed),archive:{...empty,previous:retained,...(retained&&!lineage(keep!,verifiedSeed)?{detached:true as const}:{})},status:retained?'healthy':'degraded'};
+            }
+          }else selected=old?await inspect(old,campaign,choice):{checkpoint:verifiedSeed!,proof:JSON.stringify(verifiedSeed),archive:empty,status:'single'};
           const checkpoint=selected.checkpoint;
           if(!usable||checkpoint.campaignId!==campaign||old?.epoch===epoch)throw invalid();
           const state=await openPing(checkpoint,epoch);
@@ -199,6 +217,22 @@ export class LocalAuthority{
     this.operations.add(p);
     void p.then(()=>this.operations.delete(p),()=>this.operations.delete(p));
     return p;
+  }
+  async assertCurrent():Promise<void>{
+    this.ensure();while(this.busy){await Promise.allSettled([...this.operations]);this.ensure();}
+    return this.operation(async()=>{await this.checked(()=>{});this.ensure();});
+  }
+  async exportConsolidated():Promise<string>{
+    return this.operation(async()=>{await this.checked(()=>{});this.ensure();return JSON.stringify(this.checkpoint);});
+  }
+  // A room sequencer may adopt exactly one confirmed PING; no reconstruction from RTDB.
+  async adoptConfirmed(sender:string,input:unknown,confirmed:State):Promise<void>{
+    this.ensure();
+    const equal=(x:State,y:State)=>x.epoch===y.epoch&&x.counter===y.counter&&x.accepted.length===y.accepted.length&&x.accepted.every((v,i)=>v===y.accepted[i]);
+    if(equal(this.state.session,confirmed)){await this.assertCurrent();return;}
+    const proposed=this.plan(sender,input);
+    if(proposed.result!=='planned'||!proposed.plan||!this.pending||!equal(this.pending.next.session,confirmed)){void this.close();throw invalid();}
+    await this.promote(proposed.plan);
   }
   async promote(plan:PingPlan):Promise<void>{
     this.ensure();

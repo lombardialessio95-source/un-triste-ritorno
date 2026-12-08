@@ -1,0 +1,162 @@
+import {token} from '../core/schema.js';
+import {total,type Durable} from '../saves/persistent.js';
+import {LocalAuthority,RetrySave,type SaveKind,type SaveBoundary} from '../saves/local-authority.js';
+import {verifyRecovery} from '../saves/recovery.js';
+import {roomCode,roomRoot,isRoomCode,isPlayerId,decide,type Transport,type Admission} from './rooms.js';
+import {initialSession,SessionCoordinator,type Phase} from './session.js';
+import {RoomSequencer} from './sequencer.js';
+import {ConnectionPresence} from './presence.js';
+import {bounded,readAuthoritative} from './receipts.js';
+
+type Registry=Readonly<{ownerUid:string;room:string;epoch:string;revision:string;previous:string}>;
+const registryEqual=(x:unknown,y:Registry)=>!!x&&typeof x==='object'&&Object.keys(x).length===5&&
+ Object.entries(y).every(([k,v])=>(x as Record<string,unknown>)[k]===v);
+function registry(x:unknown,uid:string):Registry{
+ if(!x||typeof x!=='object')throw Error('Remote authority unavailable');
+ const r=x as Registry;
+ if(Object.keys(r).length!==5||r.ownerUid!==uid||!isRoomCode(r.room)||!token(r.epoch)||!token(r.revision)||!token(r.previous))throw Error('Remote authority unavailable');
+ return r;
+}
+// A managed session always starts in a fresh room/epoch. The remote campaign
+// pointer fences all old-room reads/writes atomically. No takeover of a different UID.
+export class ManagedSession{
+ private live=true;
+ private busy=false;
+ private pendingSave:SaveBoundary|undefined;
+ private readonly root:string;
+ private readonly registryPath:string;
+ private readonly abort=new AbortController();
+ private stopRegistry:()=>void=()=>{};
+ readonly sequencer:RoomSequencer;
+ readonly session:SessionCoordinator;
+ readonly presence:ConnectionPresence;
+ private constructor(private readonly transport:Transport,readonly authority:LocalAuthority,private readonly remote:Registry,
+  private readonly changed:(phase:Phase,remaining:number,detail:string)=>void,private readonly timeout:number){
+  this.root=roomRoot(remote.room);this.registryPath='campaignSessions/'+authority.ticket.campaignId;
+  this.sequencer=new RoomSequencer(transport,remote.room,remote.epoch,(_s,status)=>{if(status==='uncertain')this.session.syncUncertain();else if(status==='ready'&&this.active)this.changed(this.session.phase,this.session.timer.remaining,'');},()=>this.active,timeout,{
+   beforePublish:()=>this.check(),
+   allow:s=>this.active&&Number.isSafeInteger(authority.snapshot.anchor+s.counter),
+   accepted:(uid,input,next)=>authority.adoptConfirmed(uid,input,next)
+  });
+  this.session=new SessionCoordinator(transport,remote.room,remote.epoch,this.sequencer,(phase,remaining,detail)=>{
+   if(this.active)this.changed(phase,remaining,detail);
+  },timeout,()=>{},()=>this.check());
+  this.presence=new ConnectionPresence(transport,this.root,id=>this.session.localConnection(id),e=>this.session.connectionError(e),timeout,true);
+ }
+ get code(){return this.remote.room;}
+ get active(){return this.live&&this.authority.active;}
+ get cumulative(){return total(this.authority.snapshot);}
+ get blocked(){return !this.active||this.busy||!!this.pendingSave;}
+ private ensure(){if(!this.active)throw Error('Managed session closed');}
+ private read(path:string){this.ensure();return readAuthoritative(this.transport,path,this.timeout,this.abort.signal);}
+ private async check(){
+  this.ensure();await this.authority.assertCurrent();this.ensure();
+  const actual=await this.read(this.registryPath);this.ensure();
+  if(!registryEqual(actual,this.remote)){void this.close();throw Error('Remote authority superseded');}
+ }
+ static async open(t:Transport,a:LocalAuthority,changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},timeout=5000):Promise<ManagedSession>{
+  if(!a.active||!a.consolidated.players||a.snapshot.session.counter!==0||a.saveBlocked)throw Error('A fresh verified roster is required');
+  const ticket=a.ticket,path='campaignSessions/'+ticket.campaignId;
+  let managed:ManagedSession|undefined;
+  try{
+   await a.assertCurrent();
+   // F0-D presence close deliberately takes this SDK transport offline. Reopening
+   // a new session on the same tablet must explicitly reconnect it.
+   t.connection?.(true);
+   const observed=await readAuthoritative(t,path,timeout);
+   const prior=observed===null?undefined:registry(observed,t.uid);
+   if(prior?.epoch===ticket.epoch)throw Error('Already opened epoch');
+   const remote:Registry=Object.freeze({ownerUid:t.uid,room:roomCode(),epoch:ticket.epoch,revision:crypto.randomUUID(),previous:prior?.revision??'none'});
+   // One CAS; never select a new intention after an uncertain write.
+   try{await bounded(t.write(path,remote),timeout);}catch{/* reconcile exact candidate */}
+   if(!registryEqual(await readAuthoritative(t,path,timeout),remote))throw Error('Remote authority not confirmed');
+   await a.assertCurrent();
+   const initial=initialSession(ticket.epoch),root=roomRoot(remote.room);
+   try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial}),timeout);}catch{/* exact readback */}
+   const [owner,pub,session,current]=await Promise.all(['ownerUid','public','session'].map(p=>readAuthoritative(t,root+'/'+p,timeout)).concat(readAuthoritative(t,path,timeout)));
+   if(owner!==t.uid||!pub||typeof pub!=='object'||(pub as {epoch?:string}).epoch!==ticket.epoch||(pub as {counter?:number}).counter!==0||
+      !session||typeof session!=='object'||(session as {revision?:string}).revision!==initial.revision||!registryEqual(current,remote))throw Error('New room not confirmed');
+   await a.assertCurrent();
+   managed=new ManagedSession(t,a,remote,changed,timeout);
+   const m=managed;
+   m.stopRegistry=t.subscribe(path,value=>{if(m.active&&!registryEqual(value,remote))void m.close();},()=>{if(m.active)m.session.connectionError('Remote authority unavailable');});
+   m.session.startListening();m.presence.start();m.sequencer.start();
+   return m;
+  }catch(e){if(managed)await managed.close();else await a.close();throw e;}
+ }
+ // Existing requests are ordinary room requests, never credentials. A recovery
+ // code is entered through the private tablet workflow and is not sent to RTDB.
+ async recover(uid:string,playerId:string,code:string):Promise<Admission>{
+  this.ensure();if(this.busy||this.pendingSave||!token(uid)||!isPlayerId(playerId))throw Error('Recovery unavailable');
+  this.busy=true;let held=false,mutated=false;
+  try{
+   if(!await verifyRecovery(this.authority.consolidated,playerId,code))throw Error('Recovery not authorized');
+   await this.check();
+   const [binding,admission,member,request]=await Promise.all(['players/'+playerId,'admissions/'+uid,'members/'+uid,'requests/'+uid].map(p=>this.read(this.root+'/'+p)));
+   if(binding===uid&&member===true&&(admission as {playerId?:string;status?:string}|null)?.playerId===playerId&&(admission as {status?:string}|null)?.status==='accepted')return {status:'accepted',playerId};
+   if(admission!==null||member!==null||request===null)throw Error('Terminal already assigned or request missing');
+   if(binding===null){
+    if(this.session.phase!=='waiting')throw Error('New seat admission unavailable after start');
+    mutated=true;const result=await decide(this.transport,this.code,uid,true,()=>playerId);
+    if(result.status!=='accepted'||result.playerId!==playerId)throw Error('Unexpected seat');
+   }else{
+    if(!token(binding)||await this.read(this.root+'/members/'+binding)!==true)throw Error('Old binding unavailable');
+    if(this.session.phase!=='waiting'){held=true;await this.session.holdForBoundary();}
+    await this.check();
+    const expected=this.session.roster,slot=expected.indexOf(binding);
+    if(held&&slot<0)throw Error('Old seat not expected');
+    const patch:Record<string,unknown>={['members/'+binding]:null,['members/'+uid]:true,['admissions/'+uid]:{status:'accepted',playerId},['players/'+playerId]:uid};
+    if(held)patch['expected/s'+slot]=uid;
+    mutated=true;
+    try{await bounded(this.transport.update(this.root,patch),this.timeout,this.abort.signal);}catch{/* exact readback */}
+    const oldMember=await this.read(this.root+'/members/'+binding);
+    if(oldMember!==null)throw Error('Old binding not revoked');
+    if(held&&await this.read(this.root+'/expected/s'+slot)!==uid)throw Error('Expected seat not transferred');
+   }
+   const [newBinding,newAdmission,newMember]=await Promise.all(['players/'+playerId,'admissions/'+uid,'members/'+uid].map(p=>this.read(this.root+'/'+p)));
+   if(newBinding!==uid||newMember!==true||(newAdmission as {playerId?:string;status?:string}|null)?.playerId!==playerId||(newAdmission as {status?:string}|null)?.status!=='accepted')throw Error('Binding not confirmed');
+   await this.check();
+   if(held){this.session.replaceExpected(binding as string,uid);this.session.releaseBoundary();}
+   return {status:'accepted',playerId};
+  }catch(e){if(mutated||held)void this.close();throw e;}
+  finally{this.busy=false;}
+ }
+ async begin(){
+  this.ensure();if(this.blocked)throw Error('Session busy');this.busy=true;
+  try{
+   await this.check();
+   const [players,members,admissions]=await Promise.all(['players','members','admissions'].map(p=>this.read(this.root+'/'+p)));
+   const roster=this.authority.consolidated.players!;
+   const p=(players??{}) as Record<string,string>,m=(members??{}) as Record<string,boolean>,ad=(admissions??{}) as Record<string,Admission>;
+   const active=Object.keys(m).filter(u=>m[u]===true);
+   const ids=new Set(roster.map(x=>x.playerId));
+   if(active.length<3||active.length>12||active.some(u=>{const a=ad[u];return a?.status!=='accepted'||!ids.has(a.playerId)||p[a.playerId]!==u;}))throw Error('Roster not verified');
+   await this.session.begin();
+  }finally{this.busy=false;}
+ }
+ // End-turn / approved administration only. The future game engine must call
+ // this after its mandatory procedures, never on pagehide or ordinary PING.
+ async checkpoint(kind:SaveKind,checkpointId:string,proceduresComplete:true):Promise<Durable>{
+  this.ensure();if(this.busy||proceduresComplete!==true||(kind!=='end-turn'&&kind!=='administrative'))throw Error('Boundary unavailable');
+  this.busy=true;
+  try{
+   if(this.pendingSave&&(this.pendingSave.kind!==kind||this.pendingSave.checkpointId!==checkpointId))throw new RetrySave('Retry same boundary');
+   await this.session.holdForBoundary();
+   await this.check();
+   const current=this.authority.consolidated;
+   const r=this.pendingSave??Object.freeze({kind,epoch:this.authority.ticket.epoch,checkpointId,expectedParent:current.checkpointId,expectedGeneration:current.generation,proceduresComplete:true as const,effectsResolved:true as const});
+   this.pendingSave=r;
+   if(this.authority.snapshot.session.counter!==this.sequencer.snapshot.counter)throw Error('Local/remote session mismatch');
+   const cp=await this.authority.saveBoundary(r);
+   await this.check();this.pendingSave=undefined;this.session.releaseBoundary();
+   return cp;
+  }catch(e){if(!(e instanceof RetrySave))void this.close();throw e;}
+  finally{this.busy=false;}
+ }
+ availability(visible:boolean){if(this.active)this.presence.availability(visible);}
+ async terminate(){this.ensure();if(this.blocked)throw Error('Boundary unresolved');await this.session.terminate();if(this.session.phase!=='terminated')throw Error('Termination unconfirmed');await this.close();}
+ async close(){
+  if(!this.live){await this.authority.close();return;}
+  this.live=false;this.abort.abort();this.stopRegistry();this.session.close();this.presence.close();this.sequencer.close();await this.authority.close();
+ }
+}

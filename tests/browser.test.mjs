@@ -1484,8 +1484,8 @@ test('F0EBC degraded backup, E-A migration, two invalid copies, future schemas a
      if(mode==='legacy'){const {archive,...old}=m;return old;}
      if(mode==='degraded')return {...m,archive:{...m.archive,previous:'{'}};
      if(mode==='both-invalid')return {...m,proof:'{',archive:{...m.archive,previous:'{'}};
-     if(mode==='future-current')return {...m,proof:'{"schema":3}'};
-     if(mode==='future-previous')return {...m,archive:{...m.archive,previous:'{"schema":3}'}};
+     if(mode==='future-current')return {...m,proof:'{"schema":4}'};
+     if(mode==='future-previous')return {...m,archive:{...m.archive,previous:'{"schema":4}'}};
      return {...m,archive:{...m.archive,previous:JSON.stringify(mode==='foreign'?foreign:other)}};
     });
     const before=await access(mode);
@@ -1550,4 +1550,110 @@ test('F0EBC unavailable post-commit readback blocks authority and retains commit
   const outcome={failed,transactions:txs,checkpoint:b.consolidated.checkpointId,total:b.consolidated.pingTotal,status:b.archiveStatus};await b.close();return outcome;
  });
  assert.deepEqual(result,{failed:true,transactions:2,checkpoint:'cp1',total:1,status:'healthy'});console.log('F0EBC readback '+JSON.stringify(result));
+});
+
+test('F0EDE backup JSON consolidated only, preview, import and healthy replacement fallback',{timeout:60000},async()=>{
+ const result=await runBC(async()=>{
+  const {prepareRoster,verifyRecovery}=await import('/saves/recovery.js'),{LocalAuthority,FallbackRequired,LOCAL_DB}=await import('/saves/local-authority.js'),{exportBackup,previewBackup,importBackup}=await import('/saves/backup.js');
+  const check=(v,l)=>{if(!v)throw Error(l);},reject=async fn=>{try{await fn();return false;}catch{return true;}};
+  const {checkpoint,codes}=await prepareRoster('de-backup',['A','B','C']);
+  const a=await LocalAuthority.open(checkpoint.campaignId,checkpoint);
+  const request=id=>({kind:'end-turn',epoch:a.ticket.epoch,checkpointId:id,expectedParent:a.consolidated.checkpointId,expectedGeneration:a.consolidated.generation,proceduresComplete:true,effectsResolved:true});
+  const ping=async id=>{const p=a.plan('uid',{id,epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);};
+  await ping('one');await a.saveBoundary(request('cp1'));
+  const backup=await exportBackup(a),preview=await previewBackup(backup.json);
+  await ping('two');check((await exportBackup(a)).json===backup.json,'no intermediate export');
+  check(preview.pingTotal===1&&preview.players===3&&!JSON.stringify(preview).includes('verifier')&&!backup.json.includes(codes[0].code)&&!backup.json.includes('uid')&&!backup.json.includes(a.ticket.epoch),'privacy');
+  check(await verifyRecovery(checkpoint,codes[0].playerId,codes[0].code)&&!await verifyRecovery(checkpoint,codes[1].playerId,codes[0].code),'code context');
+  await a.saveBoundary(request('cp2'));await a.close();
+  check(await reject(()=>importBackup(backup.json,{...preview,digest:'0'.repeat(64)},true)),'preview tamper');
+  check(await reject(()=>importBackup(backup.json,preview,false)),'overwrite confirmation');
+  check(await reject(()=>previewBackup(backup.json.replace('"pingTotal":1','"pingTotal":9'))),'digest');
+  const b=await importBackup(backup.json,preview,true);
+  check(b.consolidated.pingTotal===1&&b.snapshot.session.counter===0&&b.consolidated.players[0].playerId===codes[0].playerId,'restore');
+  await b.close();
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  await new Promise((ok,fail)=>{const tx=db.transaction('authority','readwrite'),s=tx.objectStore('authority'),q=s.get('de-backup');q.onsuccess=()=>{if(JSON.parse(q.result.archive.previous).checkpointId!=='cp2'||!q.result.archive.detached){tx.abort();return;}s.put({...q.result,proof:'{'});};tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);});db.close();
+  let choice;try{await LocalAuthority.open('de-backup');}catch(e){if(e instanceof FallbackRequired)choice=e.choice;else throw e;}
+  check(choice?.checkpointId==='cp2','preserved newer healthy copy');
+  const restored=await LocalAuthority.open('de-backup',undefined,choice);check(restored.consolidated.pingTotal===2,'fallback preserved effects');await restored.close();
+  // External backup in a separate campaign archive (simulate absent storage without importing UID).
+  const newSeed=(await prepareRoster('de-external',['A','B','C'])).checkpoint;
+  const json=JSON.stringify(newSeed),p=await previewBackup(json),fresh=await importBackup(json,p);
+  check(fresh.consolidated.digest===newSeed.digest,'external import');await fresh.close();
+  return{exported:1,retained:2,stablePlayers:3,external:true};
+ });
+ assert.deepEqual(result,{exported:1,retained:2,stablePlayers:3,external:true});console.log('F0EDE backup '+JSON.stringify(result));
+});
+test('F0EDE real SDK session, pause, seat replacement, checkpoint and cold restore with remote fence',{timeout:120000},async()=>{
+ const result=await runBC(async()=>{
+  const {openEmulator}=await import('/network/firebase-sdk.mjs'),{ManagedSession}=await import('/network/managed-session.js'),{PhoneReadiness}=await import('/network/readiness.js'),{requestJoin}=await import('/network/rooms.js'),{prepareRoster}=await import('/saves/recovery.js'),{LocalAuthority}=await import('/saves/local-authority.js');
+  const transports=[],ready=[],phases=[];let m,a;
+  const check=(v,l)=>{if(!v)throw Error(l);},reject=async f=>{try{await f();return false;}catch{return true;}};
+  const until=async(fn,l)=>{const end=Date.now()+22000;while(!await fn()){if(Date.now()>end)throw Error('Timeout '+l+' '+JSON.stringify(phases.slice(-4)));await new Promise(ok=>setTimeout(ok,25));}};
+  const open=async()=>{const t=await openEmulator();transports.push(t);return t;};
+  const attach=async(t,seat,code)=>{t.connection(true);await requestJoin(t,m.code,'Player');await m.recover(t.uid,seat,code);const p=new PhoneReadiness(t,m.code,seat,async()=>true,()=>{},()=>{});ready.push(p);p.start();return p;};
+  const send=async(t,p,id,epoch=m.authority.ticket.epoch)=>{
+   check(p.canSend,'phone not ready');
+   await t.update('rooms/'+m.code,{['commands/'+t.uid+'/'+id]:{id,epoch,kind:'PING'},['submissionFences/'+t.uid+'/'+id]:p.generation});
+  };
+  try{
+   const owner=await open(),clients=await Promise.all([open(),open(),open()]),replacement=await open(),intruder=await open();
+   const seed=await prepareRoster('de-'+crypto.randomUUID(),['A','B','C']);
+   a=await LocalAuthority.open(seed.checkpoint.campaignId,seed.checkpoint);
+   m=await ManagedSession.open(owner,a,(phase,_t,detail)=>phases.push({phase,detail}),8000);
+   const oldRoom=m.code,oldEpoch=a.ticket.epoch;
+   const phones=[];
+   for(let i=0;i<3;i++){const c=seed.codes[i];phones.push(await attach(clients[i],c.playerId,c.code));}
+   await requestJoin(intruder,m.code,'Intruder');
+   check(await reject(()=>m.recover(intruder.uid,seed.codes[0].playerId,seed.codes[1].code)),'wrong code');
+   check(await owner.readServer('rooms/'+m.code+'/members/'+intruder.uid)===null,'no wrong binding');
+   await until(()=>!!m.presence.current,'tablet presence');await m.begin();await until(()=>m.session.phase==='active'&&phones.every(p=>p.canSend),'first active');
+   await send(clients[0],phones[0],'first');await until(()=>m.cumulative===1&&m.sequencer.snapshot.counter===1,'first effect');
+   phones[1].availability(false);await until(()=>m.session.phase==='suspended','pause');check(m.cumulative===1&&a.ticket.epoch===oldEpoch,'RAM preserved');
+   phones[1].availability(true);await until(()=>m.session.phase==='active'&&phones.every(p=>p.canSend),'same epoch resume');
+   const cp=await m.checkpoint('end-turn','saved',true);check(cp.pingTotal===1,'saved');
+   await until(()=>m.session.phase==='active'&&phones.every(p=>p.canSend),'after save');
+   const seat=seed.codes[0];const newPhone=await attach(replacement,seat.playerId,seat.code);
+   await until(()=>m.session.phase==='active'&&newPhone.canSend&&phones[1].canSend&&phones[2].canSend,'replacement resume');
+   check(await owner.readServer('rooms/'+oldRoom+'/members/'+clients[0].uid)===null&&await owner.readServer('rooms/'+oldRoom+'/players/'+seat.playerId)===replacement.uid,'atomic binding');
+   check(await reject(()=>clients[0].readServer('rooms/'+oldRoom+'/private/'+clients[0].uid)),'old member private denied');
+   await send(replacement,newPhone,'first');await until(async()=>{const r=await owner.readServer('rooms/'+oldRoom+'/receipts/'+replacement.uid+'/first');return r?.status==='rejected';},'stable dedup');
+   check(m.cumulative===1,'no duplicate across binding');
+   await send(replacement,newPhone,'second');await until(()=>m.cumulative===2&&m.sequencer.snapshot.counter===2,'unsaved effect');
+   await m.close();ready.forEach(p=>p.close());
+   a=await LocalAuthority.open(seed.checkpoint.campaignId);check(a.snapshot.anchor===1&&a.snapshot.session.counter===0,'cold saved effects');
+   m=await ManagedSession.open(owner,a,(phase,_t,detail)=>phases.push({phase,detail}),8000);
+   check(m.code!==oldRoom&&a.ticket.epoch!==oldEpoch&&m.cumulative===1,'new epoch and room');
+   check(await reject(()=>clients[1].readServer('rooms/'+oldRoom+'/public'))&&await reject(()=>owner.readServer('rooms/'+oldRoom+'/public')),'obsolete room read fenced');
+   check(await reject(()=>owner.write('rooms/'+oldRoom+'/public',{epoch:oldEpoch,counter:3})),'obsolete owner write fenced');
+   check(await reject(()=>intruder.readServer('campaignSessions/'+seed.checkpoint.campaignId)),'registry private');
+   const fresh=[];
+   for(let i=0;i<3;i++){const c=seed.codes[i];fresh.push(await attach(i===0?replacement:clients[i],c.playerId,c.code));}
+   await until(()=>!!m.presence.current,'new tablet presence');await m.begin();await until(()=>m.session.phase==='active'&&fresh.every(p=>p.canSend),'new active');
+   check(await reject(()=>send(replacement,fresh[0],'old-epoch',oldEpoch)),'old epoch write denied');
+   await send(replacement,fresh[0],'first');await until(()=>m.cumulative===2&&m.sequencer.snapshot.counter===1,'new epoch single effect');
+   check(await reject(()=>send(replacement,fresh[0],'first')),'same epoch replay denied');
+   const final=await m.checkpoint('end-turn','saved2',true);
+   check(final.pingTotal===2&&final.players.every((p,i)=>p.playerId===seed.codes[i].playerId),'final effects and identity');
+   await m.close();
+   a=await LocalAuthority.open(seed.checkpoint.campaignId);
+   check(await reject(()=>ManagedSession.open(intruder,a))&&!a.active,'different remote owner blocked');
+   return{saved:1,unsavedRolledBack:true,stableReplacement:true,oldRoomDenied:true,oldEpochDenied:true,total:2,technical:1,remoteTakeoverDenied:true};
+  }finally{await m?.close();await a?.close();ready.forEach(p=>p.close());await Promise.all(transports.map(t=>t.close()));}
+ });
+ assert.deepEqual(result,{saved:1,unsavedRolledBack:true,stableReplacement:true,oldRoomDenied:true,oldEpochDenied:true,total:2,technical:1,remoteTakeoverDenied:true});console.log('F0EDE SDK '+JSON.stringify(result));
+});
+test('F0EDE tablet route renders and exposes only private delivery one code at a time',{timeout:30000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(origin+'/tablet-campaign.html');await page.locator('#names').fill('A\nB\nC');await page.locator('#new-campaign').click();
+  await page.locator('#code-dialog').waitFor({state:'visible'});const first=await page.locator('#personal-code').textContent();assert.match(first,/^[a-f0-9]{32}$/);
+  await page.locator('#code-delivered').click();const second=await page.locator('#personal-code').textContent();assert.notEqual(first,second);
+  assert.equal((await page.locator('body').textContent()).includes(first),false);
+  await page.locator('#code-delivered').click();await page.locator('#code-delivered').click();
+  await page.waitForFunction(()=>!document.querySelector('#export-backup').disabled);
+  assert.equal(await page.locator('#personal-code').textContent(),'');assert.equal(await page.locator('#stable-player option').count(),3);
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close();}
 });
