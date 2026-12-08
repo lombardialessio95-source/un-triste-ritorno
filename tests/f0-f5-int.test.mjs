@@ -34,7 +34,19 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   assert.equal(new Set(uids).size,3);
   await tablet.locator('#begin-managed').click();
   await hit(tablet,'Inizia il primo turno');await hit(tablet,'Vai all’ammutinamento');await hit(tablet,'Apri la consultazione');
-  await hit(phones[1],'Non chiedere ammutinamento');await hit(phones[2],'Non chiedere ammutinamento');
+  async function vote(p){
+   for(let attempt=0;attempt<4;attempt++){
+    const b=p.getByRole('button',{name:'Non chiedere ammutinamento',exact:true});
+    await b.click({timeout:20000});
+    await wait(async()=>await p.locator('#surface').getAttribute('data-ready')==='true','vote receipt and aligned view');
+    if(await b.count()===0)return;
+   }
+   throw Error('Vote not consolidated');
+  }
+  await vote(phones[1]);
+  const voted=await phones[1].locator('#surface').getAttribute('data-stamp');
+  await wait(async()=>await phones[2].locator('#surface').getAttribute('data-stamp')===voted&&await phones[2].locator('#surface').getAttribute('data-ready')==='true','second voter fresh view');
+  await vote(phones[2]);
   await hit(tablet,'Consolida esito');await hit(tablet,'Prosegui: Procedure di bordo');
   // Keep deterministic destination kind (merchant), but avoid the hidden winner
   // by using the trusted consolidated tablet archive solely in the test.
@@ -64,5 +76,8 @@ test('tablet plus three independent phone contexts: real gameplay, pause, replac
   await wait(async()=>await tablet.locator('#export-backup').isEnabled(),'cold restore');
   const second=tablet.waitForEvent('download');await tablet.locator('#export-backup').click();const restored=JSON.parse(await readFile(await (await second).path(),'utf8'));assert.deepEqual(restored,backup);
   assert.deepEqual(errors,[]);
+ }catch(e){
+  console.log('F0-F5 test diagnostic',JSON.stringify({tabletPhase:await tablet.locator('#managed-phase').textContent().catch(()=>null),tabletStatus:await tablet.locator('#campaign-status').textContent().catch(()=>null),phoneStatus:await Promise.all(phones.map(p=>p.locator('#status').textContent().catch(()=>null))),errors}));
+  throw e;
  }finally{await browser.close();await new Promise(ok=>server.close(ok));}
 });
