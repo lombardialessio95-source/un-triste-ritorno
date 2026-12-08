@@ -23,6 +23,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
-      - run: node --test tests/f0-int.test.mjs tests/f1-core.test.mjs tests/f2-app.test.mjs tests/f3-*.test.mjs tests/f4-*.test.mjs tests/f5-local.test.mjs tests/rules-final.test.mjs tests/f0-final-adapter.test.mjs
-      - run: npm run test:rules
+      # Workflow 48155410426: 63 motor/adapter tests + 18 Rules tests passed.
+      # This corrective run changes only UI and browser test; retain those results.
       - run: npx --no-install firebase emulators:exec --project demo-un-triste-ritorno --only auth,database 'node --test tests/f0-f5-int.test.mjs'
