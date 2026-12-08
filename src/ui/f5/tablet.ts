@@ -97,7 +97,7 @@ function view(ui: Elements, model: TabletScreen, intents: TabletIntents) {
       const active = model.session.state === 'active';
       return wrap('div', 'f5-stack', panel(model.title, node('p', 'f5-badge', model.phase)),
         session(model.session, intents.onReconnect),
-        ui.resources(model.resources), galaxy(ui, model.galaxy, intents, active),
+        ui.resources(model.resources), ...(model.showGalaxy===false?[]:[galaxy(ui, model.galaxy, intents, active)]),
         ...(model.choices?.length ? [panel('Scelte', choices(model.choices, active ? intents.onChoice : undefined))] : []),
         ...(model.messages?.length ? [ui.messages(model.messages)] : []));
     }

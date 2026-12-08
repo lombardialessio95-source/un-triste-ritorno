@@ -4,7 +4,11 @@ import type { PhoneCharacter, PhoneScreen, PhoneIntents } from './models.js';
 
 function character(ui: Elements, model: PhoneCharacter) {
   const { node, wrap, panel, resources } = ui;
-  const portrait = node('span', 'f5-portrait', model.symbol ?? '◈');
+  const portrait = node('span', 'f5-portrait');
+  if(Number.isInteger(model.portrait)&&model.portrait!>=1&&model.portrait!<=7){
+    const img=node('img');img.src=new URL('../../local-game/assets/portrait-'+model.portrait+'.svg',import.meta.url).href;
+    img.alt='';img.loading='lazy'; portrait.append(img);
+  } else portrait.textContent=model.symbol??'◈';
   portrait.setAttribute('aria-hidden', 'true');
   const inventory = node('ul', 'f5-list');
   for (const item of model.equipment) inventory.append(node('li', undefined, item));

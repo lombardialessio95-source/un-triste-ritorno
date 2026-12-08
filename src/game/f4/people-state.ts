@@ -27,7 +27,7 @@ export type PeopleAction =
   | Readonly<{kind:'mutiny-apply'}>
   | Readonly<{kind:'accuse'; slot:ID}>
   | Readonly<{kind:'hidden-fuel'; debtNeedsFuel?:boolean}>
-  | Readonly<{kind:'people-expiry'}>;
+  | Readonly<{kind:'people-expiry'; otherHolds?:readonly ID[]}>;
 function command(c:Campaign):Candidate|null {
   const a=commandAuthority(c);
   return a.kind==='ordinary'||a.kind==='temporary'?{player:a.player,slot:a.slot}:null;
@@ -58,7 +58,7 @@ export function observePeople(before:Campaign,after:Campaign,people:People,cause
   if(hidden&&getSlot(after,hidden.slot)?.life==='eliminated')hidden=null;
   if(!permanent||permanent.status!=='pending')return hidden===people.hidden?people:{...people,hidden};
   const owner=permanent.player, absent=getPlayer(before,owner)?.absent||getPlayer(after,owner)?.absent;
-  let progress=permanent.progress, achieved=false;
+  let progress=permanent.progress, achieved=false, decisionRequired=false;
   if(!absent) {
     if(cause==='mutiny'&&permanent.objective==='conspirator'&&finalCommand(before)!==finalCommand(after)) progress++;
     const a=permanent.target?getSlot(after,permanent.target):undefined;
@@ -68,12 +68,22 @@ export function observePeople(before:Campaign,after:Campaign,people:People,cause
       case 'assassin': achieved=Boolean(b&&b.life!=='eliminated'&&a?.life==='eliminated'&&a.deaths===2);break;
       case 'saboteur': achieved=cause==='hull'&&after.outcome==='defeat'&&after.ship.hull===0;break;
       case 'deserter': achieved=cause==='fuel'&&after.outcome==='defeat'&&after.ship.fuel===0;break;
-      case 'usurper': achieved=after.outcome==='victory'&&finalCommand(after)===owner;break;
+      case 'usurper': {
+        if(after.outcome!=='victory')break;
+        const title=finalCommand(after);
+        const acting=command(after);
+        if(acting) {
+          achieved=title===owner&&acting.player===owner;
+          decisionRequired=(title===owner)!==(acting.player===owner);
+        } else decisionRequired=title===owner;
+        break;
+      }
     }
   }
   // Check a legitimate simultaneous success before declaring a player's elimination.
   const eliminated=participantStatus(after,owner)==='eliminated';
-  permanent={...permanent,progress,status:achieved?'achieved':eliminated||after.outcome?'failed':'pending'};
+  permanent={...permanent,progress,status:achieved?'achieved':
+    decisionRequired?'pending':eliminated||after.outcome?'failed':'pending'};
   return {...people,permanent,hidden};
 }
 
@@ -85,7 +95,8 @@ export function peoplePublic(c:Campaign,p:People) {
   const i=p.investigation;
   return {mutiny:result,investigation:i?{participants:i.participants.map(x=>x.slot),accused:i.accused,correct:i.correct}:null,
     ...(c.outcome?{permanent:p.permanent?{player:p.permanent.player,objective:p.permanent.objective,
-      target:p.permanent.target,achieved:p.permanent.status==='achieved'}:null}:{})};
+      target:p.permanent.target,achieved:p.permanent.status==='pending'?null:p.permanent.status==='achieved',
+      ...(p.permanent.status==='pending'&&p.permanent.objective==='usurper'?{decision:'usurper-effective-or-titular' as const}:{})}:null}:{})};
 }
 export function peoplePersonal(c:Campaign,p:People,actor:ID) {
   if(getPlayer(c,actor)?.absent!==false)return null;
@@ -96,6 +107,26 @@ export function peoplePersonal(c:Campaign,p:People,actor:ID) {
     ballots:m?{request:m.requests.find(x=>x.player===actor)?.yes??null,
       vote:m.ballots.find(x=>x.player===actor)?.candidate??null,stage:m.stage,
       eligible:m.electorate.includes(actor),nomination:m.candidates.find(x=>x.player===actor)?.slot??null}:null};
+}
+
+function currentMutiny(c:Campaign,m:Mutiny) {
+  const a=command(c);
+  const now=eligibleHumans(c);
+  return a?.player===m.commander.player&&a.slot===m.commander.slot&&
+    now.length===m.electorate.length&&now.every((id,i)=>id===m.electorate[i])&&
+    m.candidates.every(candidate=>{
+      const slot=getSlot(c,candidate.slot);
+      return Boolean(slot&&slot.controller===candidate.player&&operational(c,slot));
+    });
+}
+
+/** Holds are composed, not competing writes to Slot.unavailable. An app reducer
+ * should apply this after any external effect that may restore availability. */
+export function enforcePeopleCustody(c:Campaign,p:People):Campaign {
+  const held=new Set(p.custody.filter(x=>c.turn<=x.expires).map(x=>x.slot));
+  if(!c.slots.some(x=>held.has(x.id)&&x.life==='active'&&!x.unavailable))return c;
+  return {...c,slots:c.slots.map(x=>held.has(x.id)&&x.life==='active'&&!x.unavailable?
+    {...x,unavailable:true}:x)};
 }
 
 function settleMutiny(c:Campaign,p:People,m:Mutiny):PeopleResult {
@@ -120,7 +151,7 @@ function changedPrison(c:Campaign, people:People, slot:Slot):PeopleResult {
 function accusation(c:Campaign,p:People,actor:ID,slotId:ID):PeopleResult {
   const i=p.investigation, commander=command(c), accused=getSlot(c,slotId);
   if(c.phase!=='encounter'||!i||i.turn!==c.turn||i.accused!==null||commander?.player!==actor||!accused||
-      !i.participants.some(x=>x.slot===slotId&&x.player!==actor)||!operational(c,accused))return 'accusation';
+      !i.participants.some(x=>x.slot===slotId&&x.player===accused.controller&&x.player!==actor)||!operational(c,accused))return 'accusation';
   const correct=i.culprit===slotId, fuel=c.ship.fuel+(correct?i.stolen:0), until=c.turn+10;
   if(!natural(fuel)||!natural(until)||!natural(i.stolen)||i.stolen<1)return 'fuel-overflow';
   const nex=changedPrison({...c,ship:{...c.ship,fuel}},{...p,investigation:{...i,accused:slotId,correct,stolen:0,cards:[]},
@@ -131,6 +162,10 @@ function specialSuccession(c:Campaign,promoted:Slot):Campaign|string {
   if(promoted.role==='commander')return c;
   const incumbent=c.slots.find(x=>x.role==='commander'&&x.life!=='eliminated');
   if(!incumbent)return 'Q06';
+  // F1's replacement intentionally enters with empty equipment. Do not let
+  // transferring live gear into the dead incarnation destroy it on replacement.
+  if(promoted.life==='awaitingReplacement'&&incumbent.equipment.length)
+    return 'succession-replacement-gear-pending';
   if(c.slots.some(x=>x.life!=='eliminated'&&x.controller!==x.assigned)||
       incumbent.controller===promoted.controller||c.players.some(x=>x.absent))return 'Q04';
   const swap=(x:Slot,y:Slot):Slot=>({...x,role:y.role,specialty:y.specialty,maxHp:y.maxHp,equipment:y.equipment,
@@ -141,9 +176,9 @@ function specialSuccession(c:Campaign,promoted:Slot):Campaign|string {
 }
 function hiddenFuel(c:Campaign,p:People,debtNeedsFuel:boolean):PeopleResult {
   const h=p.hidden;
-  if(c.phase!=='hiddenFuel'&&!(debtNeedsFuel&&c.phase==='alienDebt'))return 'phase';
+  if(debtNeedsFuel?c.phase!=='alienDebt':c.phase!=='hiddenFuel')return 'phase';
+  if(debtNeedsFuel?c.ship.fuel>=9:c.ship.fuel>0)return 'hidden-not-needed';
   if(!h||c.turn<=h.from||c.turn>h.until)return 'hidden-unavailable';
-  if(!debtNeedsFuel&&c.ship.fuel>0)return 'hidden-not-needed';
   const culprit=getSlot(c,h.slot);
   if(!culprit||culprit.life==='eliminated')return {campaign:c,people:{...p,hidden:null}};
   const fuel=c.ship.fuel+h.fuel;
@@ -154,6 +189,7 @@ function hiddenFuel(c:Campaign,p:People,debtNeedsFuel:boolean):PeopleResult {
 export function reducePeople(c:Campaign,p:People,actor:ID|null,a:PeopleAction):PeopleResult {
   if(c.phase==='terminal')return 'terminal';
   const m=p.mutiny?.turn===c.turn?p.mutiny:null;
+  if(c.phase==='mutiny'&&m&&a.kind.startsWith('mutiny-')&&!currentMutiny(c,m))return 'mutiny-roster-changed';
   switch(a.kind) {
     case 'mutiny-open': {
       if(actor!==null||c.phase!=='mutiny'||m||typeof a.martial!=='boolean')return 'mutiny-context';
@@ -202,7 +238,9 @@ export function reducePeople(c:Campaign,p:People,actor:ID|null,a:PeopleAction):P
       if(actor!==null||c.phase!=='opening'&&c.phase!=='expiry')return 'phase';
       // Two following turns (T+1, T+2); release before opening T+3.
       const release=c.phase==='opening'?p.custody.filter(x=>c.turn>x.expires):[];
-      const ids=new Set(release.filter(x=>x.exclusive).map(x=>x.slot));
+      // A supplied list is the authoritative set of *other* holds after
+      // composition; without it only clear a hold known exclusive on arrest.
+      const ids=new Set(release.filter(x=>a.otherHolds===undefined?x.exclusive:!a.otherHolds.includes(x.slot)).map(x=>x.slot));
       const campaign={...c,slots:c.slots.map(x=>ids.has(x.id)&&x.life==='active'?{...x,unavailable:false}:x)};
       const people={...p,custody:p.custody.filter(x=>!release.includes(x)),
         hidden:p.hidden&&((c.phase==='expiry'&&c.turn>=p.hidden.until)||getSlot(c,p.hidden.slot)?.life==='eliminated')?null:p.hidden};

@@ -58,3 +58,43 @@ test('F3 expedition: max 4, private deposits, rule 183, partial delivery and saf
   assert.equal(resolved.expedition.status,'closed');assert.equal(resolved.campaign.ship.medical,10);
   assert.equal(resolved.campaign.ship.fuel,12);
 });
+
+test('F3 action boundary: unknown actions, late exploration and stale visits cannot mutate campaign',()=>{
+  const raw=createDungeon('visit',1,favor,0).dungeon,ctx={catalog:[]};
+  const entry={...raw.rooms[0],event:{id:'testlocker',type:'locker',item:{id:'gear',slot:'weapon',rarity:'common'}}};
+  const d={...raw,rooms:[entry,...raw.rooms.slice(1)]};
+  const c={...createCampaign(setup),phase:'encounter'};
+  const initial=prepareExpedition(d);
+  assert.equal(expeditionAction(c,initial,'p0',{kind:'dispatch',slots:'s3',medical:0},ctx),'dispatch');
+  const ready=expeditionAction(c,initial,'p0',{kind:'dispatch',slots:['s3'],medical:2},ctx);
+  assert.equal(expeditionAction(ready.campaign,ready.expedition,'p3',{kind:'unknown',actor:'s3'},ctx),'expedition-action');
+  assert.equal(ready.expedition.loot.items.length,0);
+  assert.equal(ready.expedition.resolved.length,0);
+  const late={...ready.campaign,phase:'return'};
+  assert.equal(expeditionAction(late,ready.expedition,'p3',{kind:'move',actor:'s3',room:d.rooms[1].id},ctx),'path');
+  assert.deepEqual(expeditionPersonal(late,ready.expedition,'p3').rooms[0].destinations,[]);
+  const stale={...ready.expedition,retreat:true,loot:{fuel:5,materials:0,items:[]}};
+  const nextTurn={...late,turn:2};
+  assert.deepEqual(reconcileExpedition(nextTurn,stale,ctx),{campaign:nextTurn,expedition:stale});
+});
+
+test('F3 merchant sends only authorized trade fields to the tablet and retains private trades until return',()=>{
+  const raw=createDungeon('visit',1,favor,0).dungeon,ctx={catalog:[]};
+  const entry={...raw.rooms[0],event:{id:'market_event',type:'merchant',market:{
+    id:'market',turn:1,stock:{materials:2,medical:2,items:[]}
+  }}};
+  const d={...raw,connected:false,rooms:[entry,...raw.rooms.slice(1)]};
+  const c={...createCampaign(setup),phase:'encounter'};
+  const ready=expeditionAction(c,prepareExpedition(d),'p0',{kind:'dispatch',slots:['s3'],medical:0},ctx);
+  assert.equal(expeditionAction(ready.campaign,ready.expedition,'p3',{kind:'trade',room:entry.id,action:null},ctx),'trade');
+  const purchase=expeditionAction(ready.campaign,ready.expedition,'p3',{kind:'trade',room:entry.id,
+    action:{kind:'buyLot',item:'medical',extra:'PRIVATE_REQUEST_METADATA'}},ctx);
+  assert.equal(purchase.campaign.ship.fuel,9);
+  assert.equal(purchase.expedition.medical,3);
+  assert.deepEqual(expeditionPublic(purchase.campaign,purchase.expedition).trades,[]);
+  const back=expeditionAction(purchase.campaign,purchase.expedition,'p3',{kind:'return',actor:'s3'},ctx);
+  const board=expeditionPublic(back.campaign,back.expedition);
+  assert.deepEqual(board.trades,[{player:'p3',room:entry.id,action:{kind:'buyLot',item:'medical'}}]);
+  assert.doesNotMatch(JSON.stringify(board),/PRIVATE_REQUEST_METADATA/);
+  assert.equal(back.campaign.ship.medical,13);
+});

@@ -49,5 +49,7 @@ export const styles = `
 .utr-f5 .f5-room{border:1px solid var(--cold);background:#12232a;border-radius:8px;padding:.65rem;min-height:88px}
 .utr-f5 .f5-room.f5-unknown{border-style:dashed;color:var(--muted)}
 .utr-f5 .f5-enemy{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;border:1px solid #ce8f8b;background:#382326;color:#ffd9d6;margin:.1rem;font-size:.86rem}
+.utr-f5 .f5-stock-icon{width:24px;height:24px;vertical-align:middle;margin-inline-end:.3rem}
+.utr-f5 .f5-portrait img{max-width:100%;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 @media(max-width:470px){.utr-f5 .f5-row{gap:.35rem}.utr-f5 .f5-panel{padding:.7rem}.utr-f5 .f5-portrait{width:3rem;height:3.6rem}}
 `;
