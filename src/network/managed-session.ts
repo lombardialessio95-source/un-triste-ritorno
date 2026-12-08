@@ -1,3 +1,4 @@
+import {GameplayBridge,type GameplayPort,type VerifiedBinding} from './gameplay-port.js';
 import {token} from '../core/schema.js';
 import {total,type Durable} from '../saves/persistent.js';
 import {LocalAuthority,RetrySave,type SaveKind,type SaveBoundary} from '../saves/local-authority.js';
@@ -22,6 +23,7 @@ function registry(x:unknown,uid:string):Registry{
 export class ManagedSession{
  private live=true;
  private busy=false;
+ private gameplay:GameplayBridge|undefined;
  private pendingSave:SaveBoundary|undefined;
  private readonly root:string;
  private readonly registryPath:string;
@@ -39,9 +41,33 @@ export class ManagedSession{
    accepted:(uid,input,next)=>authority.adoptConfirmed(uid,input,next)
   });
   this.session=new SessionCoordinator(transport,remote.room,remote.epoch,this.sequencer,(phase,remaining,detail)=>{
+   if(phase!=='active')this.gameplay?.suspend();
    if(this.active)this.changed(phase,remaining,detail);
   },timeout,()=>{},()=>this.check());
   this.presence=new ConnectionPresence(transport,this.root,id=>this.session.localConnection(id),e=>this.session.connectionError(e),timeout,true);
+ }
+ // Host only: factory is injected by the final application, never by a phone.
+ attachGameplay(factory:(snapshot:unknown,epoch:string)=>GameplayPort,version:string):GameplayBridge{
+  this.ensure();const cp=this.authority.consolidated;
+  if(this.gameplay||this.session.phase!=='waiting'||cp.schema!==4||!cp.domain||cp.domain.version!==version||!cp.players)throw Error('Domain unavailable');
+  const bridge=new GameplayBridge(factory(structuredClone(cp.domain.snapshot),this.remote.epoch),this.remote.epoch,new Set(cp.players.map(p=>p.playerId)));
+  this.gameplay=bridge;return bridge;
+ }
+ async verifiedGameplayBindings():Promise<readonly VerifiedBinding[]>{
+  await this.check();
+  const [session,players,members,admissions]=await Promise.all(['session','players','members','admissions'].map(p=>this.read(this.root+'/'+p)));
+  const s=session as {phase?:string;epoch?:string;generation?:string}|null;
+  if(this.session.phase!=='active'||s?.phase!=='active'||s.epoch!==this.remote.epoch||!token(s.generation))throw Error('Session not aligned');
+  const generation=s.generation;
+  const p=(players??{}) as Record<string,string>,m=(members??{}) as Record<string,boolean>,a=(admissions??{}) as Record<string,Admission>;
+  const result=this.session.roster.map(uid=>{
+   const admission=a[uid];
+   if(!admission||admission.status!=='accepted'||m[uid]!==true||p[admission.playerId]!==uid)throw Error('Binding not confirmed');
+   return {uid,playerId:admission.playerId,epoch:this.remote.epoch,generation};
+  });
+  await this.check();
+  if(this.session.phase!=='active')throw Error('Session changed');
+  return result;
  }
  get code(){return this.remote.room;}
  get active(){return this.live&&this.authority.active;}
@@ -144,7 +170,9 @@ export class ManagedSession{
    await this.session.holdForBoundary();
    await this.check();
    const current=this.authority.consolidated;
-   const r=this.pendingSave??Object.freeze({kind,epoch:this.authority.ticket.epoch,checkpointId,expectedParent:current.checkpointId,expectedGeneration:current.generation,proceduresComplete:true as const,effectsResolved:true as const});
+   const domain=current.schema===4?this.gameplay?.boundary():undefined;
+   if(current.schema===4&&!domain)throw Error('Domain boundary unavailable');
+   const r=this.pendingSave??Object.freeze({kind,epoch:this.authority.ticket.epoch,checkpointId,expectedParent:current.checkpointId,expectedGeneration:current.generation,proceduresComplete:true as const,effectsResolved:true as const,...(domain&&current.domain?{domain:{version:current.domain.version,snapshot:domain.snapshot}}:{})});
    this.pendingSave=r;
    if(this.authority.snapshot.session.counter!==this.sequencer.snapshot.counter)throw Error('Local/remote session mismatch');
    const cp=await this.authority.saveBoundary(r);
@@ -157,6 +185,6 @@ export class ManagedSession{
  async terminate(){this.ensure();if(this.blocked)throw Error('Boundary unresolved');await this.session.terminate();if(this.session.phase!=='terminated')throw Error('Termination unconfirmed');await this.close();}
  async close(){
   if(!this.live){await this.authority.close();return;}
-  this.live=false;this.abort.abort();this.stopRegistry();this.session.close();this.presence.close();this.sequencer.close();await this.authority.close();
+  this.live=false;this.gameplay?.suspend();this.abort.abort();this.stopRegistry();this.session.close();this.presence.close();this.sequencer.close();await this.authority.close();
  }
 }
