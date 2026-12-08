@@ -49,7 +49,7 @@ export class LocalAuthority{
   private record:Meta;
   private checkpoint:Durable;
   private state:LivePing;
-  private constructor(private readonly db:IDBDatabase,record:Meta,checkpoint:Durable,state:LivePing,private readonly unlock:()=>void){
+  private constructor(private readonly db:IDBDatabase,record:Meta,checkpoint:Durable,state:LivePing,private readonly unlock:()=>Promise<void>){
     this.record=record;this.checkpoint=checkpoint;this.state=state;
     db.onversionchange=()=>{void this.close();};db.onclose=()=>{void this.close();};
   }
@@ -61,7 +61,7 @@ export class LocalAuthority{
     return new Promise((resolve,reject)=>{
       let release!:()=>void;
       const held=new Promise<void>(ok=>{release=ok;});
-      void navigator.locks.request('utr:local-authority:'+campaign,{mode:'exclusive',ifAvailable:true},async lock=>{
+      const request:Promise<void>=navigator.locks.request('utr:local-authority:'+campaign,{mode:'exclusive',ifAvailable:true},async lock=>{
         if(!lock){reject(invalid());return;}
         let db:IDBDatabase|undefined,usable=true;const track=new Set<IDBTransaction>();
         const invalidate=()=>{usable=false;for(const tx of track){try{tx.abort();}catch{/* already completed */}}db?.close();};
@@ -81,11 +81,12 @@ export class LocalAuthority{
             store.put(record);
           });
           if(!usable)throw invalid();
-          const authority=new LocalAuthority(db,record,checkpoint,state,release);
+          const authority=new LocalAuthority(db,record,checkpoint,state,()=>{release();return request;});
           resolve(authority);await held;
         }catch(e){invalidate();reject(e);}
         finally{db?.close();}
-      }).catch(reject);
+      });
+      void request.catch(reject);
     });
   }
   private ensure(){if(!this.live)throw invalid();}
@@ -158,7 +159,8 @@ export class LocalAuthority{
     this.live=false;this.pending=undefined;
     for(const tx of this.activeTx){try{tx.abort();}catch{/* already completed */}}
     this.db.close();
-    this.closing=Promise.allSettled([...this.operations]).then(()=>{this.unlock();});
+    // The native request resolves only when the Web Lock is actually released.
+    this.closing=Promise.allSettled([...this.operations]).then(()=>this.unlock());
     return this.closing;
   }
 }

@@ -5,3 +5,5 @@ Mandato revisione 2.48, base ea5e488e627e74b89391989fff0dc533164010a3. Moduli ap
 - CI esistente F0-D: esclusivamente estensione trigger/condizione al branch E-A, invariati runner, permessi, guardie e step. Test storici append-only.
 
 Prove aggiuntive: alterazione fence/fotografia durante digest sospeso, transazione concorrente in coda, upgrade realmente blocked da un secondo handle, commit IDB completato con invalidazione prima dell'ACK locale, chiusura reale della scheda senza close applicativo. Il controllo sulle API non autorizza takeover globale; i test di terminazione scheda non equivalgono a crash dell'intero browser o perdita di alimentazione.
+
+Consolidamento: run 48128323624, browser 46/47; prova ACK locale perso ha rilevato close risolto prima del rilascio nativo (diniego ifAvailable alla riacquisizione). La chiusura attende ora la Promise di navigator.locks.request, non solo la risoluzione del suo callback; mantenuta la prova di riapertura immediata e aggiunto controllo lock non detenuto. Nessun retry a tempo.

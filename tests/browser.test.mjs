@@ -1343,6 +1343,7 @@ test('F0EA-A03 actual IDB commit with lost local confirmation: no stale promotio
   let rejected=false;
   try{await a.consolidateProof('committed');}catch{rejected=true;}finally{IDBDatabase.prototype.transaction=original;}
   await closed;
+  if((await navigator.locks.query()).held.some(x=>x.name==='utr:local-authority:'+campaign))throw Error('close completed before native lock release');
   if(!commitObserved||!rejected||a.active)throw Error('late confirmation accepted');
   const b=await LocalAuthority.open(campaign);
   if(b.consolidated.checkpointId!=='committed'||b.consolidated.pingTotal!==1||b.snapshot.anchor!==1||b.snapshot.session.counter!==0)throw Error('committed checkpoint lost');
