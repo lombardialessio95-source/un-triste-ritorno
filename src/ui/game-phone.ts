@@ -43,9 +43,9 @@ async function reconcile(){
  try{const r=await readAuthoritative(t,root+'/gameReceipts/'+t.uid+'/'+q.id,5000);
  if(pending!==q||!member)return;
  if(typeof r==='string'){const result=JSON.parse(r) as {status:string};pending=undefined;say('Esito: '+result.status);}
- else if(active&&pub&&q.photo.generation!==pub.generation){
+ else if(active&&pub&&(q.photo.generation!==pub.generation||q.photo.stamp!==pub.stamp)){
   const queued=await readAuthoritative(t,root+'/gameInbox/'+t.uid+'/'+q.id,5000);
-  if(pending===q&&queued===null){pending=undefined;say('Comando non accodato nella generazione precedente');}
+  if(pending===q&&queued===null){pending=undefined;say('Comando non accodato: vista superata. Ripetere la scelta');}
  }
  }catch{say('Esito incerto: nessuna nuova azione');}draw();
 }
@@ -54,8 +54,8 @@ async function send(action:Json){
  const q={id:crypto.randomUUID(),photo:{...pub,payload:canonical(action)}};
  pending=q;working=true;draw();
  try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);say('Comando inviato');}
- catch{say('Esito incerto: verificare ricevuta');}
- finally{working=false;await reconcile();draw();}
+ catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Invio rifiutato: aggiornare la vista e ripetere la scelta');}else say('Esito incerto: verificare ricevuta');}
+ finally{working=false;await reconcile();await refresh();draw();}
 }
 function clear(){active=false;pub=null;priv=null;acked='';selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
 function start(){
