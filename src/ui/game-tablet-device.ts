@@ -1,16 +1,17 @@
-interface TabletDeviceControls {
+interface FullscreenControls {
   fullscreenButton: HTMLButtonElement;
   fullscreenMessage: HTMLElement;
+}
+interface TabletDeviceControls extends FullscreenControls {
   wakeMessage: HTMLElement;
 }
 
-/** Tablet-only browser features. Neither feature changes a game's state. */
-export function setupTabletDevice({
-  fullscreenButton, fullscreenMessage, wakeMessage,
-}: TabletDeviceControls) {
+/** Shared by the tablet and phone. Does not change game state. */
+export function setupFullscreen({
+  fullscreenButton, fullscreenMessage,
+}: FullscreenControls) {
   const fullTarget = document.documentElement;
   const fullscreenHint = 'Lo schermo intero non è disponibile qui. Puoi giocare lo stesso.';
-  const wakeHint = 'Lo schermo potrebbe spegnersi. Se succede, aumenta il tempo di spegnimento nelle impostazioni del tablet.';
 
   function say(element: HTMLElement, message = '') {
     element.textContent = message;
@@ -45,6 +46,16 @@ export function setupTabletDevice({
   });
   document.addEventListener('fullscreenchange', refreshFullscreen);
   refreshFullscreen();
+}
+
+/** Wake Lock remains exclusive to the shared tablet. */
+export function setupTabletDevice({ fullscreenButton, fullscreenMessage, wakeMessage }: TabletDeviceControls) {
+  setupFullscreen({ fullscreenButton, fullscreenMessage });
+  const wakeHint = 'Lo schermo potrebbe spegnersi. Se succede, aumenta il tempo di spegnimento nelle impostazioni del tablet.';
+  function say(element: HTMLElement, message = '') {
+    element.textContent = message;
+    element.hidden = !message;
+  }
 
   let enabled = false;
   let pageAway = false;
