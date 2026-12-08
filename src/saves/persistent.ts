@@ -21,7 +21,7 @@ function uniqueJson(json:string):unknown{
     else if(t==='}'||t===']')stack.pop();
     else if(t?.startsWith('"')&&tokens[i+1]===':'){
       const keys=stack.at(-1),key=JSON.parse(t) as string;
-      if(!keys||keys.has(key))fail();keys.add(key);
+      if(!keys||keys.has(key))throw Error('Duplicate checkpoint key');keys.add(key);
     }
   }
   return value;
@@ -31,7 +31,7 @@ function body(x:unknown):Body{
   const v=x as Record<string,unknown>;
   if(Object.keys(v).length!==8||v.schema!==2||!token(v.campaignId)||!token(v.checkpointId)||
      !safe(v.generation)||!safe(v.pingTotal)||
-     !['initial','migration','consolidated'].includes(String(v.boundary)))return fail();
+     typeof v.boundary!=='string'||!['initial','migration','consolidated'].includes(v.boundary))return fail();
   const boundary=v.boundary as Boundary;
   if(v.generation===0?(v.previousId!==null||boundary==='consolidated'):( !token(v.previousId)||v.previousId===v.checkpointId||boundary!=='consolidated'))return fail();
   if(boundary==='initial'&&v.pingTotal!==0)return fail();

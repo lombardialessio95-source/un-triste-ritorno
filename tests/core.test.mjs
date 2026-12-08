@@ -426,3 +426,41 @@ test('F0DT L04 late presence publication acknowledgement after disconnect does n
  const p=new ConnectionPresence(t,syncRoot,()=>{},()=>{},100);p.start();callback(true);await entered.promise;callback(false);release.resolve();await release.promise;await Promise.resolve();
  assert.equal(p.current,undefined);callback(true);await dWait(()=>!!p.current);assert.equal(updates,2);assert.equal(arms,2);p.close();assert.equal(stops,1);assert.equal(p.current,undefined);
 });
+
+import {genesis,migrateLegacy,parseDurable,successor,lineage,openPing,total,proposePing} from '../dist/saves/persistent.js';
+test('F0EA-A01 legacy migration is non-destructive, aggregate only, strict codec retained',async()=>{
+ const original=JSON.stringify({schema:1,epoch:'old',counter:3,accepted:['a:a','a:b','b:a']});
+ const a=await migrateLegacy(original,'campaign','root'),b=await migrateLegacy(original,'campaign','root');
+ assert.deepEqual(a,b);assert.equal(a.pingTotal,3);assert.equal(a.schema,2);assert.equal(a.generation,0);assert.equal(a.previousId,null);
+ assert.deepEqual(JSON.parse(original),decode(original));assert.deepEqual(await parseDurable(JSON.stringify(a)),a);
+ assert.deepEqual(Object.keys(a).sort(),['schema','campaignId','checkpointId','previousId','generation','boundary','pingTotal','digest'].sort());
+ for(const x of ['epoch','accepted','owner','receipt','uid'])assert.equal(Object.hasOwn(a,x),false);
+ await assert.rejects(migrateLegacy(original.replace('"counter":3','"counter":4'),'campaign'));
+ await assert.rejects(migrateLegacy(original.replace('"schema":1','"schema":1,"schema":1'),'campaign'));
+ assert.throws(()=>decode(JSON.stringify(a)));
+});
+test('F0EA-A01 cumulative anchor, same epoch markers, new cold epoch and repeat identity',async()=>{
+ const root=await migrateLegacy(JSON.stringify({schema:1,epoch:'old',counter:1,accepted:['a:a']}),'c','root');
+ let state=await openPing(root,'e1');assert.equal(total(state),1);
+ const c=command('e1','a');state=proposePing(state,'a',c).state;
+ assert.equal(total(state),2);assert.equal(state.anchor,1);assert.equal(state.session.counter,1);
+ assert.equal(proposePing(state,'a',c).result,'duplicate');
+ const c1=await successor(root,total(state),'cp1');const c2=await successor(c1,total(state),'cp2');
+ assert.ok(lineage(root,c1)&&lineage(c1,c2));assert.equal(state.anchor,1);assert.deepEqual(state.session.accepted,['a:a']);
+ assert.equal(proposePing(state,'a',c).result,'duplicate');
+ const cold=await openPing(c2,'e2');assert.equal(total(cold),2);assert.equal(cold.session.counter,0);assert.equal(proposePing(cold,'a',c).result,'rejected');
+ const next=proposePing(cold,'a',command('e2','a'));assert.equal(total(next.state),3);assert.equal(next.state.session.accepted.length,1);
+ assert.equal(proposePing(next.state,'a',command('e2','a')).result,'duplicate');
+});
+test('F0EA-A01 version, digest, duplicate keys, lineage and numerical limits',async()=>{
+ const root=await genesis('c','root'),json=JSON.stringify(root);
+ for(const bad of [json.replace('"schema":2','"schema":3'),json.replace('"pingTotal":0','"pingTotal":1'),json.replace('"schema":2','"schema":2,"schema":2'),json.replace('"schema":2','"schema":2,"\\u0073chema":2'),json.replace('"boundary":"initial"','"boundary":["initial"]'),json.replace('"digest":','"extra":1,"digest":'),'{',json.replace(root.digest,'0'.repeat(64))])await assert.rejects(parseDurable(bad));
+ const max=await successor(root,Number.MAX_SAFE_INTEGER,'max'),s=await openPing(max,'e1');
+ assert.equal(total(s),Number.MAX_SAFE_INTEGER);assert.equal(proposePing(s,'a',command('e1','x')).result,'rejected');
+ await assert.rejects(successor(max,Number.MAX_SAFE_INTEGER+1,'overflow'));
+ await assert.rejects(successor(max,0,'rollback'));await assert.rejects(successor(root,0,'root'));
+ const other=await genesis('different','other');assert.equal(lineage(other,max),false);
+ assert.throws(()=>total({...s,anchor:Number.MAX_SAFE_INTEGER,session:{schema:1,epoch:'e1',counter:1,accepted:['a:a']}}));
+ assert.throws(()=>total({...s,session:{schema:1,epoch:'e1',counter:2,accepted:['a:a']}}));
+ console.log('F0EA schema '+JSON.stringify({max:total(s),migration:true,duplicateKeys:'rejected',oldCodec:'retained'}));
+});

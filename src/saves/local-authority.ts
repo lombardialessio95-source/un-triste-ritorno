@@ -53,8 +53,9 @@ export class LocalAuthority{
     this.record=record;this.checkpoint=checkpoint;this.state=state;
     db.onversionchange=()=>{void this.close();};db.onclose=()=>{void this.close();};
   }
-  static async open(campaign:string,epoch:string,seed?:Durable):Promise<LocalAuthority>{
-    if(!token(campaign)||!token(epoch)||!globalThis.isSecureContext||!navigator.locks?.request||!globalThis.indexedDB||!globalThis.crypto?.subtle||!crypto.randomUUID)throw invalid();
+  static async open(campaign:string,seed?:Durable):Promise<LocalAuthority>{
+    if(!token(campaign)||!globalThis.isSecureContext||!navigator.locks?.request||!globalThis.indexedDB||!globalThis.crypto?.subtle||!crypto.randomUUID)throw invalid();
+    const epoch=crypto.randomUUID();
     const verifiedSeed=seed?await parseDurable(JSON.stringify(seed)):undefined;
     if(verifiedSeed&&(verifiedSeed.campaignId!==campaign||verifiedSeed.generation!==0))throw invalid();
     return new Promise((resolve,reject)=>{

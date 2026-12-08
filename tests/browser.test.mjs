@@ -1194,3 +1194,115 @@ test('F0DCT E01 real SDK revocation during final receipt response already author
   console.log('F0DCT SDK FIXED '+JSON.stringify({revoked:true,newReadDenied:true,heldAuthorized:true,receiptVisible:!!receipt,alignmentVisible:!!alignment,counter:server.public.counter,residual:after.subs-after.stops,...after}));
  }finally{await ownerPage.evaluate(()=>globalThis.terminalOwner?.close()).catch(()=>{});await Promise.all([ownerCtx.close(),phoneCtx.close()]);}
 });
+
+test('F0EA-A02 real Chromium two tabs: exclusive authority, held lock, release, cold restore and stale plans',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),a=await ctx.newPage(),b=await ctx.newPage();
+ try{
+  await Promise.all([a.goto(origin+'/index.html'),b.goto(origin+'/index.html')]);
+  for(const page of [a,b])await page.evaluate(async()=>{globalThis.ea=await import('/saves/local-authority.js');globalThis.ps=await import('/saves/persistent.js');});
+  const campaign='race-'+crypto.randomUUID();
+  const open=page=>page.evaluate(async campaign=>{try{const seed=await ps.genesis(campaign,'root');globalThis.authEA=await ea.LocalAuthority.open(campaign,seed);return true;}catch{return false;}},campaign);
+  const results=await Promise.all([open(a),open(b)]);assert.equal(results.filter(Boolean).length,1);
+  const winner=results[0]?a:b,loser=results[0]?b:a;
+  const first=await winner.evaluate(async()=>{
+   const t=authEA.ticket,c={id:'one',epoch:t.epoch,kind:'PING'},p=authEA.plan('a',c).plan;
+   if(authEA.plan('a',c).plan!==p)throw Error('retry changed plan');
+   let blocked=false;try{authEA.plan('a',{...c,id:'other'});}catch{blocked=true;}if(!blocked)throw Error('unresolved gate');
+   await authEA.promote(p);if(authEA.plan('a',c).result!=='duplicate')throw Error('duplicate');
+   const cp=await authEA.consolidateProof('cp1');const cp2=await authEA.consolidateProof('cp2');
+   if(cp2.previousId!==cp.checkpointId||cp2.generation!==2||cp2.pingTotal!==1||authEA.snapshot.anchor!==0||authEA.snapshot.session.accepted.length!==1)throw Error('lineage or marker');
+   globalThis.oldPlan=authEA.plan('a',{...c,id:'late'}).plan;
+   return{ticket:t,cp2};
+  });
+  await loser.waitForTimeout(100);
+  assert.equal(await loser.evaluate(async campaign=>{try{await ea.LocalAuthority.open(campaign);return false;}catch{return true;}},campaign),true);
+  await winner.evaluate(()=>authEA.close());
+  const restored=await loser.evaluate(async ({campaign,first})=>{
+   globalThis.authEA=await ea.LocalAuthority.open(campaign);
+   const t=authEA.ticket;if(t.fence!==first.ticket.fence+1||t.owner===first.ticket.owner||t.epoch===first.ticket.epoch)throw Error('stale ticket');
+   if(authEA.snapshot.anchor!==1||authEA.snapshot.session.counter!==0||authEA.consolidated.checkpointId!=='cp2')throw Error('restore');
+   if(authEA.plan('a',{id:'one',epoch:first.ticket.epoch,kind:'PING'}).result!=='rejected')throw Error('old epoch replay');
+   const p=authEA.plan('a',{id:'one',epoch:t.epoch,kind:'PING'}).plan;await authEA.promote(p);
+   if(authEA.plan('a',{id:'one',epoch:t.epoch,kind:'PING'}).result!=='duplicate')throw Error('new duplicate');
+   const cp=await authEA.consolidateProof('cp3');return{fence:t.fence,total:cp.pingTotal,previous:cp.previousId};
+  },{campaign,first});
+  assert.deepEqual(restored,{fence:2,total:2,previous:'cp2'});
+  assert.equal(await winner.evaluate(async()=>{try{await authEA.promote(oldPlan);return false;}catch{return !authEA.active;}}),true);
+  await loser.evaluate(()=>authEA.close());
+  console.log('F0EA authority '+JSON.stringify({winners:results.filter(Boolean).length,heldLock:true,oldCallbackRejected:true,...restored}));
+ }finally{await ctx.close();}
+});
+test('F0EA-A03 same-transaction persistent fence and checkpoint CAS, late promotion and proof rejection',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {LocalAuthority,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('authority',{keyPath:'campaignId'});r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  const access=(campaign,change)=>new Promise((ok,fail)=>{const tx=db.transaction('authority','readwrite'),s=tx.objectStore('authority'),r=s.get(campaign);let value;r.onsuccess=()=>{value=r.result;if(change)s.put(change(value));};tx.oncomplete=()=>ok(value);tx.onabort=()=>fail(tx.error);});
+  const evidence=[];
+  try{
+   for(const mode of ['promotion','proof','checkpoint-cas']){
+    const campaign=mode+'-'+crypto.randomUUID(),a=await LocalAuthority.open(campaign,await genesis(campaign,'root'));
+    const p=a.plan('a',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;
+    if(mode!=='promotion')await a.promote(p);
+    const original=await access(campaign);
+    // A deliberately bypassing writer models a stale/invalid archive. It is not a second legitimate lock holder.
+    const mutation=await access(campaign,m=>mode==='checkpoint-cas'?{...m,proof:m.proof+' '}:{...m,fence:m.fence+1});
+    let rejected=false;try{if(mode==='promotion')await a.promote(p);else await a.consolidateProof('forbidden');}catch{rejected=true;}
+    await a.close();const after=await access(campaign);
+    if(!rejected||a.active||after.proof!==(mode==='checkpoint-cas'?original.proof+' ':original.proof))throw Error('fence or CAS bypass '+mode);
+    evidence.push({mode,rejected,unchanged:true});
+   }
+   return evidence;
+  }finally{db.close();}
+ });assert.equal(evidence.length,3);console.log('F0EA transaction '+JSON.stringify(evidence));}
+ finally{await ctx.close();}
+});
+test('F0EA-A02 archive invalidation, API absent, corruption, blocked upgrade and callback after close',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {LocalAuthority,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const reject=async fn=>{try{await fn();return false;}catch{return true;}};
+  const original=Object.getOwnPropertyDescriptor(Navigator.prototype,'locks');
+  if(!original?.configurable)throw Error('Cannot test absent API');
+  Object.defineProperty(Navigator.prototype,'locks',{configurable:true,get:()=>undefined});
+  const absent=await reject(()=>LocalAuthority.open('absent'));
+  Object.defineProperty(Navigator.prototype,'locks',original);
+  const a=await LocalAuthority.open('upgrade',await genesis('upgrade','root'));
+  const p=a.plan('a',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;
+  const upgraded=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,2);r.onsuccess=()=>{r.result.close();ok(true);};r.onerror=()=>fail(r.error);r.onblocked=()=>fail(Error('Upgrade blocked'));});
+  const late=await reject(()=>a.promote(p));await a.close();
+  const incompatible=await reject(()=>LocalAuthority.open('upgrade'));
+  if(!absent||!upgraded||!late||a.active||!incompatible)throw Error('fail closed invariant');
+  return{absent,upgraded,late,incompatible};
+ });console.log('F0EA invalidation '+JSON.stringify(evidence));assert.deepEqual(evidence,{absent:true,upgraded:true,late:true,incompatible:true});}
+ finally{await ctx.close();}
+});
+test('F0EA-A02 corrupt or deleted metadata, fence overflow, uncertain commit and no implicit creation',{timeout:60000},async()=>{
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{await page.goto(origin+'/index.html');const evidence=await page.evaluate(async()=>{
+  const {LocalAuthority,LOCAL_DB}=await import('/saves/local-authority.js'),{genesis}=await import('/saves/persistent.js');
+  const rejects=async f=>{try{await f();return false;}catch{return true;}};
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open(LOCAL_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('authority',{keyPath:'campaignId'});r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+  const mutate=(campaign,fn)=>new Promise((ok,fail)=>{const tx=db.transaction('authority','readwrite'),s=tx.objectStore('authority'),r=s.get(campaign);r.onsuccess=()=>{const n=fn(r.result);if(n===null)s.delete(campaign);else s.put(n);};tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);});
+  const outcomes=[];
+  try{
+   for(const mode of ['corrupt','missing','overflow','uncertain']){
+    const seed=await genesis(mode,'root'),a=await LocalAuthority.open(mode,seed);
+    if(mode==='uncertain'){
+      const p=a.plan('a',{id:'one',epoch:a.ticket.epoch,kind:'PING'}).plan;await a.promote(p);
+      // Abort/close while the digest and commit pipeline is in progress; late result cannot promote.
+      const save=a.consolidateProof('late');const closed=a.close();
+      if(!await rejects(()=>save))throw Error('late save acknowledged');await closed;
+      const b=await LocalAuthority.open(mode);if(b.consolidated.pingTotal!==0||b.consolidated.checkpointId!=='root')throw Error('unexpected checkpoint');await b.close();
+    }else{
+      await a.close();await mutate(mode,m=>mode==='missing'?null:mode==='overflow'?{...m,fence:Number.MAX_SAFE_INTEGER}:{...m,proof:'{"schema":999}'});
+      if(!await rejects(()=>LocalAuthority.open(mode)))throw Error('unexpected adoption '+mode);
+    }
+    outcomes.push(mode);
+   }
+   if(!await rejects(()=>LocalAuthority.open('never-created')))throw Error('implicit creation');
+   return outcomes;
+  }finally{db.close();}
+ });assert.deepEqual(evidence,['corrupt','missing','overflow','uncertain']);console.log('F0EA archive '+JSON.stringify(evidence));}
+ finally{await ctx.close();}
+});
