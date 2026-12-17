@@ -13,7 +13,7 @@ export function photo(x:unknown):Photo|null{
 export function unpack(p:Photo):Json{return copyJson(JSON.parse(p.payload));}
 type PublicPhoto=Photo&Readonly<{previous:string}>;
 type Receipt={uid:string;id:string;receipt:string};
-type Publication={previous:Photo|null;photo:PublicPhoto;patch:Readonly<Record<string,unknown>>;receipt?:Receipt;boundary:boolean;players:readonly string[]};
+type Publication={previous:Photo|null;photo:Photo;patch:Readonly<Record<string,unknown>>;receipt?:Receipt;boundary:boolean;players:readonly string[];receiptOnly?:true};
 const equal=(a:unknown,b:unknown)=>canonical(a)===canonical(b);
 export class GameplayWire{
  private live=true;private busy=false;private dirty=false;private fault=false;
@@ -30,6 +30,17 @@ export class GameplayWire{
  }
  get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.boundaryId&&this.managed.session.phase==='active'&&!!this.current&&this.acknowledged;}
  get view(){return this.bridge.tabletView();}
+ // This is the read-back-confirmed public payload, not the speculative motor.
+ private voicePhoto:Photo|undefined;
+ private voiceView:Readonly<{epoch:string;view:Json}>|undefined;
+ get confirmedVoice(){
+  if(!this.live||!this.current)return undefined;
+  if(this.voicePhoto!==this.current){
+   this.voiceView={epoch:this.current.epoch,view:unpack(this.current)};
+   this.voicePhoto=this.current;
+  }
+  return this.voiceView;
+ }
  get hostView(){return this.bridge.hostView();}
  private stopClock(){if(this.clockTimer!==undefined)clearTimeout(this.clockTimer);this.clockTimer=undefined;this.clockAt=undefined;this.clockGeneration=undefined;}
  private scheduleClock(){
@@ -120,6 +131,25 @@ export class GameplayWire{
   let p=this.pending;if(!p) return;
   await this.managed.confirmGameplayAuthority();
   const observed=await this.read('gamePublic');
+  if(p.receiptOnly){
+   if(!equal(observed,p.previous)){this.fail(true);throw Error('Conflitto sulla ricevuta');}
+   const r=p.receipt!,epoch=p.photo.epoch,path='gameReceipts/'+r.uid+'/'+r.id;
+   const before=await this.read(path);
+   if(before!==r.receipt){
+    if(before!==null){this.fail(true);throw Error('Ricevuta incoerente');}
+    if(this.managed.session.phase!=='active')return;
+    bindings??=await this.align();
+    if(!bindings.some(b=>b.uid===r.uid&&b.epoch===epoch)){
+     this.fail(true);throw Error('Destinatario ricevuta non allineato');
+    }
+    try{await bounded(this.t.update(this.root,p.patch),this.timeout,this.abort.signal);}catch{/* exact readback */}
+    if(await this.read(path)!==r.receipt)throw Error('Ricevuta non confermata');
+   }
+   await this.managed.confirmGameplayAuthority();
+   if(!this.live)throw Error('Gameplay closed');
+   this.pending=undefined;this.dirty=true;
+   return;
+  }
   if(!equal(observed,p.photo)){
    if(!equal(observed,p.previous)){this.fail(true);throw Error('Conflitto sulla pubblicazione');}
    if(this.managed.session.phase!=='active')return;
@@ -195,8 +225,17 @@ export class GameplayWire{
      try{r=action===undefined?{status:'invalid',revision:this.bridge.revision}:this.bridge.submit(now,{epoch:q.epoch,id,revision:q.revision,action});}catch(e){this.fail(true);throw e;}
     }
     const boundary=r.status==='accepted'&&this.isBoundary();
-    try{await this.publish(verified,this.current,{uid:b.uid,id,receipt:canonical(r)},boundary);}
-    catch(e){if(!this.pending&&!this.boundaryId)this.fail(true);throw e;}
+    const receipt={uid:b.uid,id,receipt:canonical(r)};
+    try{
+     if((r.status==='stale'||r.status==='invalid'||r.status==='collision')&&this.bridge.revision===this.current.revision){
+      // These are pre-effect rejections. An immutable receipt closes only
+      // this command; publishing a new stamp would invalidate unrelated
+      // choices against the still-current decision and force fresh ACKs.
+      this.pending={previous:this.current,photo:this.current,patch:Object.freeze({['gameReceipts/'+b.uid+'/'+id]:receipt.receipt}),
+        receipt,boundary:false,players:verified.map(v=>v.playerId),receiptOnly:true};
+      await this.settle(verified);
+     }else await this.publish(verified,this.current,receipt,boundary);
+    }catch(e){if(!this.pending&&!this.boundaryId)this.fail(true);throw e;}
     if(this.boundaryId)await this.saveBoundary();
     this.dirty=true;return;
    }

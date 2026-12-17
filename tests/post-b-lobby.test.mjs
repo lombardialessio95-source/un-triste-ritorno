@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+test('POST-B: recover opening, QR, three phones, repeat invite, replacement and rotation', {timeout:140000},async()=>{
+ const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+ const server=createServer(async(req,res)=>{
+  try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
+   res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');res.end(await readFile(p));}
+  catch{res.writeHead(404).end();}
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
+ const wait=async(fn,label)=>{const end=Date.now()+15000;while(!await fn()){if(Date.now()>end)throw Error(label);await new Promise(r=>setTimeout(r,70));}};
+ let browser;
+ try{
+  browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{});
+  const contexts=async()=>{const c=await browser.newContext({serviceWorkers:'block',viewport:{width:420,height:880}});const local=url=>new URL(url).hostname==='127.0.0.1'&&[String(server.address().port),'9000','9099'].includes(new URL(url).port);
+   await c.route('**/*',r=>local(r.request().url())?r.continue():r.abort());
+   await c.routeWebSocket(/.*/,w=>local(w.url())?w.connectToServer():w.close());return c;};
+  const tc=await contexts(),p=await tc.newPage();
+  let block=true;await tc.route('**/campaignSessions/*.json?*',r=>block?r.abort():r.fallback());
+  await tc.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:undefined});});
+  await p.goto(origin+'/game-tablet.html');await p.locator('#choose-new').click();
+  await p.locator('#campaign-name').fill('POST-B bench');await p.locator('#new-campaign').click();
+  await p.locator('#new-campaign').click();
+  const names=['Ada','Bruno','Carla'];
+  for(const [i,n] of names.entries())await p.locator('#player-name-'+(i+1)).fill(n);
+  await p.locator('#new-campaign').click();await p.locator('#new-campaign').click();
+  await p.locator('#campaign-list input').first().waitFor();
+  assert.match(await p.locator('#campaign-status').textContent(),/campagna è salvata/);
+  assert.equal(await p.locator('#room-invite').isVisible(),false);
+  assert.equal(await p.locator('#campaign-list input').count(),1);
+  block=false;
+  await p.locator('#campaign-list input').first().check();await p.locator('#open-campaign').click();
+  const share=async()=>{await p.locator('#share-invite').click({timeout:9500}).catch(async e=>{throw Error((await p.locator('body').innerText()).slice(0,1000),{cause:e});});await p.locator('#invite-link').waitFor({state:'visible'});return p.locator('#invite-link').inputValue();};
+  const url=await share();assert.match(url,/#invito=[a-f0-9]{32}$/);
+  assert.equal(await p.locator('#invite-qr svg').count(),1);
+  const ccs=await Promise.all(names.map(contexts));
+  const open=async(c,link=url)=>{const f=await c.newPage();await f.goto(link);return f;};
+  const enter=async(f,n)=>{await f.locator('#phone-seat').selectOption({label:n});await f.locator('#join').click();};
+  const phones=await Promise.all(ccs.map(c=>open(c)));
+  await Promise.all(phones.map((f,i)=>enter(f,names[i])));
+  assert.ok(await phones[0].locator('#surface').isHidden());
+  for(const n of names)await p.getByRole('button',{name:'Conferma '+n,exact:true}).click();
+  await wait(async()=> (await Promise.all(phones.map(f=>f.locator('#surface').isVisible()))).every(Boolean),'first approval');
+  await p.locator('#begin-managed').click();await wait(async()=> (await Promise.all(phones.map(f=>f.locator('#surface').getAttribute('data-ready')))).every(v=>v==='true'),'first active');
+  await wait(async()=> (await p.locator('#voice-text').textContent()).includes('Doveva essere un viaggio'),'confirmed public narration');
+  const duplicate=await tc.newPage();await duplicate.goto(origin+'/game-tablet.html');await duplicate.locator('#choose-resume').click();
+  await duplicate.locator('#campaign-list input').first().check();await duplicate.locator('#open-campaign').click();
+  await wait(async()=> (await duplicate.locator('#campaign-status').textContent()).includes('altre schede'),'double host refused');
+  assert.ok(await duplicate.locator('#share-invite').isHidden());await duplicate.close();
+  p.on('dialog',d=>d.accept());await p.locator('.options summary').click();await p.locator('#terminate-managed').click();
+  await wait(async()=> (await p.locator('#campaign-status').textContent())==='Partita chiusa.','ordered tablet close');
+  await p.locator('#campaign-list input').first().check();await p.locator('#open-campaign').click();
+  assert.equal(await share(),url);
+  await Promise.all(phones.map(f=>f.close()));
+  const returned=await Promise.all(ccs.map(c=>open(c)));
+  await Promise.all(returned.map((f,i)=>enter(f,names[i])));
+  await wait(async()=> (await Promise.all(returned.map(f=>f.locator('#surface').isVisible()))).every(Boolean),'automatic return');
+  assert.equal(await p.locator('#phone-requests button').count(),0);
+  const replacement=await open(await contexts());await enter(replacement,'Ada');
+  await p.getByRole('button',{name:'Sostituisci telefono di Ada',exact:true}).click();
+  await replacement.locator('#surface').waitFor();
+  await wait(async()=> await returned[0].locator('#surface').isHidden(),'old device revoked');
+  if(!await p.locator('.options').evaluate(d=>d.open))await p.locator('.options summary').click();await p.locator('#rotate-invite').click();
+  const changed=await share();assert.notEqual(changed,url);
+  const stale=await open(await contexts());await stale.locator('#lookup-invite').waitFor();
+  assert.ok(await stale.locator('#phone-seat').isHidden());
+  const current=await open(await contexts(),changed);await current.locator('#phone-seat').waitFor();
+ }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
+});

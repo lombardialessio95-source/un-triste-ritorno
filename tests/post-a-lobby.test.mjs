@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import {createCampaign,downloadCampaign} from './post-a-helpers.mjs';
 
-test('POST-05: short codes, twelve real SDK connections and legacy backup recovery',{timeout:240000},async(t)=>{
+test('POST-A/POST-B: tablet layout, twelve phones and legacy backup recovery',{timeout:240000},async(t)=>{
  const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
  const server=createServer(async(req,res)=>{
   try{
@@ -48,42 +48,29 @@ test('POST-05: short codes, twelve real SDK connections and legacy backup recove
    await tablet.getByRole('button',{name:'Esci dallo schermo intero',exact:true}).click();
    await wait(()=>tablet.evaluate(()=>!document.fullscreenElement),'exit fullscreen');
   }
-  const codes=await createCampaign(tablet,'Dodici verso casa',names,{validate:true});
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'room created automatically');
+  await createCampaign(tablet,'Dodici verso casa',names);
   assert.equal(await tablet.locator('#code-dialog').count(),0);
-  assert.notEqual(await tablet.locator('#recovery-code').getAttribute('type'),'password');
-  assert.equal(await tablet.locator('#lobby-names li').count(),12);
-  assert.match(await tablet.locator('#lobby-names').textContent(),/Manca/);
-  assert.equal(await tablet.locator('#begin-managed').isEnabled(),false);
+  assert.equal(await tablet.locator('#recovery-code').count(),0);
   await tablet.getByRole('button',{name:'Condividi invito'}).click();
   await tablet.locator('#invite-link').waitFor({state:'visible'});
-  const href=await tablet.locator('#invite-link').inputValue(),url=new URL(href),room=await tablet.locator('#managed-room').textContent();
-  assert.equal(url.pathname,'/game-phone.html');assert.equal(url.search,'');assert.equal(url.hash,'#stanza='+room);
-  for(const code of codes)assert.equal(href.includes(code),false);
+  const href=await tablet.locator('#invite-link').inputValue(),url=new URL(href);
+  assert.equal(url.pathname,'/game-phone.html');assert.equal(url.search,'');assert.match(url.hash,/#invito=[a-f0-9]{32}$/);
+  assert.equal(await tablet.locator('#lobby-names li').count(),12);
+  assert.match(await tablet.locator('#lobby-names').textContent(),/Manca/);
   const phones=await Promise.all(names.map(async name=>{
    const p=await page(await context({width:390,height:844}),href);
-   assert.equal(await p.locator('#room').inputValue(),room);assert.equal(await p.locator('#surface').isVisible(),false);
-   await p.locator('#name').fill(name);await p.locator('#join').click();return p;
+   assert.equal(await p.locator('#surface').isVisible(),false);
+   await p.locator('#phone-seat').selectOption({label:name});await p.locator('#join').click();return p;
   }));
   assert.equal(await tablet.locator('#begin-managed').isEnabled(),false);
-  await tablet.locator('#confirm-phone summary').click();
   for(const [i,name] of names.entries()){
-   await wait(()=>tablet.locator('#pending-player option').evaluateAll((o,n)=>o.some(x=>x.textContent===n),name),'join request');
-   await tablet.locator('#pending-player').selectOption({label:name});
-   assert.equal(await tablet.locator('#stable-player option:checked').textContent(),name);
-   if(i===0){
-    await tablet.locator('#recovery-code').fill(codes[1]);await tablet.locator('#recover-seat').click();
-    await wait(async()=>(await tablet.locator('#campaign-status').textContent()).includes('Non riesco a confermare'),'wrong personal code denied');
-    assert.equal(await phones[0].locator('#surface').isVisible(),false);
-   }
-   await tablet.locator('#recovery-code').fill(codes[i]);await tablet.locator('#recover-seat').click();
+   await tablet.getByRole('button',{name:'Conferma '+name,exact:true}).click();
    await wait(async()=>await phones[i].locator('#surface').isVisible(),'phone approved');
   }
   await tablet.locator('#begin-managed').click({timeout:30000});
   await wait(async()=>(await Promise.all(phones.map(p=>p.locator('#surface').getAttribute('data-ready')))).every(x=>x==='true'),'twelve terminal barrier');
   const current=JSON.parse(await readFile(await downloadCampaign(tablet),'utf8'));
   assert.equal(current.players.length,12);assert.equal(current.domain.snapshot.campaignLabel.name,'Dodici verso casa');
-  assert.equal(codes.some(code=>JSON.stringify(current).includes(code)),false);
   // Generate an older schema-4 backup without the optional display metadata.
   const legacy=await tablet.evaluate(async()=>{
    const {prepareGame}=await import('/game/f5/session-port.js');
@@ -95,23 +82,21 @@ test('POST-05: short codes, twelve real SDK connections and legacy backup recove
   tablet.on('dialog',d=>d.accept());
   await tablet.locator('#backup-file').setInputFiles({name:'compatibile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
   await tablet.locator('#import-backup').click();
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'old backup restored');
+  await tablet.locator('#share-invite').waitFor();
   assert.deepEqual(JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),old);
   await tablet.locator('#back-campaigns').click();
   await tablet.getByRole('radio',{name:/Campagna senza nome/}).waitFor();
   await tablet.getByRole('radio',{name:/Dodici verso casa/}).waitFor();
   await tablet.getByRole('radio',{name:/Campagna senza nome/}).check();
   await tablet.locator('#open-campaign').click();
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'old archive reopened');
+  await tablet.locator('#share-invite').waitFor();
   assert.deepEqual(JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),old);
-  const oldRoom=await tablet.locator('#managed-room').textContent();
-  const oldPhone=await page(await context({width:390,height:844}),'/game-phone.html#stanza='+oldRoom);
-  await oldPhone.locator('#name').fill('Uno');await oldPhone.locator('#join').click();
-  await tablet.locator('#confirm-phone summary').click();
-  await tablet.locator('#pending-player').selectOption({label:'Uno'});
-  await tablet.locator('#recovery-code').fill(legacy.codes[0].code);
-  await tablet.locator('#recover-seat').click();
-  await wait(()=>oldPhone.locator('#surface').isVisible(),'preserved legacy code links a phone');
+  await tablet.locator('#share-invite').click();
+  await tablet.locator('#invite-link').waitFor();
+  const oldPhone=await page(await context({width:390,height:844}),await tablet.locator('#invite-link').inputValue());
+  await oldPhone.locator('#phone-seat').selectOption({label:'Uno'});await oldPhone.locator('#join').click();
+  await tablet.getByRole('button',{name:'Conferma Uno',exact:true}).click();
+  await wait(()=>oldPhone.locator('#surface').isVisible(),'legacy save links a phone without typing codes');
   assert.deepEqual(errors,[]);
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 });

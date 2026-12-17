@@ -27,6 +27,10 @@ function winner(s:Campaign,ballot:string,choices:readonly ID[],absolute=false) {
 
 export function commandAuthority(s:Campaign) {
   const commander=incumbent(s),rank=top(s);
+  if(s.localSolo&&s.players.length===1&&s.slots.length===1){
+    const only=rank[0];
+    if(only)return {kind:'ordinary' as const,slot:only.id,player:only.controller};
+  }
   const elected=rank.length>1?winner(s,successionId(s,rank),rank.map(p=>p.id)):rank[0]?.id;
   if(rank.length>1&&!elected)return {kind:'pending' as const,question:'Q01' as const};
   const slot=rank.find(p=>p.id===elected);

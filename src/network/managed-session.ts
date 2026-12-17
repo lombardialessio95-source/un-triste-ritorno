@@ -1,3 +1,4 @@
+import {RoomOpeningError,type OpeningStage} from './room-opening.js';
 import {GameplayBridge,type GameplayPort,type VerifiedBinding,type Json} from './gameplay-port.js';
 import {token} from '../core/schema.js';
 import {total,type Durable} from '../saves/persistent.js';
@@ -86,19 +87,21 @@ export class ManagedSession{
  static async open(t:Transport,a:LocalAuthority,changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},timeout=5000):Promise<ManagedSession>{
   if(!a.active||!a.consolidated.players||a.snapshot.session.counter!==0||a.saveBlocked)throw Error('A fresh verified roster is required');
   const ticket=a.ticket,path='campaignSessions/'+ticket.campaignId;
-  let managed:ManagedSession|undefined;
+  let managed:ManagedSession|undefined,stage:OpeningStage='local';
   try{
    await a.assertCurrent();
    // F0-D presence close deliberately takes this SDK transport offline. Reopening
    // a new session on the same tablet must explicitly reconnect it.
-   t.connection?.(true);
+   stage='registry';t.connection?.(true);
    const observed=await readAuthoritative(t,path,timeout);
    const prior=observed===null?undefined:registry(observed,t.uid);
    if(prior?.epoch===ticket.epoch)throw Error('Already opened epoch');
    const remote:Registry=Object.freeze({ownerUid:t.uid,room:roomCode(),epoch:ticket.epoch,revision:crypto.randomUUID(),previous:prior?.revision??'none'});
    // One CAS; never select a new intention after an uncertain write.
-   try{await bounded(t.write(path,remote),timeout);}catch{/* reconcile exact candidate */}
-   if(!registryEqual(await readAuthoritative(t,path,timeout),remote))throw Error('Remote authority not confirmed');
+   let failure:unknown;
+   try{await bounded(t.write(path,remote),timeout);}catch(e){failure=e;}
+   if(!registryEqual(await readAuthoritative(t,path,timeout),remote))throw failure??Error('Remote authority not confirmed');
+   stage='room';
    await a.assertCurrent();
    const initial=initialSession(ticket.epoch),root=roomRoot(remote.room);
    try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial,...(a.consolidated.schema===4?{gameMode:true,...(a.consolidated.generation>0?{gameContinuation:true}:{})}:{})}),timeout);}catch{/* exact readback */}
@@ -111,19 +114,24 @@ export class ManagedSession{
    m.stopRegistry=t.subscribe(path,value=>{if(m.active&&!registryEqual(value,remote))void m.close();},()=>{if(m.active)m.session.connectionError('Remote authority unavailable');});
    m.session.startListening();m.presence.start();m.sequencer.start();
    return m;
-  }catch(e){if(managed)await managed.close();else await a.close();throw e;}
+  }catch(e){if(managed)await managed.close();else await a.close();throw new RoomOpeningError(stage,e);}
  }
  // Existing requests are ordinary room requests, never credentials. A recovery
  // code is entered through the private tablet workflow and is not sent to RTDB.
  async recover(uid:string,playerId:string,code:string):Promise<Admission>{
+  if(!await verifyRecovery(this.authority.consolidated,playerId,code))throw Error('Recovery not authorized');
+  return this.confirmPhone(uid,playerId);
+ }
+ // Only the authoritative tablet calls this after a physical confirmation or matching a previously confirmed terminal.
+ async confirmPhone(uid:string,playerId:string):Promise<Admission>{
   this.ensure();if(this.busy||this.pendingSave||!token(uid)||!isPlayerId(playerId))throw Error('Recovery unavailable');
   this.busy=true;let held=false,mutated=false;
   try{
-   if(!await verifyRecovery(this.authority.consolidated,playerId,code))throw Error('Recovery not authorized');
+   if(!this.authority.consolidated.players?.some(p=>p.playerId===playerId))throw Error('Unknown seat');
    await this.check();
    const [binding,admission,member,request]=await Promise.all(['players/'+playerId,'admissions/'+uid,'members/'+uid,'requests/'+uid].map(p=>this.read(this.root+'/'+p)));
    if(binding===uid&&member===true&&(admission as {playerId?:string;status?:string}|null)?.playerId===playerId&&(admission as {status?:string}|null)?.status==='accepted')return {status:'accepted',playerId};
-   if(admission!==null||member!==null||request===null)throw Error('Terminal already assigned or request missing');
+   if(admission!==null||member!==null||request===null||((request as {seat?:string}).seat!==undefined&&(request as {seat?:string}).seat!==playerId))throw Error('Terminal already assigned or request missing');
    if(binding===null){
     // An absent survivor may have skipped binding while restoring this epoch.
     // Registration by personal code does not grant a place in the active barrier.

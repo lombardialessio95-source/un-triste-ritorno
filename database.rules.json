@@ -74,13 +74,19 @@
           ".read": "(auth != null && root.child('rooms').child($room).child('ownerUid').val() === auth.uid) && (!root.child('rooms').child($room).child('campaignId').exists() || (root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('room').val() === $room && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('ownerUid').val() === root.child('rooms').child($room).child('ownerUid').val()))",
           "$uid": {
             ".read": "(auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists()) && (!root.child('rooms').child($room).child('campaignId').exists() || (root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('room').val() === $room && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('ownerUid').val() === root.child('rooms').child($room).child('ownerUid').val()))",
-            ".write": "(auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists() && root.child('rooms').child($room).child('ownerUid').val() !== auth.uid && !data.exists() && newData.exists()) && (!root.child('rooms').child($room).child('campaignId').exists() || (root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('room').val() === $room && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('ownerUid').val() === root.child('rooms').child($room).child('ownerUid').val()))",
+            ".write": "(auth != null && auth.uid === $uid && root.child('rooms').child($room).child('ownerUid').exists() && root.child('rooms').child($room).child('ownerUid').val() !== auth.uid && (!data.exists() || (data.child('invite').isString() && root.child('campaignInvites').child(data.child('invite').val()).child('retired').val() === true && !root.child('rooms').child($room).child('admissions').child($uid).exists() && newData.child('invite').isString())) && newData.exists()) && (!root.child('rooms').child($room).child('campaignId').exists() || (root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('room').val() === $room && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && root.child('campaignSessions').child(root.child('rooms').child($room).child('campaignId').val()).child('ownerUid').val() === root.child('rooms').child($room).child('ownerUid').val())) && ((!newData.child('invite').exists() && !newData.child('seat').exists()) || (newData.child('invite').isString() && newData.child('seat').isString() && root.child('campaignInvites').child(newData.child('invite').val()).child('entry').child('room').val() === $room && root.child('campaignInvites').child(newData.child('invite').val()).child('entry').child('epoch').val() === root.child('rooms').child($room).child('public').child('epoch').val() && root.child('campaignInvites').child(newData.child('invite').val()).child('entry').child('seats').child(newData.child('seat').val()).val() === newData.child('name').val()))",
             ".validate": "newData.hasChildren(['name'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60 && !newData.val().beginsWith('\\u0009') && !newData.val().endsWith('\\u0009') && !newData.val().beginsWith('\\u000a') && !newData.val().endsWith('\\u000a') && !newData.val().beginsWith('\\u000b') && !newData.val().endsWith('\\u000b') && !newData.val().beginsWith('\\u000c') && !newData.val().endsWith('\\u000c') && !newData.val().beginsWith('\\u000d') && !newData.val().endsWith('\\u000d') && !newData.val().beginsWith('\\u0020') && !newData.val().endsWith('\\u0020') && !newData.val().beginsWith('\\u00a0') && !newData.val().endsWith('\\u00a0') && !newData.val().beginsWith('\\u1680') && !newData.val().endsWith('\\u1680') && !newData.val().beginsWith('\\u2000') && !newData.val().endsWith('\\u2000') && !newData.val().beginsWith('\\u2001') && !newData.val().endsWith('\\u2001') && !newData.val().beginsWith('\\u2002') && !newData.val().endsWith('\\u2002') && !newData.val().beginsWith('\\u2003') && !newData.val().endsWith('\\u2003') && !newData.val().beginsWith('\\u2004') && !newData.val().endsWith('\\u2004') && !newData.val().beginsWith('\\u2005') && !newData.val().endsWith('\\u2005') && !newData.val().beginsWith('\\u2006') && !newData.val().endsWith('\\u2006') && !newData.val().beginsWith('\\u2007') && !newData.val().endsWith('\\u2007') && !newData.val().beginsWith('\\u2008') && !newData.val().endsWith('\\u2008') && !newData.val().beginsWith('\\u2009') && !newData.val().endsWith('\\u2009') && !newData.val().beginsWith('\\u200a') && !newData.val().endsWith('\\u200a') && !newData.val().beginsWith('\\u2028') && !newData.val().endsWith('\\u2028') && !newData.val().beginsWith('\\u2029') && !newData.val().endsWith('\\u2029') && !newData.val().beginsWith('\\u202f') && !newData.val().endsWith('\\u202f') && !newData.val().beginsWith('\\u205f') && !newData.val().endsWith('\\u205f') && !newData.val().beginsWith('\\u3000') && !newData.val().endsWith('\\u3000') && !newData.val().beginsWith('\\ufeff') && !newData.val().endsWith('\\ufeff')"
             },
             "$other": {
               ".validate": false
+            },
+            "invite": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+            },
+            "seat": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
             }
           }
         },
@@ -403,6 +409,43 @@
         },
         "previous": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "campaignInvites": {
+      "$key": {
+        ".read": "auth != null && data.child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && $key.matches(/^[a-f0-9]{32}$/) && newData.child('ownerUid').val() === auth.uid && root.child('campaignSessions').child(newData.child('campaignId').val()).child('ownerUid').val() === auth.uid && (!data.exists() || (data.child('ownerUid').val() === auth.uid && data.child('campaignId').val() === newData.child('campaignId').val() && (data.child('retired').val() !== true || newData.child('retired').val() === true))) && ((newData.child('retired').val() === true && !newData.child('entry').exists()) || (!newData.child('retired').exists() && root.child('campaignSessions').child(newData.child('campaignId').val()).child('room').val() === newData.child('entry').child('room').val() && root.child('campaignSessions').child(newData.child('campaignId').val()).child('epoch').val() === newData.child('entry').child('epoch').val() && root.child('rooms').child(newData.child('entry').child('room').val()).child('ownerUid').val() === auth.uid && root.child('rooms').child(newData.child('entry').child('room').val()).child('session').child('phase').val() !== 'terminated'))",
+        ".validate": "newData.hasChildren(['ownerUid','campaignId']) && (newData.child('entry').exists() || newData.child('retired').val() === true)",
+        "ownerUid": {
+          ".validate": "newData.isString()"
+        },
+        "campaignId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+        },
+        "retired": {
+          ".validate": "newData.val() === true"
+        },
+        "entry": {
+          ".read": "auth != null && data.exists() && root.child('campaignSessions').child(data.parent().child('campaignId').val()).child('room').val() === data.child('room').val() && root.child('campaignSessions').child(data.parent().child('campaignId').val()).child('epoch').val() === data.child('epoch').val() && root.child('campaignSessions').child(data.parent().child('campaignId').val()).child('ownerUid').val() === data.parent().child('ownerUid').val() && root.child('rooms').child(data.child('room').val()).child('ownerUid').val() === data.parent().child('ownerUid').val() && root.child('rooms').child(data.child('room').val()).child('session').child('phase').val() !== 'terminated'",
+          ".validate": "newData.hasChildren(['room','epoch','seats'])",
+          "room": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9A-F]{16}$/)"
+          },
+          "epoch": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+          },
+          "seats": {
+            "$seat": {
+              ".validate": "$seat.matches(/^[a-f0-9-]{36}$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "$other": {
           ".validate": false

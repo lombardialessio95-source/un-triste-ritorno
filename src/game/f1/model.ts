@@ -35,6 +35,8 @@ export type Campaign = Readonly<{
   turn:number; phase:Phase; ship:Ship; journal:readonly Entry[];
   armory:readonly ID[]; drops:readonly Readonly<{ room:ID; item:ID }>[];
   personal:readonly Readonly<{ recipient: ID; text:string }>[]; outcome:'victory'|'defeat'|null;
+  /** Explicit experimental device-local campaign, never accepted by the phone session. */
+  localSolo?: true;
   /** Distinguishes initial boundary from ordinary turn closure. */
   initialBoundary:boolean;
   crewDecisions?: CrewDecisions;

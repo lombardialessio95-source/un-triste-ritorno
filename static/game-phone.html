@@ -19,10 +19,10 @@
   </header>
   <p id="phone-fullscreen-message" role="status" hidden></p>
   <form id="join-form" novalidate>
-   <p id="invite-hint">Inserisci il codice che vedi sul tablet e scrivi il tuo nome.</p>
-   <p><label>Codice della stanza <input id="room" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label></p>
-   <p><label>Il tuo nome <input id="name" maxlength="60" autocomplete="off" required></label></p>
-   <button id="join" type="submit">Chiedi di entrare</button>
+   <p id="invite-hint">Apri il link che ti ha mandato chi usa il tablet.</p>
+   <p id="phone-seats" hidden><label>Il tuo nome <select id="phone-seat"></select></label></p>
+   <button id="join" type="submit" hidden>Entra</button>
+   <button id="lookup-invite" type="button" hidden>Riprova l’invito</button>
   </form>
   <button id="retry" type="button" hidden>Riprova a collegarti</button>
   <p id="status" aria-live="polite"></p>

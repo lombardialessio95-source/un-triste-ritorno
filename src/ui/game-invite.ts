@@ -1,13 +1,14 @@
+import {isInvite} from '../network/campaign-invite.js';
 import {isRoomCode} from '../network/rooms.js';
 
 // A room code identifies where to ask to join. It never identifies a player
 // or proves that the phone may use their place.
 export function gameInviteUrl(code:string,pageHref:string):URL {
- if(!isRoomCode(code))throw new Error('Codice stanza non valido');
+ if(!isRoomCode(code)&&!isInvite(code))throw new Error('Codice stanza non valido');
  const url=new URL('./game-phone.html',pageHref);
  url.username='';
  url.password='';
- url.hash='stanza='+code;
+ url.hash=(isInvite(code)?'invito=':'stanza=')+code;
  return url;
 }
 
@@ -16,6 +17,22 @@ export function gameInviteCode(hash:string):string|null {
  return code&&isRoomCode(code)?code:null;
 }
 
+export function campaignInviteKey(hash:string):string|null{
+ const key=/^#invito=([a-f0-9]{32})$/.exec(hash)?.[1];return isInvite(key)?key:null;
+}
+
+export function inviteQr(key:string,host:HTMLElement):void{
+ const fn=(globalThis as unknown as {qrcode?:(version:number,level:string)=>{addData(s:string):void;make():void;getModuleCount():number;isDark(r:number,c:number):boolean}}).qrcode;
+ host.replaceChildren();if(!fn)return;
+ const q=fn(0,'M');q.addData(gameInviteUrl(key,location.href).href);q.make();
+ const n=q.getModuleCount(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 '+(n+8)+' '+(n+8));svg.setAttribute('width','208');svg.setAttribute('height','208');
+ svg.setAttribute('role','img');svg.setAttribute('aria-label','Codice QR dell’invito');
+ const bg=document.createElementNS(svg.namespaceURI,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');svg.append(bg);
+ const path=document.createElementNS(svg.namespaceURI,'path');let d='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+(c+4)+' '+(r+4)+'h1v1h-1z';
+ path.setAttribute('d',d);path.setAttribute('fill','black');svg.append(path);host.append(svg);
+}
 function cancelled(error:unknown):boolean {
  return error instanceof Error&&error.name==='AbortError';
 }
@@ -23,7 +40,7 @@ function cancelled(error:unknown):boolean {
 export async function showGameInvite(
  code:string, field:HTMLInputElement, status:HTMLElement
 ):Promise<void> {
- if(!isRoomCode(code))return;
+ if(!isRoomCode(code)&&!isInvite(code))return;
  const href=gameInviteUrl(code,window.location.href).href;
  field.value=href;
  field.hidden=true;

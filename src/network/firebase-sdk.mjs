@@ -31,7 +31,7 @@ export async function readServerDeadline(path,getToken,request,active=()=>true,t
 }
 
 // Deliberately emulator-only. No production project or external host can be selected.
-export async function openEmulator(role, active = () => true) {
+export async function openEmulator(role, active = () => true, durableIdentity=false) {
   const ensureActive = () => { if (!active()) throw new Error('Page closed'); };
   ensureActive();
   if (!['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) throw new Error('Local browser required');
@@ -46,7 +46,7 @@ export async function openEmulator(role, active = () => true) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     db = getDatabase(app);
     connectDatabaseEmulator(db, '127.0.0.1', 9000);
-    await setPersistence(auth, role ? browserSessionPersistence : inMemoryPersistence);
+    await setPersistence(auth, role ? (durableIdentity?browserLocalPersistence:browserSessionPersistence) : inMemoryPersistence);
     ensureActive();
     await auth.authStateReady();
     ensureActive();
@@ -72,7 +72,7 @@ export async function openEmulator(role, active = () => true) {
 // Physical-device transport, disabled by default. No operational Firebase
 // request is made unless the owner supplies an explicit deployment config.
 export async function openGame(role, active=()=>true) {
-  if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(role,active);
+  if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(role,active,true);
   if(!globalThis.isSecureContext||!active()||!['tablet','phone'].includes(role))throw Error('Secure gameplay origin required');
   const {config}=await import(new URL('../game-firebase-config.mjs',import.meta.url).href);
   const projectId='un-triste-ritorno-c18a8';
@@ -83,11 +83,15 @@ export async function openGame(role, active=()=>true) {
   const reads=new AbortController();let closing,db;
   const ensure=()=>{if(!active()||reads.signal.aborted)throw Error('Page closed');};
   const close=()=>{reads.abort();if(db)goOffline(db);return closing??=deleteApp(app);};
+  const within=(p,ms=12000)=>new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Authentication timeout')),ms);
+    Promise.resolve(p).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(e);});
+  });
   try{
     const auth=getAuth(app);
-    await setPersistence(auth,browserLocalPersistence);ensure();
-    await auth.authStateReady();ensure();
-    const user=auth.currentUser??(await signInAnonymously(auth)).user;ensure();
+    await within(setPersistence(auth,browserLocalPersistence));ensure();
+    await within(auth.authStateReady());ensure();
+    const user=auth.currentUser??(await within(signInAnonymously(auth))).user;ensure();
     if(!user.isAnonymous)throw Error('Anonymous identity required');
     db=getDatabase(app);
     return {

@@ -49,20 +49,25 @@ test('F6-C: real tablet and three phones, lost publication before and after comm
  const tablet=await page('/game-tablet.html',{width:1280,height:800});
  const phones=await Promise.all(Array.from({length:3},()=>page('/game-phone.html',{width:390,height:844})));
  try{
-  const codes=await createCampaign(tablet,'Ritorno di prova',['Alfa','Beta','Gamma']);
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'room');
-  let room=await tablet.locator('#managed-room').textContent();const initial=JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),campaign=initial.campaignId,seats=initial.players.map(p=>p.playerId);
-  async function associate(p,i,label){
-   await p.locator('#room').fill(room);await p.locator('#name').fill(label);await p.locator('#join').click();
-   await wait(async()=>await tablet.locator('#pending-player option').evaluateAll((o,n)=>o.some(x=>x.textContent===n),label),'join '+label);
-   const uid=await tablet.locator('#pending-player option').evaluateAll((o,n)=>o.find(x=>x.textContent===n).value,label);
-   if(!await tablet.locator('#confirm-phone').evaluate(el=>el.open))await tablet.locator('#confirm-phone summary').click();
-   await tablet.locator('#pending-player').selectOption(uid);await tablet.locator('#stable-player').selectOption(seats[i]);await tablet.locator('#recovery-code').fill(codes[i]);await tablet.locator('#recover-seat').click();
-   await wait(async()=>/Sei entrato/.test(await p.locator('#status').textContent()),'binding '+label);
-   return uid;
+  const names=['Alfa','Beta','Gamma'];
+  await createCampaign(tablet,'Ritorno di prova',names);
+  const tContext=tablet.context();
+  await tablet.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});});
+  await tContext.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});});
+  const getLink=async()=>{await tablet.locator('#share-invite').click();await tablet.locator('#invite-link').waitFor();return tablet.locator('#invite-link').inputValue();};
+  const link=await getLink(),key=new URL(link).hash.slice(8);
+  const getRoom=async()=> (await tablet.evaluate(k=>f6.tablet.readServer('campaignInvites/'+k+'/entry'),key))?.room;
+  let room=await getRoom();assert.match(room,/^[A-F0-9]{16}$/);
+  const initial=JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),campaign=initial.campaignId,seats=initial.players.map(p=>p.playerId);
+  async function associate(p,i,approve){
+   const label=names[i];
+   // A real navigation also invalidates the previous room's listeners.
+   await p.goto('about:blank');await p.goto(link);
+   await p.locator('#phone-seat').selectOption({label});await p.locator('#join').click();
+   if(approve)await tablet.getByRole('button',{name:(approve==='replace'?'Sostituisci telefono di ':'Conferma ')+label,exact:true}).click();
+   await wait(async()=>await p.locator('#surface').isVisible(),'binding '+label);
   }
-  const uids=[];for(let i=0;i<3;i++)uids.push(await associate(phones[i],i,['Alfa','Beta','Gamma'][i]));
-  assert.equal(new Set(uids).size,3);
+  for(let i=0;i<3;i++)await associate(phones[i],i,true);
   await tablet.locator('#begin-managed').click();
   const retryPublication=async(reconnect=false)=>{
    await wait(async()=>/La partita è ferma/.test(await tablet.locator('#game-sync-alert').textContent()),'gameplay publication frozen');
@@ -124,7 +129,7 @@ test('F6-C: real tablet and three phones, lost publication before and after comm
   // A fresh authenticated identity replaces a departed phone. No other client's
   // view or host-only action is delivered through that terminal.
   await phones[2].close();await wait(async()=>(await tablet.locator('#managed-phase').textContent()).includes('in pausa'),'presence pause');
-  const replacement=await page('/game-phone.html',{width:390,height:844});await associate(replacement,2,'Gamma nuovo');
+  const replacement=await page('/game-phone.html',{width:390,height:844});await associate(replacement,2,'replace');
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'replacement realignment');
   assert.doesNotMatch(await replacement.locator('body').innerText(),/Obiettivo riservato.*Alfa/);
   await tablet.reload();await tablet.locator('#choose-resume').click();await tablet.getByRole('radio',{name:/Ritorno di prova/}).check();await tablet.locator('#open-campaign').click();
@@ -137,10 +142,10 @@ test('F6-C: real tablet and three phones, lost publication before and after comm
   await tablet.locator('#choose-import').click();
   await tablet.locator('#backup-file').setInputFiles({name:'campaign.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
   await tablet.locator('#import-backup').click();
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent()),'restored room');
-  room=await tablet.locator('#managed-room').textContent();assert.notEqual(room,previousRoom);
+  assert.equal(await getLink(),link);
+  room=await getRoom();assert.notEqual(room,previousRoom);
   const resumed=[phones[0],phones[1],replacement];
-  for(let i=0;i<3;i++){await resumed[i].reload();await associate(resumed[i],i,'Ripresa '+i);}
+  for(let i=0;i<3;i++){await associate(resumed[i],i,false);}
   await tablet.locator('#begin-managed').click();
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled().catch(()=>false),'restored multiplayer boundary');
   // Contested transfer: two distinct present humans and a consolidated majority.
@@ -167,7 +172,7 @@ test('F6-C: real tablet and three phones, lost publication before and after comm
   await hit(tablet,'Apri il turno seguente');
   await wait(async()=>await tablet.locator('#restore-managed').isVisible(),'explicit stored fallback offered');
   await hit(tablet,'Riprendi dall’ultimo salvataggio');
-  await wait(async()=>/^[A-F0-9]{16}$/.test(await tablet.locator('#managed-room').textContent())&&(await tablet.locator('#managed-room').textContent())!==room,'last valid consolidated state reopened in a new room');
+  assert.equal(await getLink(),link);assert.notEqual(await getRoom(),room);
   assert.deepEqual(JSON.parse(await readFile(await downloadCampaign(tablet),'utf8')),adminBackup);
   assert.deepEqual(errors,[]);
  }catch(e){

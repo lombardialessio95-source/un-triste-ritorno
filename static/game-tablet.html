@@ -24,8 +24,8 @@
   <p id="wizard-step"></p>
   <div id="step-name"><label for="campaign-name">Nome della campagna</label><input id="campaign-name" maxlength="60" placeholder="Es. Rotta verso casa"></div>
   <div id="step-count" hidden><label for="player-count">Numero di giocatori</label><select id="player-count"></select></div>
-  <div id="step-players" hidden><p>Ogni giocatore scrive il proprio nome e sceglie un codice: una lettera e quattro numeri, per esempio A1234.</p><div id="player-fields"></div></div>
-  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><p>Ricorda il tuo codice: lo userai per confermare il telefono e riprendere il tuo posto.</p></div>
+  <div id="step-players" hidden><p>Scrivi il nome di ogni persona che gioca.</p><div id="player-fields"></div></div>
+  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol></div>
   <div class="actions"><button class="primary" type="submit" id="new-campaign">Continua</button><button type="button" id="wizard-back">Indietro</button></div>
  </form>
 </section>
@@ -43,34 +43,43 @@
  <p id="session-name"></p><p id="managed-phase" role="status"></p>
  <button id="start-room" class="primary" hidden>Riprova ad aprire la partita</button>
  <div id="room-invite" hidden>
-  <p>Invia il link ai giocatori. Chi apre il gioco dal menu del telefono può usare questo codice: <strong id="managed-room"></strong></p>
+  <p>Scansiona il QR o condividi il link. Lo stesso invito vale anche la prossima volta.</p>
+  <div id="invite-qr"></div>
   <button id="share-invite">Condividi invito</button>
   <input id="invite-link" readonly hidden aria-label="Link di invito">
   <p id="invite-status" role="status"></p>
  </div>
+ <small id="room-diagnostic" hidden></small>
  <div id="lobby-roster" hidden><h3>Giocatori</h3><ul id="lobby-names"></ul></div>
- <details id="confirm-phone" hidden>
-  <summary>Conferma un telefono</summary>
-  <p>Chi chiede di entrare usa qui il codice che ha scelto, per esempio A1234. Se la campagna è vecchia, usa il codice lungo già assegnato.</p>
-  <label for="pending-player">Chi ha chiesto di entrare?</label><select id="pending-player"></select>
-  <label for="stable-player">A chi appartiene il codice?</label><select id="stable-player"></select>
-  <label for="recovery-code">Codice personale</label><input id="recovery-code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false">
-  <button id="recover-seat" class="primary" disabled>Conferma il giocatore</button>
- </details>
+ <section id="confirm-phone" hidden><h3>Telefoni da confermare</h3><div id="phone-requests"></div></section>
  <button id="begin-managed" class="primary" hidden disabled>Inizia partita</button>
  <button id="retry-managed" hidden disabled>Riprova il collegamento</button>
  <button id="restore-managed" hidden disabled>Riprendi dall’ultimo salvataggio</button>
  <p id="game-sync-alert" role="status"></p>
  <details class="options"><summary>Opzioni della campagna</summary>
+  <button id="rotate-invite" hidden>Rigenera invito</button>
   <button id="export-backup" disabled>Salva una copia</button>
   <button id="terminate-managed" hidden disabled>Chiudi la partita</button>
   <button id="back-campaigns" hidden>Torna alle campagne</button>
  </details>
 </section>
 <section id="game-board" hidden></section><section id="game-admin" hidden></section><section id="game-dungeon" hidden></section>
+<details id="tablet-voice" class="card">
+ <summary>Voce e narrazione</summary>
+ <p>La narrazione legge solo ciò che tutti possono vedere sulla plancia.</p>
+ <div class="actions">
+  <button type="button" id="voice-test" disabled>Prova voce</button>
+  <button type="button" id="voice-toggle" aria-pressed="false" disabled>Attiva narrazione</button>
+ </div>
+ <label for="voice-online"><input type="checkbox" id="voice-online" disabled> Consenti voci italiane online del browser</label>
+ <p>Se il browser usa una voce online, il testo pubblico può essere inviato al suo servizio vocale.</p>
+ <p id="voice-status" role="status">Voce non ancora disponibile.</p>
+ <p id="voice-text" aria-live="polite"></p>
+</details>
 <p id="campaign-status" role="status"></p>
 <a href="./index.html">Menu del gioco</a>
 </main>
+<script defer src="./vendor/qrcode-generator.js"></script>
 <script type="module" src="./ui/game-tablet.js"></script>
 </body>
 </html>

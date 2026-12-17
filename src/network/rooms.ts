@@ -11,7 +11,7 @@ export interface Transport {
   connection?(online:boolean):void;
 }
 export type PlayerId = string;
-export type JoinRequest = Readonly<{name:string}>;
+export type JoinRequest = Readonly<{name:string;seat?:string;invite?:string}>;
 export type Admission = Readonly<{status:'rejected'} | {status:'accepted';playerId:PlayerId}>;
 // Contract for later recovery; no code, rebind operation or persistent save in F0-B.
 export type PlayerIdentity = Readonly<{playerId:PlayerId;name:string;terminalUid:string}>;
@@ -40,11 +40,11 @@ export async function createRoom(t:Transport,epoch:string,generate=roomCode):Pro
   }
   throw Error('Creazione non riuscita dopo 8 tentativi; nessuna stanza esistente sovrascritta');
 }
-export async function requestJoin(t:Transport,code:string,name:string):Promise<void>{
+export async function requestJoin(t:Transport,code:string,name:string,seat?:string,invite?:string):Promise<void>{
   const path=roomRoot(code)+'/requests/'+uidPath(t.uid),n=playerName(name);
   // One immutable request per UID/room. A repeated identical request is a no-op, even after decision.
-  try{await t.write(path,{name:n});}
-  catch(e){if(!denied(e))throw e;const prior=await t.read(path) as JoinRequest|null;if(prior?.name!==n)throw e;}
+  try{await t.write(path,seat&&invite?{name:n,seat,invite}:{name:n});}
+  catch(e){if(!denied(e))throw e;const prior=await t.read(path) as JoinRequest|null;if(prior?.name!==n||prior?.seat!==seat||prior?.invite!==invite)throw e;}
 }
 export async function decide(t:Transport,code:string,uid:string,accept:boolean,generate:()=>string=()=>crypto.randomUUID()):Promise<Admission>{
   const root=roomRoot(code),u=uidPath(uid),path=root+'/admissions/'+u;

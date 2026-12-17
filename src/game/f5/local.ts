@@ -3,18 +3,25 @@ import type { Choice, PhoneCharacter, Resource, Session, SectorId } from '../../
 import type { Coordinate, Digit, PuzzleKind } from '../f2/index.js';
 import type { ID, Specialty } from '../f1/index.js';
 import { roles } from '../f1/index.js';
-import { setup, specialties, suggest, names } from './local-config.js';
-import { startLocal } from './local-session.js';
+import { setup, specialties, suggest, names, localSettings } from './local-config.js';
+import { startLocal, restoreSolo } from './local-session.js';
+import { readSoloSave, writeSoloSave } from './solo-save.js';
+import type { SoloSave } from './solo-save.js';
 
 const app=document.querySelector<HTMLElement>('#app')!;
+const isSingle=document.body.dataset.mode==='single';
+const soloId='p0';
+let soloSlot:SoloSave|null=null,soloBusy=false,soloBlocked=false;
+let lastSavedRevision:number|null=null;
 const status=document.querySelector<HTMLElement>('#status')!;
 type Local=ReturnType<typeof startLocal>;
 const portrait={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const;
 const themeAsset={base:1,caves:2,ruins:3,lab:4,wreck:5} as const;
 const endings={WIN:1,LOSS_FUEL:2,LOSS_HULL:3,LOSS_CREW:4,LOSS_DEBT:5} as const;
 let voiceURI='',volume=1,rate=1,sessionIndex=0;
+let soloPuzzle:PuzzleKind='memory';
 type Audio= {ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
- repeatFromGesture():boolean;suspend():void;release():void;disable():void;skip():boolean;cancel():void;
+ repeatFromGesture():boolean;requestVoiceFromGesture(action:'activate'|'repeat'|'test'):void;suspend():void;release():void;disable():void;skip():boolean;cancel():void;
  changeEpoch(epoch:string):boolean;voices():readonly SpeechSynthesisVoice[];
  settings(opts:{voiceURI:string;volume:number;rate:number}):void;};
 let local:Local|undefined;
@@ -41,7 +48,50 @@ const options=(pairs:readonly (readonly [string,string])[])=>{
 const clear=()=>{disposeSurface?.();disposeSurface=undefined;app.replaceChildren();};
 const notice=(label:string)=>{const x=txt('p',label);x.className='local-small';return x;};
 
+function adopt(next:Local){
+ local=next;sessionIndex++;narrator?.changeEpoch('local-'+sessionIndex);
+ publicText='';screen='tablet';sector='1';selection=undefined;selected=undefined;
+}
+async function soloMenu(){
+  clear();
+  const panel=box('local-card',txt('h1','Partita singola'),txt('p','Carico il salvataggio su questo dispositivo…'));
+  app.append(panel);
+  try{soloSlot=await readSoloSave();}
+  catch(e){say('Salvataggio non disponibile: '+(e instanceof Error?e.message:'riprova più tardi'));return;}
+  panel.replaceChildren(txt('h1','Partita singola'),txt('p','Scegli un personaggio. Se chiudi a metà turno, riparti dall’ultimo turno salvato.'));
+  if(soloSlot){
+    const snapshot=soloSlot.snapshot;
+    panel.append(txt('p','Salvataggio: '+snapshot.campaign.slots[0]?.label+' · turno '+snapshot.campaign.turn+
+      (snapshot.campaign.outcome?' · conclusa':'')),button('Riprendi partita singola',()=>{
+        try{adopt(restoreSolo(snapshot,'solo-'+crypto.randomUUID()));local!.setSoloPuzzle(soloPuzzle);lastSavedRevision=local!.revision();soloBlocked=false;say('Partita ripresa.');render();}
+        catch(e){say('Non posso riprendere il salvataggio. La copia precedente non è stata modificata.');}
+    }));
+  }
+  const role=options(roles.map(k=>[k,names[k]] as const));
+  panel.append(field('Personaggio',role),button('Crea partita singola',()=>{
+    if(soloSlot&&!window.confirm('Sostituire il salvataggio di Partita singola? La campagna precedente verrà sostituita.'))return;
+    const chosen=roles.find(r=>r===role.value);
+    if(!chosen)return;
+    try{
+      const snapshot=startLocal({id:'solo-'+crypto.randomUUID(),baseHp:localSettings.baseHp,
+        players:[{id:soloId,name:'Tu'}],assignments:[{id:'s0',holder:soloId,label:names[chosen],role:chosen}]},'memory',
+        {solo:true,epoch:'solo-'+crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1});
+      soloPuzzle='memory';adopt(snapshot);lastSavedRevision=null;soloBlocked=false;say('Avvio della campagna…');void saveSoloBoundary();
+    }catch{say('Impossibile creare la partita. Il salvataggio precedente non è stato modificato.');}
+  }));
+}
+async function saveSoloBoundary(){
+ const game=local,cp=game?.checkpoint();
+ if(!game||!cp||lastSavedRevision===game.revision()||soloBusy)return;
+ soloBusy=true;app.inert=true;say('Salvataggio in corso…');
+ try{
+   soloSlot=await writeSoloSave(cp.snapshot,soloSlot?.revision??null);
+   lastSavedRevision=game.revision();soloBlocked=false;say(cp.kind==='turn-end'?'Turno salvato.':'Partita salvata.');
+ }catch(e){soloBlocked=true;say('Salvataggio non riuscito. '+(e instanceof Error?e.message:''));}
+ finally{soloBusy=false;app.inert=false;render();}
+}
 function menu(n=3) {
+  if(isSingle){void soloMenu();return;}
   clear();
   const people=options(Array.from({length:10},(_,i)=>[String(i+3),String(i+3)] as const));
   people.value=String(n);people.addEventListener('change',()=>menu(Number(people.value)));
@@ -72,8 +122,10 @@ function menu(n=3) {
 }
 
 function run(work:()=>string|void) {
+  if(isSingle&&(soloBusy||soloBlocked))return;
   try { const result=work();say(result??''); }
   catch(e){say('Operazione non eseguita: '+(e instanceof Error?e.message:'dato non valido'));}
+  if(isSingle&&local?.checkpoint()&&lastSavedRevision!==local.revision()){void saveSoloBoundary();return;}
   render();
 }
 const session=():Session=>({state:local?.isPaused()?'paused':'active'});
@@ -102,21 +154,31 @@ function render() {
   if(!local)return menu();
   const game=local;
   clear();
-  const pub=game.publicView(sector), isTablet=screen==='tablet';
+  if(isSingle&&soloBlocked){
+    app.append(box('local-card',txt('h2','Partita non salvata'),
+      txt('p','Puoi riprovare senza perdere questo turno, oppure tornare all’ultimo salvataggio.'),
+      button('Riprova il salvataggio',()=>void saveSoloBoundary()),button('Torna al salvataggio precedente',()=>{
+        if(window.confirm('Scartare i progressi che non sono stati salvati?')){local=undefined;soloBlocked=false;menu();}
+      })));
+    return;
+  }
+  const pub=game.publicView(sector), isTablet=screen==='tablet'||isSingle;
   const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
   picker.id='trial-view';
   picker.value=screen;
   picker.addEventListener('change',()=>{screen=picker.value;selected=undefined;publicText='';if(screen!=='tablet')narrator?.disable();say('');render();document.getElementById('trial-view')?.focus();});
-  const toolbar=box('local-row',field('Gioca come',picker),
+  const toolbar=box('local-row',...(isSingle?[]:[field('Gioca come',picker)]),
     button(game.isPaused()?'Riprendi':'Pausa',()=>run(()=>{
       if(game.isPaused()){game.setPaused(false);narrator?.release();}
       else {game.setPaused(true);narrator?.suspend();}
-    })),button('Ricomincia la prova',()=>{
-      if(!window.confirm('Chiudere questa prova e ricominciare? I progressi della prova andranno persi.'))return;
+    })),button(isSingle?'Torna al menu della partita singola':'Ricomincia la prova',()=>{
+      if(isSingle?!game.checkpoint()&&!window.confirm('Tornare al menu? Ripartirai dall’ultimo turno salvato.'):
+        !window.confirm('Chiudere questa prova e ricominciare? I progressi della prova andranno persi.'))return;
       narrator?.cancel();local=undefined;publicText='';say('');menu();
     }));
-  if(isTablet)toolbar.append(button('Attiva voce italiana locale',()=>{if(!narrator?.enableFromGesture())say('Voce italiana locale non disponibile. Resta il testo.');}),
-    button('Riascolta',()=>{narrator?.repeatFromGesture();}));
+  if(isTablet)toolbar.append(button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
+    button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator),
+    button('Riascolta',()=>narrator?.requestVoiceFromGesture('repeat'),!narrator));
   const surface=box('local-panes');
   const controls=box('local-panes');
   app.append(toolbar,surface,controls);
@@ -152,10 +214,10 @@ function render() {
       phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:['boundary','navigation'].includes(pub.phase),galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
       messages:game.publicMessages(),choices:game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
-      onCoordinate:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. Confermala dal terminale autorizzato.';}),
+      onCoordinate:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala nelle azioni del personaggio.':'Confermala dal terminale autorizzato.');}),
       onChoice:id=>run(()=>game.boardAction(id))});
     const admin=game.administration();
-    if(admin&&!game.isPaused()){
+    if(!isSingle&&admin&&!game.isPaused()){
       const panel=box('local-card',txt('h2','Amministrazione equipaggio'));
       if(admin.pending){
         const change=admin.pending.change;
@@ -200,8 +262,9 @@ function render() {
       }
       if(publicText)controls.append(txt('p',publicText));
     }
-  } else {
-    const player=screen;
+  }
+  if(!isTablet||isSingle){
+    const player=isSingle?soloId:screen;
     const data=game.personalView(player);
     const units=data?.slots??[];
     const slot=units.find(s=>s.id===selected)??units[0];
@@ -209,8 +272,15 @@ function render() {
       stats:[{label:'PV',value:slot.hp+' / '+slot.maxHp},{label:'Stato',value:slot.life==='active'?'Operativo':'Inattivo'}],
       equipment:[...slot.equipment]}:undefined;
     const actionList:readonly Choice[]=game.phoneChoices(player,slot?.id,selection);
-    const mounted=mountPhone(surface);disposeSurface=mounted.dispose;
-    mounted.update({view:'terminal',title:'Terminale di '+game.playerName(player),session:session(),
+    if(isSingle&&actionList.some(c=>c.id.startsWith('decrypt:'))){
+      const puzzle=options([['memory','Memoria'],['number','Numeri'],['symbols','Simboli'],['logic','Logica']]);
+      puzzle.value=soloPuzzle;puzzle.addEventListener('change',()=>{soloPuzzle=puzzle.value as PuzzleKind;game.setSoloPuzzle(soloPuzzle);});
+      controls.append(field('Tipo di minigioco',puzzle));
+    }
+    const privateSurface=isSingle?box('local-card'):surface;
+    if(isSingle)surface.append(privateSurface);
+    const mounted=mountPhone(privateSurface);const previous=disposeSurface;disposeSurface=()=>{previous?.();mounted.dispose();};
+    mounted.update({view:'terminal',title:isSingle?'Il tuo personaggio':'Terminale di '+game.playerName(player),session:session(),
       characters:units.map(x=>({id:x.id,name:x.label,role:names[x.role]})),
       ...(person?{selected:person}:{}),actions:actionList,messages:game.personalMessages(player)}, {
       onCharacter:id=>{selected=id;render();},
@@ -223,7 +293,7 @@ function render() {
     const dispatch=game.dispatchOptions(player);
     if(dispatch&&dispatch.slots.length&&!game.isPaused()){
       const panel=box('local-card',txt('h2','Componi la spedizione'));
-      const roster=dispatch.slots.map(s=>{const input=document.createElement('input');input.type='checkbox';input.value=s.id;
+      const roster=dispatch.slots.map(s=>{const input=document.createElement('input');input.type='checkbox';input.value=s.id;input.checked=isSingle;
         panel.append(field(s.label,input));return input;});
       const medical=document.createElement('input');medical.type='number';medical.min='0';medical.max=String(dispatch.medical);medical.value='0';
       panel.append(field('Scorte mediche',medical),button('Invia squadra scelta',()=>run(()=>game.dispatch(player,
@@ -258,3 +328,11 @@ void import(new URL('../../local-game/audio/narrator.mjs',import.meta.url).href)
   if(local&&screen==='tablet')render();
 }).catch(()=>{ /* Text projection remains available if speech module fails. */ });
 menu();
+
+if(isSingle&&'serviceWorker' in navigator){
+ const line=document.querySelector<HTMLElement>('#offline-state')!;
+ line.textContent='Preparo il gioco per il prossimo avvio senza connessione…';
+ void navigator.serviceWorker.register('./solo-sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+   line.textContent='Disponibile senza connessione. Per riaprire offline, salva nei preferiti questo indirizzo.';
+ }).catch(()=>{line.textContent='Preparazione offline non riuscita. Il salvataggio resta su questo dispositivo.';});
+}
