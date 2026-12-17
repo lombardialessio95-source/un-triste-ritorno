@@ -92,6 +92,7 @@ export class Narrator {
     const wait=this.voiceDiscovery;
     this.voiceDiscovery=undefined;
     if(wait?.timer!==undefined)this.clearTimer(wait.timer);
+    if(wait?.retry!==undefined)this.clearTimer(wait.retry);
     wait?.stop?.();
   }
   requestVoiceFromGesture(action, {unavailable='Nessuna voce italiana locale. Resta il testo.'}={}) {
@@ -114,8 +115,15 @@ export class Narrator {
     wait.timer=this.setTimer(()=>{
       if(ready()||this.voiceDiscovery!==wait)return;
       this.cancelVoiceDiscovery();this.status(unavailable);
-    },3500);
-    ready(); // close the getVoices / registration race
+    },7000);
+    // Android may populate the list after the tap and browsers need not
+    // deliver a usable voiceschanged notification. Probe only while the
+    // user's request is pending, with a single bounded timer.
+    const recheck=()=>{
+      if(this.voiceDiscovery!==wait||ready())return;
+      wait.retry=this.setTimer(recheck,500);
+    };
+    recheck(); // close the getVoices / registration race
   }
   disable(){this.cancelVoiceDiscovery();this.enabled=false;this.drop();this.status('Solo testo.');}
   ingest(event) { return this.acceptPublic(publicMessage(event)); }
@@ -161,7 +169,7 @@ export class Narrator {
     this.active={it,token,timer:null,watch:null,started:false,unbind:null};
     const safe=fn=>()=>{if(this.active?.token===token) fn();};
     const done=safe(()=>{this.finish();this.status('Voce pronta.');this.pump();});
-    const fail=safe(()=>this.audioError());
+    const fail=event=>{if(this.active?.token===token)this.audioError(event?.error);};
     this.status('Lettura in corso…');
     this.armTimer();
     try {
@@ -171,7 +179,16 @@ export class Narrator {
       else unbind?.();
     } catch {fail();}
   }
-  audioError(){this.disable();this.status('Voce non avviata o interrotta: resta il testo. Riattivala con un gesto.');}
+  audioError(code){
+    this.disable();
+    const hints={
+      'not-allowed':'Il browser ha bloccato l’audio. Tocca di nuovo il pulsante della voce. Il testo resta disponibile.',
+      'language-unavailable':'La lingua italiana non è pronta. Controlla la sintesi vocale nelle impostazioni del dispositivo e riprova.',
+      'voice-unavailable':'La voce selezionata non è pronta. Controlla la sintesi vocale nelle impostazioni del dispositivo e riprova.',
+      'network':'La voce non ha risposto. Controlla la connessione oppure usa una voce locale. Il testo resta disponibile.',
+    };
+    this.status(Object.hasOwn(hints,code)?hints[code]:'Voce non avviata o interrotta: resta il testo. Riattivala con un gesto.');
+  }
   armTimer(){
     const a=this.active;
     if(!a || a.started || this.paused || a.watch) return;

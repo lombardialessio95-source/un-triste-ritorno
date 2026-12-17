@@ -104,7 +104,7 @@ const playerFields=el('player-fields');
 const filledNames:string[]=Array(12).fill('');
 let inviteState:InviteState|undefined,inviteReady=false,activationQueued=false;
 const rejectedAuto=new Set<string>();
-function message(s:string){if(scope.active)status.textContent=s;}
+function message(s:string){if(scope.active){status.textContent=s;el('room-diagnostic').hidden=true;}}
 function playResult(s:string){return s==='accepted'||s==='replay'?'Scelta registrata.':'Scelta non disponibile adesso.';}
 function screen(next:typeof view,focus?:string){
  view=next;for(const id of pages)el(id).hidden=id!==next;
@@ -196,7 +196,7 @@ function draw(){
  const active=!!a?.active,remote=!!m?.active,phase=m?.session.phase;
  el('session-title').textContent=remote&&phase==='waiting'?'Invita i giocatori':remote?'La partita':resuming?'Riprendi la partita':'La campagna è pronta';
  el('session-name').textContent=campaignTitle;
- el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La stanza non è aperta.';
+ el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La partita non è ancora online.';
  document.querySelectorAll<HTMLButtonElement>('#home button,[data-home]').forEach(b=>b.disabled=busy);
  for(const id of ['new-campaign','wizard-back','import-backup'])button(id).disabled=busy||active;
  button('open-campaign').disabled=busy||active||!selected;
@@ -243,7 +243,7 @@ function adopt(next:LocalAuthority,fallbackTitle='Campagna senza nome'){
  a=next;campaignTitle=campaignLabel(a.consolidated)?.name??fallbackTitle;
  void requestPersistentStorage();
 }
-async function catalog(){
+async function catalog(preselect?:string){
  const serial=++catalogRun;
  selected='';el('campaign-list').replaceChildren();el('catalog-status').textContent='Cerco le campagne salvate…';
  screen('resume','resume-title');draw();
@@ -257,8 +257,10 @@ async function catalog(){
    const duplicate=list.some((other,j)=>j!==i&&other.name===row.name&&other.createdAt===row.createdAt);
    const desc=[title,date,row.turn?'Turno '+row.turn:null,duplicate||!row.name?'N. '+(i+1):null,row.older?'Copia precedente disponibile':null].filter(Boolean).join(' · ');
    radio.type='radio';radio.name='saved-campaign';radio.dataset.label=title;
+   if(row.id===preselect){radio.checked=true;selected=row.id;}
    radio.onchange=()=>{selected=row.id;draw();};label.append(radio,document.createTextNode(desc));li.append(label);el('campaign-list').append(li);
   }
+  draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent='Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
 button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');screen('wizard');showStep(0);};
@@ -340,6 +342,7 @@ async function openRoom(){
 async function invitePlayers(){
  if(!scope.active||!a?.active)return;
  screen('session-panel','session-title');
+ const campaignId=a.ticket.campaignId;
  const diag=el('room-diagnostic');diag.hidden=true;
  try{
   if(!m?.active)await openRoom();
@@ -348,7 +351,7 @@ async function invitePlayers(){
  }catch(e){
   message(openingMessage(e));
   if(e instanceof RoomOpeningError){diag.textContent='Dettaglio: '+e.stage+'/'+e.reason;diag.hidden=false;}
-  if(!a?.active){a=undefined;void catalog();}
+  if(!a?.active){a=undefined;void catalog(campaignId);}
  }
 }
 async function prepareInvite(rotation=false){

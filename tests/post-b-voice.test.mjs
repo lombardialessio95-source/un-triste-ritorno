@@ -77,8 +77,40 @@ test('Local preferred; online needs consent; public only, no repeats, pause/rese
  controller.close();assert.equal(work.size,0);
 });
 
+test('Late Italian voice without a notification; activation blocked, then retried by a tap',()=>{
+ const {controller,nodes,synthesis,work}=browserFake();
+ controller.update(intro('episode'),false);
+ nodes.test.onclick();
+ const pendingProbe=[...work.values()].at(-1);
+ assert.equal(work.size,2);
+ synthesis.available=[voice('Italiano')];
+ pendingProbe(); // no voiceschanged event
+ assert.equal(synthesis.spoken.length,1);
+ synthesis.spoken[0].onerror({error:'not-allowed'});
+ assert.match(nodes.status.textContent,/ha bloccato l’audio/);
+ assert.equal(nodes.toggle['aria-pressed'],'false');
+ assert.ok(nodes.text.textContent);
+ assert.equal(work.size,0);
+ nodes.test.onclick();
+ assert.equal(synthesis.spoken.length,2);
+ synthesis.spoken[1].onend();
+ assert.match(nodes.status.textContent,/pronta/);
+ nodes.test.onclick();
+ synthesis.spoken[2].onerror({error:'language-unavailable'});
+ assert.match(nodes.status.textContent,/lingua italiana non è pronta/);
+ synthesis.available=[];
+ nodes.test.onclick();
+ const staleProbe=[...work.values()].at(-1);
+ controller.reset();
+ assert.equal(work.size,0);
+ synthesis.available=[voice('Tardiva')];
+ staleProbe();
+ assert.equal(synthesis.spoken.length,3);
+ controller.close();
+});
+
 test('Tablet entry page in Chromium: consent, click to test, voiceschanged and Italian fallback',async t=>{
- const {chromium}=await import('playwright');
+ const {chromium,devices}=await import('playwright');
  const root=fileURLToPath(new URL('../dist/',import.meta.url));
  const mime={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml'};
  const server=createServer(async(req,res)=>{
@@ -94,30 +126,30 @@ test('Tablet entry page in Chromium: consent, click to test, voiceschanged and I
  const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']});
  t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width:390,height:844}});
+ const page=await browser.newPage(devices['Pixel 7']);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.routeWebSocket(/.*/,socket=>{errors.push('unexpected websocket');socket.close();});
  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(errors.push('unexpected external request'),route.abort()));
  await page.addInitScript(()=>{
   window.voicePlayed=[];
   const synth=Object.assign(new EventTarget(),{available:[],getVoices(){return this.available;},
-   speak(u){window.voicePlayed.push({text:u.text,name:u.voice.name});u.onstart?.();u.onend?.();},cancel(){},pause(){},resume(){}});
+   speak(u){window.voicePlayed.push({text:u.text,name:u.voice.name,activated:navigator.userActivation.hasBeenActive});u.onstart?.();u.onend?.();},cancel(){},pause(){},resume(){}});
   Object.defineProperty(window,'speechSynthesis',{value:synth});
   window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
  });
  await page.goto(origin+'/game-tablet.html');
  await page.getByText('Voce e narrazione',{exact:true}).click();
- await page.getByRole('button',{name:'Prova voce',exact:true}).click();
+ await page.getByRole('button',{name:'Prova voce',exact:true}).tap();
  await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.includes('cercando'));
  await page.evaluate(()=>{
   speechSynthesis.available=[{name:'Locale italiano',voiceURI:'local',lang:'it-IT',localService:true}];
   speechSynthesis.dispatchEvent(new Event('voiceschanged'));
  });
- assert.deepEqual(await page.evaluate(()=>window.voicePlayed.map(x=>x.name)),['Locale italiano']);
+ assert.deepEqual(await page.evaluate(()=>window.voicePlayed.map(x=>[x.name,x.activated])),[['Locale italiano',true]]);
  assert.equal(await page.getByRole('button',{name:'Attiva narrazione'}).getAttribute('aria-pressed'),'false');
  await page.evaluate(()=>{speechSynthesis.available=[{name:'Voce del browser',voiceURI:'remote',lang:'it-IT',localService:false}];});
  await page.getByRole('checkbox',{name:/Consenti voci/}).check();
- await page.getByRole('button',{name:'Prova voce',exact:true}).click();
+ await page.getByRole('button',{name:'Prova voce',exact:true}).tap();
  assert.deepEqual(await page.evaluate(()=>window.voicePlayed.map(x=>x.name)),['Locale italiano','Voce del browser']);
  // The preexisting trial uses the same late-voice path, but stays local-only.
  await page.goto(origin+'/local-game/index.html');

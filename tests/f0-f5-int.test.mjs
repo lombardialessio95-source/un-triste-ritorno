@@ -10,7 +10,7 @@ const faultAdapter=`
 import {openGame as original} from './firebase-sdk.mjs';
 export async function openGame(role,active){
  const t=await original(role,active);
- globalThis.f6={next:null,dropRead:false,faults:[],tablet:t};
+ globalThis.f6={next:null,dropRead:false,faults:[],tablet:t,holdInbox:false};
  return {...t,update:async(path,values)=>{
   const f=globalThis.f6,mode=f.next;
   if(!values.gamePublic||!mode||(mode==='receipt'&&!Object.keys(values).some(k=>k.startsWith('gameReceipts/'))))return t.update(path,values);
@@ -20,6 +20,7 @@ export async function openGame(role,active){
   f.dropRead=true;
   throw Error('Test: injected missing write confirmation');
  },readServer:async(path,signal)=>{
+  while(globalThis.f6.holdInbox&&path.endsWith('/gameInbox')&&!signal?.aborted)await new Promise(r=>setTimeout(r,20));
   if(globalThis.f6.dropRead&&path.endsWith('/gamePublic')){
    globalThis.f6.dropRead=false;throw Error('Test: injected first readback loss');
   }
@@ -27,10 +28,25 @@ export async function openGame(role,active){
  }};
 }
 `;
+const slowPhoneAdapter=`
+import {openGame as original} from './firebase-sdk.mjs';
+export async function openGame(role,active){
+ const t=await original(role,active);
+ globalThis.postBCPhone={ack:null};
+ return {...t,write:async(path,value)=>{
+  if(path.includes('/gameAcks/')){
+   while(globalThis.postBCPhone.ack&&value!==globalThis.postBCPhone.ack)await new Promise(r=>setTimeout(r,20));
+  }
+  return t.write(path,value);
+ }};
+}
+`;
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
-test('F6-C: real tablet and three phones, lost publication before and after commit, pause, replacement and durable backup',{timeout:180000},async()=>{
+test('POST-B-C: Chromium tablet and three phones; slow view ACK, simultaneous votes and F6 recovery',{timeout:180000},async()=>{
  const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!path.startsWith(root+sep))return res.writeHead(403).end();const name=path.slice(root.length);
-    const body=name==='/network/f6-test-transport.mjs'?faultAdapter:name==='/ui/game-tablet.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/f6-test-transport.mjs'):await readFile(path);
+    const body=name==='/network/f6-test-transport.mjs'?faultAdapter:name==='/network/postbc-slow-phone.mjs'?slowPhoneAdapter
+      :name==='/ui/game-phone.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/postbc-slow-phone.mjs')
+      :name==='/ui/game-tablet.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/f6-test-transport.mjs'):await readFile(path);
     res.writeHead(200,{'Content-Type':mime[extname(path)]??'application/octet-stream'}).end(body);}catch{res.writeHead(404).end();}});
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
@@ -78,20 +94,33 @@ test('F6-C: real tablet and three phones, lost publication before and after comm
   await tablet.evaluate(()=>{f6.next='disconnect';});
   await hit(tablet,'Inizia il primo turno');
   await retryPublication(true);
-  await hit(tablet,'Vai all’ammutinamento');await hit(tablet,'Apri la consultazione');
-  async function vote(p){
-   for(let attempt=0;attempt<4;attempt++){
-    const b=p.getByRole('button',{name:'Non chiedere ammutinamento',exact:true});
-    await b.click({timeout:20000});
-    await wait(async()=>await p.locator('#surface').getAttribute('data-ready')==='true','vote receipt and aligned view');
-    if(await b.count()===0)return;
-   }
-   throw Error('Vote not consolidated');
-  }
-  await vote(phones[1]);
-  const voted=await phones[1].locator('#surface').getAttribute('data-stamp');
-  await wait(async()=>await phones[2].locator('#surface').getAttribute('data-stamp')===voted&&await phones[2].locator('#surface').getAttribute('data-ready')==='true','second voter fresh view');
-  await vote(phones[2]);
+  await wait(async()=>await phones[2].locator('#surface').getAttribute('data-ready')==='true','third phone restored before delayed view');
+  // The phone is still connected and generation-aligned; only its
+  // acknowledgement of each fresh gameplay view is intentionally late.
+  const before=await phones[2].locator('#surface').getAttribute('data-stamp');
+  assert.ok(before);
+  await phones[2].evaluate(stamp=>{postBCPhone.ack=stamp;},before);
+  await hit(tablet,'Vai all’ammutinamento');
+  await wait(async()=>await phones[2].locator('#surface').getAttribute('data-ready')==='false','third phone delayed ACK');
+  await hit(tablet,'Apri la consultazione');
+  assert.equal(await phones[2].locator('#surface').getAttribute('data-ready'),'false');
+  await phones[2].evaluate(()=>{postBCPhone.ack=null;});
+  const noVote='Non chiedere ammutinamento';
+  await wait(async()=>(await Promise.all(phones.slice(1).map(p=>p.getByRole('button',{name:noVote,exact:true}).isEnabled().catch(()=>false)))).every(Boolean),'both voters ready');
+  const stamp=await phones[1].locator('#surface').getAttribute('data-stamp');
+  assert.equal(await phones[2].locator('#surface').getAttribute('data-stamp'),stamp);
+  // Pause only the host's read of the inbox so both normal phone writes
+  // reach Firebase against the same projection before either is applied.
+  await tablet.evaluate(()=>{f6.holdInbox=true;});
+  try{
+   await Promise.all(phones.slice(1).map(p=>hit(p,noVote)));
+   const count=async()=>await tablet.evaluate(async({room,stamp})=>{
+    const inbox=await f6.tablet.readServer('rooms/'+room+'/gameInbox');
+    return Object.values(inbox??{}).flatMap(Object.values).filter(x=>x.stamp===stamp&&JSON.parse(x.payload).id==='request:no').length;
+   },{room,stamp});
+   await wait(async()=>await count()===2,'two votes queued on same stamp');
+  }finally{await tablet.evaluate(()=>{f6.holdInbox=false;});}
+  await wait(async()=>(await Promise.all(phones.slice(1).map(p=>p.locator('#status').textContent()))).every(s=>s==='Scelta confermata.'),'both original votes confirmed without reentry');
   await hit(tablet,'Consolida esito');await hit(tablet,'Prosegui: Procedure di bordo');
   // Keep deterministic destination kind (merchant), but avoid the hidden winner
   // by using the trusted consolidated tablet archive solely in the test.

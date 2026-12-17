@@ -444,6 +444,35 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    return reason('riprendere dal passaggio mostrato');
  }
+ // Only explicitly stable simultaneous decisions can survive a new
+ // projection. These fingerprints stay in the tablet's RAM.
+ function parallelChoices(player:ID):ReadonlyMap<string,string>{
+   const w=now(),m=mod(),current=w.campaign;
+   const result=new Map<string,string>();
+   const voting=m.people.mutiny;
+   if(current.phase==='mutiny'&&voting?.turn===current.turn&&['request','election'].includes(voting.stage)){
+     const context=JSON.stringify(['mutiny',current.turn,voting.stage,voting.commander,voting.electorate,voting.candidates]);
+     for(const slot of [undefined,...current.slots.filter(x=>x.controller===player).map(x=>x.id)])
+       for(const option of phoneChoices(player,slot)){
+         if(!option.disabled && (voting.stage==='request' ? option.id.startsWith('request:') : option.id.startsWith('vote:')))
+           result.set(JSON.stringify([slot??null,option.id]),context);
+       }
+   }
+   if((current.phase==='encounter'||current.phase==='return')&&m.exp?.status==='active'&&!m.exp.retreat){
+     for(const battle of m.battles){
+       if(battle.forcedRetreat||combatRoundSealed(battle))continue;
+       for(const slot of current.slots){
+         if(slot.controller!==player||slot.life!=='active'||slot.unavailable||!battle.active.includes(slot.id)||
+             battle.choices.some(c=>c.slot===slot.id))continue;
+         const context=JSON.stringify(['combat',current.turn,current.phase,m.exp.dungeon.id,battle.id,battle.round,battle.active,battle.enemies]);
+         for(const option of phoneChoices(player,slot.id))
+           if(!option.disabled&&(option.id==='defend'||/^(attack|ability|flee):/.test(option.id)))
+             result.set(JSON.stringify([slot.id,option.id]),context);
+       }
+     }
+   }
+   return result;
+ }
  function publicMessages() {
    const w=now(),m=mod(), lines:{title:string;text:string}[]=[];
    const e=publicEvent();
@@ -477,7 +506,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
-   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,publicMessages,personalMessages,publicDungeon,
+   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
    answer:(p:ID,clue:ID,answer:unknown)=>submit(p,{kind:'answer',clue,answer}),

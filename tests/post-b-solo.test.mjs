@@ -71,7 +71,7 @@ test('POST-11 model: an ordinary event supplies a clue; all four real puzzles ca
  }
 });
 
-test('POST-11 Chromium: start from menu, land, collect fuel, fight, save turn and resume with network off',async t=>{
+test('POST-11 Chromium: complete three turns with combat and events; resume checkpoints offline',async t=>{
  const server=createServer(async(req,res)=>{
    try{
      const path=resolve(folder,'.'+new URL(req.url,'http://127.0.0.1').pathname);
@@ -138,13 +138,39 @@ test('POST-11 Chromium: start from menu, land, collect fuel, fight, save turn an
  await hit('Riprendi partita singola');
  await hit('Apri il turno seguente');
  assert.ok(await page.getByRole('heading',{name:'Turno 2',exact:true}).count());
- await hit('Avanza passaggi automatici');
- await hit('119 · candidata');await hit('Proponi 119');await hit('Estrai evento');
- assert.ok(await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).count());
+ const savedTurn=()=>page.evaluate(async()=>{
+   const {readSoloSave}=await import('/game/f5/solo-save.js');
+   const saved=await readSoloSave();
+   return [saved.snapshot.campaign.turn,saved.revision];
+ });
+ const checkpoint1=await savedTurn();assert.equal(checkpoint1[0],1);
+ async function eventTurn(coordinate, title) {
+   await hit('Avanza passaggi automatici');
+   await hit(coordinate+' · candidata');await hit('Proponi '+coordinate);
+   await hit('Estrai evento');
+   await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).waitFor();
+   await page.getByText(title,{exact:true}).first().waitFor();
+ }
+ async function finishTurn(){
+   await hit('Concludi evento verificato');
+   await hit('Termina attività di bordo');
+   await hit('Intercetta trasmissione');await hit('Vai al rientro');await hit('Prosegui: Rientro');
+   await hit('Conferma fine turno');await hit('Avanza passaggi automatici');
+   await page.getByText('Turno salvato.',{exact:true}).waitFor();
+ }
+ await eventTurn('119','Il debito alieno');
  // Closing mid-turn discards only unconsolidated work, not the last full turn.
  await page.reload();await hit('Riprendi partita singola');
  assert.equal(await page.getByRole('button',{name:'Apri il turno seguente',exact:true}).count(),1);
- assert.ok(await page.getByRole('heading',{name:'Turno 1',exact:true}).count());
+ assert.deepEqual(await savedTurn(),checkpoint1);
+ await hit('Apri il turno seguente');await eventTurn('119','Il debito alieno');await hit('Evento: decline');await finishTurn();
+ const checkpoint2=await savedTurn();assert.equal(checkpoint2[0],2);assert.notEqual(checkpoint2[1],checkpoint1[1]);
+ await hit('Apri il turno seguente');await eventTurn('125','Tempesta ionica');await finishTurn();
+ const checkpoint3=await savedTurn();assert.equal(checkpoint3[0],3);assert.notEqual(checkpoint3[1],checkpoint2[1]);
+ await page.reload();await hit('Riprendi partita singola');
+ assert.deepEqual(await savedTurn(),checkpoint3);
+ await hit('Apri il turno seguente');
+ await page.getByRole('heading',{name:'Turno 4',exact:true}).waitFor();
  assert.deepEqual(problems,[]);
  assert.deepEqual(traffic.filter(url=>!url.startsWith(origin)||url.includes('/network/')||url.includes('firebase')),[]);
 });

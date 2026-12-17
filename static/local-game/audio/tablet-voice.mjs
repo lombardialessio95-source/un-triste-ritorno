@@ -23,7 +23,7 @@ export function setupTabletVoice({test,toggle,online,text,status},win=window){
     if(sessionPaused){inform('La partita è in pausa. La narrazione resta disponibile come testo.');return;}
     narrator.requestVoiceFromGesture(action,{unavailable:online.checked?
       'Nessuna voce italiana disponibile. Resta il testo.':
-      'Nessuna voce italiana locale. Puoi consentire le voci online del browser o leggere il testo.'});
+      'Nessuna voce italiana locale. Controlla l’italiano nelle impostazioni di sintesi vocale del dispositivo, oppure consenti le voci online del browser. Il testo resta disponibile.'});
   };
   test.onclick=()=>requestVoice('test');
   toggle.onclick=()=>{

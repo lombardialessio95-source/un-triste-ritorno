@@ -32,8 +32,10 @@ test('POST-B: recover opening, QR, three phones, repeat invite, replacement and 
   assert.match(await p.locator('#campaign-status').textContent(),/campagna è salvata/);
   assert.equal(await p.locator('#room-invite').isVisible(),false);
   assert.equal(await p.locator('#campaign-list input').count(),1);
+  assert.equal(await p.locator('#campaign-list input').first().isChecked(),true);
+  assert.equal(await p.locator('#room-diagnostic').isVisible(),true);
   block=false;
-  await p.locator('#campaign-list input').first().check();await p.locator('#open-campaign').click();
+  await p.locator('#open-campaign').click();
   const share=async()=>{await p.locator('#share-invite').click({timeout:9500}).catch(async e=>{throw Error((await p.locator('body').innerText()).slice(0,1000),{cause:e});});await p.locator('#invite-link').waitFor({state:'visible'});return p.locator('#invite-link').inputValue();};
   const url=await share();assert.match(url,/#invito=[a-f0-9]{32}$/);
   assert.equal(await p.locator('#invite-qr svg').count(),1);

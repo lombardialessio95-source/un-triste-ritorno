@@ -85,7 +85,7 @@ export class ManagedSession{
   if(!registryEqual(actual,this.remote)){void this.close();throw Error('Remote authority superseded');}
  }
  static async open(t:Transport,a:LocalAuthority,changed:(phase:Phase,remaining:number,detail:string)=>void=()=>{},timeout=5000):Promise<ManagedSession>{
-  if(!a.active||!a.consolidated.players||a.snapshot.session.counter!==0||a.saveBlocked)throw Error('A fresh verified roster is required');
+  if(!a.active||!a.consolidated.players||a.snapshot.session.counter!==0||a.saveBlocked)throw new RoomOpeningError('local',Error('A fresh verified roster is required'));
   const ticket=a.ticket,path='campaignSessions/'+ticket.campaignId;
   let managed:ManagedSession|undefined,stage:OpeningStage='local';
   try{
@@ -104,10 +104,11 @@ export class ManagedSession{
    stage='room';
    await a.assertCurrent();
    const initial=initialSession(ticket.epoch),root=roomRoot(remote.room);
-   try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial,...(a.consolidated.schema===4?{gameMode:true,...(a.consolidated.generation>0?{gameContinuation:true}:{})}:{})}),timeout);}catch{/* exact readback */}
-   const [owner,pub,session,mode,current]=await Promise.all(['ownerUid','public','session','gameMode'].map(p=>readAuthoritative(t,root+'/'+p,timeout)).concat(readAuthoritative(t,path,timeout)));
+   let roomFailure:unknown;
+   try{await bounded(t.write(root,{ownerUid:t.uid,campaignId:ticket.campaignId,public:{epoch:ticket.epoch,counter:0},session:initial,...(a.consolidated.schema===4?{gameMode:true,...(a.consolidated.generation>0?{gameContinuation:true}:{})}:{})}),timeout);}catch(e){roomFailure=e;}
+   const [owner,pub,session,mode,current]=await Promise.all(['ownerUid','public','session','gameMode'].map(p=>readAuthoritative(t,root+'/'+p,timeout)).concat(readAuthoritative(t,path,timeout))).catch(e=>{throw roomFailure??e;});
    if(owner!==t.uid||(a.consolidated.schema===4?mode!==true:mode!==null)||!pub||typeof pub!=='object'||(pub as {epoch?:string}).epoch!==ticket.epoch||(pub as {counter?:number}).counter!==0||
-      !session||typeof session!=='object'||(session as {revision?:string}).revision!==initial.revision||!registryEqual(current,remote))throw Error('New room not confirmed');
+      !session||typeof session!=='object'||(session as {revision?:string}).revision!==initial.revision||!registryEqual(current,remote))throw roomFailure??Error('New room not confirmed');
    await a.assertCurrent();
    managed=new ManagedSession(t,a,remote,changed,timeout);
    const m=managed;

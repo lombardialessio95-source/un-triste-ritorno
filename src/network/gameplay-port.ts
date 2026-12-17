@@ -33,6 +33,7 @@ export interface GameplayPort {
   publicView():unknown;
   personalView(playerId:string):unknown;
   checkpoint():DomainBoundary|null;
+  parallelChoices?(playerId:string):ReadonlyMap<string,string>;
 }
 // The authority must read the binding, membership and admission from the
 // authenticated transport, not from a player-provided identity.
@@ -113,6 +114,10 @@ export class GameplayBridge {
   get canCheckpoint(){return !this.failed&&!this.busy&&this.engine.checkpoint()!==null;}
   hostView():Json{const port=this.engine as GameplayPort&{hostView?:()=>unknown};return copyJson(port.hostView?.()??{});}
   tabletView():Json{return copyJson(this.engine.publicView());}
+  parallelChoices(binding:VerifiedBinding):ReadonlyMap<string,string>{
+    if(!this.authorized(binding))throw Error('Binding not aligned');
+    return this.engine.parallelChoices?.(binding.playerId)??new Map();
+  }
   phoneView(binding:VerifiedBinding):Json{
     if(!this.authorized(binding))throw Error('Binding not aligned');
     return copyJson({public:this.engine.publicView(),personal:this.engine.personalView(binding.playerId)});
