@@ -40,6 +40,7 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
   }
   const tc=await context(tabletBrowser,{width:1250,height:850}),pc=await context(phoneBrowser,{width:390,height:844});
   tablet=await tc.newPage();const phone=await pc.newPage();
+  await tc.addInitScript(()=>{const original=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=x=>x instanceof Uint32Array&&x.length===1?(x[0]=9,x):original(x);});
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
   await tablet.goto(origin+'/index.html');await tablet.getByRole('link',{name:/Demo con tablet e telefono/}).click();await tablet.waitForLoadState('load');
   await tablet.locator('#choose-new').click();await tablet.locator('#campaign-name').fill('Demo banco');
@@ -81,31 +82,37 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
     return JSON.parse(rows[0].proof);
    }finally{db.close();}
   });
-  const control=async n=>tablet.getByText('Comanda Compagno '+n,{exact:true}).click();
   const playTurn=async n=>{
    await hit(tablet,n===1?'Inizia il primo turno':'Apri il turno seguente');
-   await hit(tablet,'Vai all’ammutinamento');await hit(tablet,'Apri la consultazione');
-   const no='Non chiedere ammutinamento';
-   await wait(async()=> (await Promise.all(peers().map(f=>f.getByRole('button',{name:no,exact:true,includeHidden:true}).isEnabled()))).every(Boolean),'both virtual votes ready');
-   if(n===1){await control(1);await hit(peers()[0],no);await control(1);}
-   const remaining=n===1?[peers()[1]]:peers();
-   await wait(async()=> (await Promise.all(remaining.map(ready))).every(Boolean),'remaining voters aligned');
-   await hit(tablet,'Rispondi con i compagni');
-   await hit(tablet,'Consolida esito');await hit(tablet,'Prosegui: Procedure di bordo');
    const before=await save(),g=before.domain.snapshot.galaxy;
-   const dest=Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&!g.visited.includes(c));
+   const dest=n===1?'111':
+    Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&!g.visited.includes(c));
    assert.match(dest,/^[1-9]{3}$/);
-   await wait(async()=>await ready(phone)&&await phone.getByLabel('Coordinata',{exact:true}).isVisible(),'real phone ready');
-   const field=phone.getByLabel('Coordinata',{exact:true});
-   await wait(async()=>{if(await field.inputValue()===dest)return true;await field.fill(dest,{timeout:1000});return false;},'destination field');
-   await hit(phone,'Proponi rotta');
-   const merchant=tablet.getByRole('button',{name:'Vai alle attività di bordo',exact:true});
-   await wait(async()=>await merchant.isEnabled().catch(()=>false)&&await merchant.count()>0,'route applied');
-   for(const action of ['Vai alle attività di bordo','Termina attività di bordo','Intercetta trasmissione','Vai al rientro','Prosegui: Rientro'])await hit(tablet,action);
+   await wait(async()=>await ready(phone)&&await phone.getByRole('group',{name:'Settori galattici'}).isVisible(),'automatic votes accepted and captain has the map');
+   assert.equal(await phone.getByLabel('Coordinata',{exact:true}).count(),0);
+   if(n===1&&process.env.POST16_DEMO_SHOT)await phone.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-rotta.png')});
+   await hit(phone,'Settore '+dest[0]);await hit(phone,dest+' · candidata');
+   await hit(phone,'Conferma rotta');
+   if(n===1){
+    const sheet=phone.getByRole('group',{name:'Squadra di sbarco'});
+    await sheet.waitFor();
+    await sheet.getByRole('button',{name:'Comandante',exact:true}).click();
+    await hit(phone,'Invia e sbarca');
+    await tablet.getByText('Mappa esplorata',{exact:true}).waitFor();
+    assert.ok(await tablet.locator('#game-dungeon').isVisible());
+    if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
+    await hit(phone,'Entra in d1_r1');await hit(phone,'Entra in d1_r2');await hit(phone,'Raccogli fuel');
+    await hit(phone,'Entra in d1_r3');
+    if(process.env.POST16_DEMO_SHOT){await phone.getByRole('button',{name:'Attacca d1_r3_foe0 · 30 PV',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
+    await hit(phone,'Attacca d1_r3_foe0 · 30 PV');
+    await hit(phone,'Attacca d1_r3_foe0 · 10 PV');
+    for(const action of ['Entra in d1_r2','Entra in d1_r1','Entra in d1_r0','Rientra sulla nave'])await hit(phone,action);
+
+   }
+   for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro'])await hit(tablet,action);
    await hit(phone,'Conferma fine turno');
-   for(const action of ['Prosegui: Penalità dello specchio','Prosegui: Debito alieno','Prosegui: Recupero del carburante','Verifica condizioni finali','Prosegui: Scadenze','Consolida il turno'])await hit(tablet,action);
    await wait(async()=> (await save()).generation===n,'demo local checkpoint');
-   const after=await save();assert.equal(after.domain.snapshot.campaign.ship.fuel,before.domain.snapshot.campaign.ship.fuel-1);
+   const after=await save();assert.equal(after.domain.snapshot.campaign.ship.fuel,before.domain.snapshot.campaign.ship.fuel-(n===1?0:1));
   };
   await playTurn(1);
   const checkpoint=await save();
@@ -119,7 +126,7 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
   assert.notEqual((await registered()).room,reg.room);
   await tablet.locator('#begin-managed').click();await playTurn(2);
   assert.equal((await save()).generation,2);
-  console.log('Verified four identities, two turns, real SDK receipts and resumed save.');
+  console.log('Verified four identities, loyal auto votes, two turns of demo with dungeon combat/loot, real SDK receipts and resumed save.');
   const normal=tablet;
   const response=await normal.goto(origin+'/game-tablet.html');
   assert.equal(response?.status(),200);

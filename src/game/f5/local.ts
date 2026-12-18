@@ -1,3 +1,4 @@
+import {expeditionForm} from '../../ui/f5/expedition-form.js';
 import { mountPhone, mountTablet } from '../../ui/f5/index.js';
 import type { Choice, PhoneCharacter, Resource, Session, SectorId } from '../../ui/f5/index.js';
 import type { Coordinate, Digit, PuzzleKind } from '../f2/index.js';
@@ -19,7 +20,7 @@ const portrait={commander:1,firstOfficer:2,engineer:3,communications:4,security:
 const endings={WIN:1,LOSS_FUEL:2,LOSS_HULL:3,LOSS_CREW:4,LOSS_DEBT:5} as const;
 let voiceURI='',volume=1,rate=1,sessionIndex=0;
 let soloPuzzle:PuzzleKind='memory';
-type Audio= {ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
+type Audio= {ingestGuide(turn:number,phase:string):boolean;ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
  repeatFromGesture():boolean;requestVoiceFromGesture(action:'activate'|'repeat'|'test'):void;suspend():void;release():void;disable():void;skip():boolean;cancel():void;
  changeEpoch(epoch:string):boolean;voices():readonly SpeechSynthesisVoice[];
  settings(opts:{voiceURI:string;volume:number;rate:number}):void;};
@@ -90,6 +91,7 @@ async function saveSoloBoundary(){
  finally{soloBusy=false;app.inert=false;render();}
 }
 function menu(n=3) {
+  document.body.classList.remove('post16-local-playing');
   if(isSingle){void soloMenu();return;}
   clear();
   const people=options(Array.from({length:10},(_,i)=>[String(i+3),String(i+3)] as const));
@@ -149,9 +151,24 @@ const audioConfig=()=> {
     button('Salta frase',()=>narrator?.skip()),button('Ferma la voce',()=>narrator?.cancel())));
   return boxEl;
 };
+let pendingAutomatic=false;
+let lastAutomatic:{game:NonNullable<typeof local>;revision:number;choice:string}|undefined;
+function scheduleLocalStep(game:NonNullable<typeof local>){
+ const choice=game.automaticStep(),revision=game.revision();
+ if(screen!=='tablet'&&!isSingle||document.visibilityState==='hidden'||pendingAutomatic||soloBlocked||game.isPaused()||!choice||
+    lastAutomatic?.game===game&&lastAutomatic.revision===revision&&lastAutomatic.choice===choice)return;
+ pendingAutomatic=true;
+ queueMicrotask(()=>{
+  pendingAutomatic=false;
+  if(local!==game||screen!=='tablet'&&!isSingle||document.visibilityState==='hidden'||soloBlocked||game.isPaused()||game.revision()!==revision)return;
+  lastAutomatic={game,revision,choice};
+  run(()=>game.boardAction(choice));
+ });
+}
 function render() {
   if(!local)return menu();
   const game=local;
+  document.body.classList.add('post16-local-playing');
   clear();
   if(isSingle&&soloBlocked){
     app.append(box('local-card',txt('h2','Partita non salvata'),
@@ -162,11 +179,13 @@ function render() {
     return;
   }
   const pub=game.publicView(sector), isTablet=screen==='tablet'||isSingle;
+  if(pub.phase!=='navigation')selection=undefined;
+  scheduleLocalStep(game);
   const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
   picker.id='trial-view';
   picker.value=screen;
   picker.addEventListener('change',()=>{screen=picker.value;selected=undefined;publicText='';if(screen!=='tablet')narrator?.disable();say('');render();document.getElementById('trial-view')?.focus();});
-  const toolbar=box('local-row',...(isSingle?[]:[field('Gioca come',picker)]),
+  const toolbar=box('local-row local-toolbar',...(isSingle?[]:[field('Gioca come',picker)]),
     button(game.isPaused()?'Riprendi':'Pausa',()=>run(()=>{
       if(game.isPaused()){game.setPaused(false);narrator?.release();}
       else {game.setPaused(true);narrator?.suspend();}
@@ -178,8 +197,8 @@ function render() {
   if(isTablet)toolbar.append(button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
     button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator),
     button('Riascolta',()=>narrator?.requestVoiceFromGesture('repeat'),!narrator));
-  const surface=box('local-panes');
-  const controls=box('local-panes');
+  const surface=box('local-panes local-surface');
+  const controls=box('local-panes local-controls');
   app.append(toolbar,surface,controls);
   if(isTablet) {
     toolbar.after(audioConfig());
@@ -205,7 +224,14 @@ function render() {
       narrator?.ingest({scope:'public',confirmed:true,epoch:'local-'+sessionIndex,occurrence:'opening',key:'OPEN',line:0,phase:'public',args:{}});
       if(publicText)controls.append(txt('p',publicText));
     }
-    if(game.autoAvailable()&&!game.isPaused())toolbar.append(button('Avanza passaggi automatici',()=>run(()=>game.continueAutomatic())));
+
+    if(!game.isPaused()&&!(pub.phase==='boundary'&&pub.turn===1&&!pub.journal.length)){
+      const rooms=game.publicDungeon().rooms;
+      const landed=rooms.some(r=>r.visibility==='known'&&r.occupants?.length);
+      const fight=rooms.some(r=>r.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
+      narrator?.ingestGuide(pub.turn,pub.phase==='encounter'&&landed?(fight?'combat':'expedition'):pub.phase);
+      if(publicText)controls.append(txt('p',publicText));
+    }
     const mounted=mountTablet(surface);disposeSurface=mounted.dispose;
     const ships:readonly Resource[]=[{label:'Scafo',value:pub.ship.hull+' / 100',icon:'hull'},{label:'Carburante',value:String(pub.ship.fuel),icon:'fuel'},
       {label:'Materiali',value:String(pub.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(pub.ship.medical),icon:'medical'}];
@@ -213,7 +239,7 @@ function render() {
       phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:['boundary','navigation'].includes(pub.phase),galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
       messages:game.publicMessages(),choices:game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
-      onCoordinate:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala nelle azioni del personaggio.':'Confermala dal terminale autorizzato.');}),
+      onCoordinate:pub.phase!=='navigation'?undefined:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala nelle azioni del personaggio.':'Confermala dal terminale autorizzato.');}),
       onChoice:id=>run(()=>game.boardAction(id))});
     const admin=game.administration();
     if(!isSingle&&admin&&!game.isPaused()){
@@ -243,8 +269,9 @@ function render() {
       controls.append(panel);
     }
     const extra=game.publicDungeon();
-    if(extra.rooms.length){
-      const dungeon=mountTablet(controls);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
+    if(pub.phase==='encounter'&&extra.rooms.some(r=>r.visibility==='known'&&r.occupants?.length)){
+      const map=box('local-map');surface.append(map);
+      const dungeon=mountTablet(map);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
       dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra.rooms,paths:extra.paths},{});
 
     }
@@ -284,20 +311,8 @@ function render() {
       onCharacter:id=>{selected=id;render();},
       onAction:id=>run(()=>game.phoneAction(player,slot?.id,id,selection)),
     });
-    if(pub.phase==='navigation'&&!game.isPaused()){
-      const route=document.createElement('input');route.value=selection??'';route.inputMode='numeric';route.maxLength=3;
-      controls.append(box('local-row',field('Coordinata proposta',route),button('Proponi rotta',()=>run(()=>game.propose(player,route.value)))));
-    }
     const dispatch=game.dispatchOptions(player);
-    if(dispatch&&dispatch.slots.length&&!game.isPaused()){
-      const panel=box('local-card',txt('h2','Componi la spedizione'));
-      const roster=dispatch.slots.map(s=>{const input=document.createElement('input');input.type='checkbox';input.value=s.id;input.checked=isSingle;
-        panel.append(field(s.label,input));return input;});
-      const medical=document.createElement('input');medical.type='number';medical.min='0';medical.max=String(dispatch.medical);medical.value='0';
-      panel.append(field('Scorte mediche',medical),button('Invia squadra scelta',()=>run(()=>game.dispatch(player,
-        roster.filter(x=>x.checked).map(x=>x.value),medical.valueAsNumber))));
-      controls.append(panel);
-    }
+    if(dispatch)surface.prepend(expeditionForm(dispatch,!game.isPaused(),new Map(),(slots,medical)=>run(()=>game.dispatch(player,slots,medical)),isSingle,'Invia e sbarca'));
     for(const challenge of data?.challenges??[]){
       const panel=box('local-card',txt('h2','Decifrazione'));
       const value=challenge.puzzle;

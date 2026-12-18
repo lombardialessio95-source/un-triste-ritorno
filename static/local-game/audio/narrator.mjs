@@ -65,6 +65,27 @@ export function browserAdapter(win=window) {
   };
   return boundary;
 }
+const guides=Object.freeze({
+  boundary:'Inizio turno. Apri il turno dalla plancia.',
+  opening:'Apertura. Segui i passaggi indicati sulla plancia.',
+  mutiny:'Consultazione. Chi è chiamato a votare usi il proprio telefono o il proprio terminale.',
+  emergency:'Procedure di bordo. Controlla sulla plancia se l’equipaggio deve intervenire.',
+  navigation:'Il comandante scelga la destinazione sulla mappa e confermi dal proprio dispositivo.',
+  encounter:'Arrivo. Se c’è un pianeta, il comandante può inviare la squadra dal proprio dispositivo.',
+  expedition:'Esplorazione. Segui la mappa sulla plancia. Usa il terminale del personaggio per muoverti, raccogliere o rientrare.',
+  combat:'Combattimento. Chi partecipa scelga sul proprio telefono o terminale.',
+  operations:'Attività di bordo. L’equipaggio controlli le azioni sui propri terminali.',
+  passiveIntercept:'Intercettazione. Segui le indicazioni della plancia.',
+  return:'Rientro. Controlla sulla plancia le operazioni ancora da completare.',
+  commanderConfirm:'Il comandante confermi la fine del turno dal proprio dispositivo.',
+  mirrorPenalty:'Verifica delle conseguenze del viaggio. Controlla la plancia.',
+  alienDebt:'Verifica delle scadenze. Controlla la plancia.',
+  hiddenFuel:'Verifica del carburante. Controlla la plancia.',
+  survival:'Controllo della sopravvivenza. Attendi la verifica della plancia.',
+  expiry:'Controllo dei tempi e delle scadenze. Attendi la plancia.',
+  journal:'Diario di bordo. Attendi il consolidamento del turno.',
+  terminal:'Partita conclusa. L’esito è visibile sulla plancia.',
+});
 export class Narrator {
   constructor({device,epoch,port=null,selectVoices=localItalian,render=()=>{},status=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=t=>clearTimeout(t),timeout=5000,limit=4096}) {
     this.device=device;this.port=port;this.selectVoices=selectVoices;this.render=render;this.status=status;this.epoch=id(epoch)?epoch:null;
@@ -102,7 +123,7 @@ export class Narrator {
     }
     if(!this.port){this.status('Questo browser non offre la sintesi vocale. Resta il testo.');return;}
     if(action==='repeat'&&!this.last){this.status('Non c’è ancora una frase da riascoltare.');return;}
-    const run=()=>action==='test'?this.testFromGesture():action==='repeat'?this.repeatFromGesture():this.enableFromGesture();
+    const run=()=>action==='test'?this.testFromGesture():action==='repeat'?this.repeatFromGesture():this.activateGuideFromGesture();
     if(this.voices().length){run();return;}
     this.status('Sto cercando una voce italiana…');
     const wait={};
@@ -126,6 +147,13 @@ export class Narrator {
     recheck(); // close the getVoices / registration race
   }
   disable(){this.cancelVoiceDiscovery();this.enabled=false;this.drop();this.status('Solo testo.');}
+  activateGuideFromGesture(){
+    return this.last ? this.repeatFromGesture() : this.enableFromGesture();
+  }
+  ingestGuide(turn,phase){
+    if(this.device!=='tablet'||!this.epoch||!Number.isSafeInteger(turn)||turn<1||turn>99999||typeof phase!=='string'||!own(guides,phase))return false;
+    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase]});
+  }
   ingest(event) { return this.acceptPublic(publicMessage(event)); }
   // This narrow entry takes the actual, already-public event summary from the
   // authoritative UI adapter, never arbitrary transcript fields or private cards.

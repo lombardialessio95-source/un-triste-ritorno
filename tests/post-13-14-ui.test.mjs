@@ -40,7 +40,8 @@ test('POST-13/14: menu, plancia e telefono responsive; cancellazione locale e pr
    await page.setViewportSize({width:1024,height:768});await page.goto(origin+'/index.html');await snap('menu-'+tag);
    await catalog(origin);await snap('catalogo-'+tag);
    await page.goto(origin+'/local-game/index.html');await page.getByRole('button',{name:'Avvia partita locale',exact:true}).click();await snap('plancia-'+tag);
-   await page.getByRole('button',{name:'Inizia il primo turno',exact:true}).click();await page.getByRole('button',{name:'Vai all’ammutinamento',exact:true}).click();await page.getByRole('button',{name:'Apri la consultazione',exact:true}).click();
+   await page.getByRole('button',{name:'Inizia il primo turno',exact:true}).click();
+   if(tag==='prima'){await page.getByRole('button',{name:'Vai all’ammutinamento',exact:true}).click();await page.getByRole('button',{name:'Apri la consultazione',exact:true}).click();}
    await page.setViewportSize({width:390,height:844});await page.getByLabel('Gioca come').selectOption('p1');
    await page.getByRole('button',{name:'Non chiedere ammutinamento',exact:true}).waitFor();await snap('scheda-voto-'+tag);
   }

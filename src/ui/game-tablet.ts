@@ -73,11 +73,11 @@ let wire:GameplayWire|undefined,bridge:GameplayBridge|undefined,sector:SectorId=
 const device=setupTabletDevice({fullscreenButton:button('tablet-fullscreen'),fullscreenMessage:el('tablet-fullscreen-message'),wakeMessage:el('tablet-wake-message')});
 const board=mountTablet(el('game-board')),dungeon=mountTablet(el('game-dungeon'));
 type TabletVoice={update(view:GameplayWire['confirmedVoice'],paused:boolean):void;reset():void;close():void};
-type TabletVoiceModule={setupTabletVoice(elements:{test:HTMLButtonElement;toggle:HTMLButtonElement;online:HTMLInputElement;text:HTMLElement;status:HTMLElement}):TabletVoice};
+type TabletVoiceModule={setupTabletVoice(elements:{test:HTMLButtonElement;toggle:HTMLButtonElement;repeat:HTMLButtonElement;online:HTMLInputElement;text:HTMLElement;status:HTMLElement}):TabletVoice};
 let tabletVoice:TabletVoice|undefined,voiceSession:GameplayWire|undefined,voiceHadGameplay=false;
 void import(new URL('../local-game/audio/tablet-voice.mjs',import.meta.url).href).then((mod:TabletVoiceModule)=>{
  if(!scope.active)return;
- tabletVoice=mod.setupTabletVoice({test:button('voice-test'),toggle:button('voice-toggle'),online:input('voice-online'),text:el('voice-text'),status:el('voice-status')});
+ tabletVoice=mod.setupTabletVoice({test:button('voice-test'),toggle:button('voice-toggle'),repeat:button('voice-repeat'),online:input('voice-online'),text:el('voice-text'),status:el('voice-status')});
  drawVoice();
 }).catch(()=>{el('voice-status').textContent='Voce non disponibile. Resta il testo della plancia.';});
 function drawVoice(){
@@ -105,7 +105,7 @@ function drawAdmin(){
  if(key===adminKey){panel.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select').forEach(x=>x.disabled=!ready);return;}adminKey=key;panel.replaceChildren();
  const addButton=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!ready;b.onclick=fn;panel.append(b);};
  const action=(a:Json)=>run(async()=>{const r=await wire!.hostAction(a);message(playResult(r.status));});
- if(data?.autoAvailable&&!preparing)addButton('Avanza passaggi automatici',()=>action({kind:'automatic'}));
+
  if(!admin||(m?.session.phase==='waiting'&&!preparing))return;
  const heading=document.createElement('h2');heading.textContent=preparing?'Chi non gioca oggi?':'Gestisci equipaggio';panel.append(heading);
  if(admin.pending){const p=document.createElement('p'),c=admin.pending.change;
@@ -129,16 +129,49 @@ function drawAdmin(){
   submit({kind:'temporaryControl',absent,transfers});});
  if(!preparing)addButton('Assegna il personaggio in modo definitivo',()=>{if(slot.value)submit({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]});else message('Selezionare il posto da trasferire');});
 }
+let queuedStep=false;
+let lastStep:{wire:GameplayWire;revision:number;id:string}|undefined;
+function scheduleTableStep(){
+ const current=wire,revision=current?.revision,id=(current?.hostView as {autoStep?:string}|undefined)?.autoStep;
+ if(!scope.active||document.visibilityState==='hidden'||queuedStep||busy||!current?.ready||revision===undefined||!id||
+    lastStep?.wire===current&&lastStep.revision===revision&&lastStep.id===id)return;
+ queuedStep=true;
+ queueMicrotask(()=>{
+   queuedStep=false;
+   if(!scope.active||document.visibilityState==='hidden'||wire!==current||!current.ready||busy||revision!==current.revision)return;
+   lastStep={wire:current,revision,id};
+   run(async()=>{const r=await current.host(id);if(r.status!=='accepted')message(playResult(r.status));},
+     'Passaggio non confermato. Puoi riprovare dalla plancia.');
+ });
+}
+let showLanding=false;
 function drawGame(){
  drawVoice();
  const playing=!!m?.active&&m.session.phase!=='waiting';
+ document.body.classList.toggle('post16-playing',playing);
+ if(playing)scheduleTableStep();
  el('game-dungeon').hidden=el('game-board').hidden=!playing;
  el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
  if(!el('game-admin').hidden)drawAdmin();
- if(!wire||!playing)return;
+ const next=el('post16-next');next.hidden=!playing;
+ if(!wire||!playing){showLanding=false;return;}
  const p=wire.view as unknown as BoardData;
- board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message(playResult(r.status));})});
- dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths},{});
+ const landed=p.phase==='encounter'&&p.dungeon.some(r=>r.visibility==='known'&&r.occupants?.length);
+ el('game-dungeon').hidden=!landed;
+ const action=p.choices?.[0]?.id;
+ const who=!wire.ready?'Attendi il riallineamento dei dispositivi.':landed?'Spedizione attiva. Usa il telefono del personaggio per esplorare, combattere o rientrare.':
+   p.phase==='navigation'?'Comandante: scegli sulla mappa del telefono e conferma.':
+   p.phase==='encounter'&&!action?'Comandante: controlla le scelte sul telefono. Se sei su un pianeta, tocca i ritratti e conferma lo sbarco.':
+   p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno dal telefono.':
+   p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
+   p.phase==='operations'?'L’equipaggio può agire dai telefoni. Quando ha finito, prosegui dalla plancia.':
+   p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
+ if(next.textContent!==who)next.textContent=who;
+ board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:landed?[]:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message(playResult(r.status));})});
+ if(landed){dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths},{});
+  if(!showLanding)el('game-dungeon').scrollIntoView({block:'nearest'});
+ }
+ showLanding=landed;
 }
 let timer:ReturnType<typeof setTimeout>|undefined;
 const phaseLabels:Record<string,string>={waiting:'In attesa dei giocatori',aligning:'Sto collegando i telefoni…',active:'Partita in corso',suspended:'Partita in pausa. Aspetta che tornino i giocatori.',terminated:'Partita chiusa'};
@@ -417,7 +450,8 @@ async function openRoom(){
  scope.ensure();if(a.consolidated.schema!==4)throw Error('Not a campaign');
  const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});
  if(!scope.active){await next.close();return;}
- m=next;bridge=m.attachGameplay((snapshot,epoch)=>new SessionMotor(snapshot,epoch),DOMAIN_VERSION);
+ m=next;const demoCaptain=demo?a.consolidated.players?.[0]?.playerId:undefined;
+ bridge=m.attachGameplay((snapshot,epoch)=>new SessionMotor(snapshot,epoch,demoCaptain),DOMAIN_VERSION);
  wire=new GameplayWire(t,m,bridge,()=>draw());wire.start();
  resetRoom();
  const root='rooms/'+next.code;
@@ -483,7 +517,7 @@ button('terminate-managed').onclick=()=>run(async()=>{
  await m?.terminate();wire?.close();wire=undefined;bridge=undefined;m=undefined;a=undefined;checkpointId=undefined;
  device.setKeepAwake(false);resetRoom();await catalog();message('Partita chiusa.');
 },'Non riesco a chiudere la partita. Controlla la connessione e riprova.');
-document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
+document.addEventListener('visibilitychange',()=>{m?.availability(document.visibilityState==='visible');scheduleTableStep();});
 document.addEventListener('freeze',()=>m?.availability(false));
 document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
 function close(){clearDemoPeers();tabletVoice?.close();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}

@@ -46,7 +46,7 @@ test('POST-B-C: Chromium tablet and three phones; slow view ACK, simultaneous vo
  const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!path.startsWith(root+sep))return res.writeHead(403).end();const name=path.slice(root.length);
     const body=name==='/network/f6-test-transport.mjs'?faultAdapter:name==='/network/postbc-slow-phone.mjs'?slowPhoneAdapter
       :name==='/ui/game-phone.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/postbc-slow-phone.mjs')
-      :name==='/ui/game-tablet.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/f6-test-transport.mjs'):await readFile(path);
+      :name==='/ui/game-tablet.js'?(await readFile(path,'utf8')).replace('../network/firebase-sdk.mjs','../network/f6-test-transport.mjs').replace('function scheduleTableStep() {','function scheduleTableStep() { return;'):await readFile(path);
     res.writeHead(200,{'Content-Type':mime[extname(path)]??'application/octet-stream'}).end(body);}catch{res.writeHead(404).end();}});
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
@@ -130,16 +130,14 @@ test('POST-B-C: Chromium tablet and three phones; slow view ACK, simultaneous vo
    const cp=JSON.parse(rows[0].proof);const g=cp.domain.snapshot.galaxy;
    return Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&c!==g.current);
   });
-  await wait(async()=>await phones[0].locator('#surface').getAttribute('data-ready')==='true'&&await phones[0].getByLabel('Coordinata',{exact:true}).isVisible().catch(()=>false),'commander route view');
-  const route=phones[0].getByLabel('Coordinata',{exact:true});
+  await wait(async()=>await phones[0].locator('#surface').getAttribute('data-ready')==='true'&&await phones[0].getByRole('group',{name:'Settori galattici'}).isVisible(),'commander route view');
   assert.match(coord,/^[1-9]{3}$/);
-  await wait(async()=>{if(await route.inputValue().catch(()=>null)===coord)return true;await route.fill(coord,{timeout:1000}).catch(()=>{});return false;},'typed destination registered');
-  // A new draw must retain the typed destination.
+  await hit(phones[0],'Settore '+coord[0]);await hit(phones[0],coord+' · candidata');
   await phones[0].locator('#retry').click();
   await wait(async()=>await phones[0].locator('#surface').getAttribute('data-ready')==='true','route view realigned');
-  assert.equal(await route.inputValue(),coord);
+  assert.equal(await phones[0].getByRole('button',{name:coord+' · candidata',exact:true}).getAttribute('aria-pressed'),'true');
   await tablet.evaluate(()=>{f6.next='receipt';});
-  await hit(phones[0],'Proponi rotta');
+  await hit(phones[0],'Conferma rotta');
   await retryPublication();
   await wait(async()=>await phones[0].locator('#status').textContent()==='Scelta confermata.','route accepted');
   await hit(tablet,'Vai alle attività di bordo');

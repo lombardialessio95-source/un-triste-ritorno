@@ -164,3 +164,22 @@ test('Tablet entry page in Chromium: consent, click to test, voiceschanged and I
  assert.doesNotMatch(await page.evaluate(()=>window.voicePlayed[0].text),/Prova voce/);
  assert.deepEqual(errors,[]);
 });
+
+test('POST-16: public phase guidance speaks on activation and only once per turn and phase',()=>{
+ const {controller,nodes,synthesis}=browserFake();
+ synthesis.available=[voice('Italiano')];
+ const phase=(n,p)=>({epoch:'guide',view:{turn:n,phase:p}});
+ controller.update(phase(1,'navigation'),false);
+ assert.match(nodes.text.textContent,/mappa/);
+ controller.update(phase(1,'navigation'),false);
+ assert.equal(synthesis.spoken.length,0);
+ nodes.toggle.onclick();
+ assert.equal(synthesis.spoken.length,1);
+ assert.match(synthesis.spoken[0].text,/mappa/);synthesis.spoken[0].onend();
+ controller.update(phase(1,'navigation'),false);
+ assert.equal(synthesis.spoken.length,1);
+ controller.update(phase(1,'operations'),false);
+ assert.equal(synthesis.spoken.length,2);
+ assert.match(synthesis.spoken[1].text,/Attività di bordo/);
+ controller.close();
+});

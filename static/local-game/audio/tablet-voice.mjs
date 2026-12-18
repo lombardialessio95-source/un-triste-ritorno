@@ -4,7 +4,7 @@ const endings=new Set(['WIN','LOSS_FUEL','LOSS_HULL','LOSS_CREW','LOSS_DEBT']);
 
 // Only the confirmed, public projection may be passed here; never a player
 // projection, host administration payload, or a not-yet-published game state.
-export function setupTabletVoice({test,toggle,online,text,status},win=window){
+export function setupTabletVoice({test,toggle,repeat,online,text,status},win=window){
   const adapter=browserAdapter(win);
   const inform=value=>{status.textContent=value;};
   let epoch,closed=false,sessionPaused=false;
@@ -26,6 +26,7 @@ export function setupTabletVoice({test,toggle,online,text,status},win=window){
       'Nessuna voce italiana locale. Controlla l’italiano nelle impostazioni di sintesi vocale del dispositivo, oppure consenti le voci online del browser. Il testo resta disponibile.'});
   };
   test.onclick=()=>requestVoice('test');
+  if(repeat){repeat.onclick=()=>requestVoice('repeat');repeat.disabled=false;}
   toggle.onclick=()=>{
     if(narrator.enabled){narrator.disable();}
     else requestVoice('activate');
@@ -62,6 +63,12 @@ export function setupTabletVoice({test,toggle,online,text,status},win=window){
       if(view.turn===1&&view.phase==='boundary'&&!view.outcome)narrator.ingest(line('OPEN','opening'));
       if(view.narration?.epoch===epoch)narrator.ingest(view.narration);
       if(view.narrationSummary?.epoch===epoch)narrator.ingestSummary(view.narrationSummary);
+      if(!view.narration&&!view.narrationSummary&&!(view.turn===1&&view.phase==='boundary')){
+        const rooms=Array.isArray(view.dungeon)?view.dungeon:[];
+        const landed=rooms.some(r=>r?.visibility==='known'&&Array.isArray(r.occupants)&&r.occupants.length);
+        const fight=rooms.some(r=>r?.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
+        narrator.ingestGuide(view.turn,view.phase==='encounter'&&landed?(fight?'combat':'expedition'):view.phase);
+      }
       if(view.phase==='terminal'&&endings.has(view.terminal?.ending))narrator.ingest(line(view.terminal.ending,'final'));
     },
     reset(){
@@ -74,6 +81,7 @@ export function setupTabletVoice({test,toggle,online,text,status},win=window){
       if(closed)return;
       closed=true;narrator.dispose();
       text.textContent='';test.onclick=toggle.onclick=online.onchange=null;
+      if(repeat){repeat.onclick=null;repeat.disabled=true;}
       test.disabled=true;toggle.disabled=true;online.disabled=true;
     },
   };
