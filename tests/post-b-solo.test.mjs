@@ -111,15 +111,15 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  });
  assert.equal(await page.getByLabel('Gioca come').count(),0);
  await hit('Inizia il primo turno');
- await hit('111 · candidata');await hit('Proponi 111');
+ await hit('111 · candidata');await hit('Conferma salto');
 
  await hit('Invia e sbarca');
- await page.getByText('Mappa esplorata',{exact:true}).waitFor();
+ await page.getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
  if(process.env.POST16_SCREENSHOT)await page.screenshot({path:process.env.POST16_SCREENSHOT,fullPage:true});
- await hit('Entra in d1_r1');await hit('Entra in d1_r2');await hit('Raccogli fuel');await hit('Entra in d1_r3');
- await hit('Attacca d1_r3_foe0 · 30 PV');
- await hit('Attacca d1_r3_foe0 · 5 PV');
- await hit('Entra in d1_r2');await hit('Entra in d1_r1');await hit('Entra in d1_r0');await hit('Rientra sulla nave');
+ await hit('Entra nella stanza 2');await hit('Entra nella stanza 3');await hit('Raccogli carburante');await hit('Entra nella stanza 4');
+ await hit('Attacca il nemico 1 · 30 PV');
+ await hit('Attacca il nemico 1 · 5 PV');
+ await hit('Entra nella stanza 3');await hit('Entra nella stanza 2');await hit('Torna all’ingresso');await hit('Rientra sulla nave');
  await hit('Termina attività di bordo');await hit('Intercetta trasmissione');
  await hit('Vai al rientro');
  await hit('Conferma fine turno');
@@ -149,7 +149,7 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  const checkpoint1=await savedTurn();assert.equal(checkpoint1[0],1);
  async function eventTurn(coordinate, title) {
 
-   await hit(coordinate+' · candidata');await hit('Proponi '+coordinate);
+   await hit(coordinate+' · candidata');await hit('Conferma salto');
 
    await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).waitFor();
    await page.getByText(title,{exact:true}).first().waitFor();
@@ -166,7 +166,7 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  await page.reload();await hit('Riprendi partita singola');
  assert.equal(await page.getByRole('button',{name:'Apri il turno seguente',exact:true}).count(),1);
  assert.deepEqual(await savedTurn(),checkpoint1);
- await hit('Apri il turno seguente');await eventTurn('119','Il debito alieno');await hit('Evento: decline');await finishTurn();
+ await hit('Apri il turno seguente');await eventTurn('119','Il debito alieno');await hit('Rinuncia');await finishTurn();
  const checkpoint2=await savedTurn();assert.equal(checkpoint2[0],2);assert.notEqual(checkpoint2[1],checkpoint1[1]);
  await hit('Apri il turno seguente');await eventTurn('125','Tempesta ionica');await finishTurn();
  const checkpoint3=await savedTurn();assert.equal(checkpoint3[0],3);assert.notEqual(checkpoint3[1],checkpoint2[1]);

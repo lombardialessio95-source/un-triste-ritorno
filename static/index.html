@@ -6,6 +6,11 @@
 <title>Un triste ritorno</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./menu.css">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="./art/orbita.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./art/orbita-apple.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./local-game/identity.css">
 </head>
 <body class="command-menu"><main class="command-hero">
 <div class="command-content">
@@ -21,5 +26,8 @@
 <a href="./local-game/index.html" aria-label="Modalità prova"><strong>Modalità prova</strong><small>Prova più personaggi senza collegare telefoni.</small></a>
 </details>
 </nav>
-</div></main></body>
+<button type="button" class="utr-fullscreen" data-utr-fullscreen>Schermo intero</button>
+<p id="utr-fullscreen-status" role="status" hidden></p>
+</div></main><script type="module" src="./local-game/identity.mjs"></script>
+</body>
 </html>

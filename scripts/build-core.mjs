@@ -13,6 +13,7 @@ const files=(dir)=>readdirSync('dist/'+dir,{withFileTypes:true}).flatMap(f=>{
 });
 const paths=[...files('game').filter(p=>p.endsWith('.js')&&p!=='game/f5/session-port.js'),
   ...files('ui/f5').filter(p=>p.endsWith('.js')),
+  'ui/game-tablet-device.js','art/logo.webp','art/nave.webp','art/orbita.svg','art/orbita-apple.png','manifest.webmanifest',
   ...files('local-game').filter(p=>!['local-game/index.html','local-game/solo-sw.js'].includes(p))].sort();
 const hash=createHash('sha256');
 for(const p of paths)hash.update(p+'\0').update(readFileSync('dist/'+p));

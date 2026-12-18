@@ -1,3 +1,4 @@
+import { commandingSheet } from '../f1/model.js';
 import { applyMutiny, commandAuthority, participantStatus } from '../f1/crew.js';
 import { append, frozen, getPlayer, getSlot, natural, operational, sample } from '../f1/model.js';
 import type { Campaign, ID, RandomPort, Slot } from '../f1/model.js';
@@ -52,7 +53,7 @@ export function newPeople<S>(c:Campaign,port:RandomPort<S>,state:S) {
   }
   return {state:random,people:frozen<People>({...baseline,permanent:{player,objective,target,progress:0,status:'pending'}})};
 }
-function finalCommand(c:Campaign) {return c.slots.find(x=>x.role==='commander'&&x.life!=='eliminated')?.controller??null;}
+function finalCommand(c:Campaign) {return c.slots.find(x=>commandingSheet(x)&&x.life!=='eliminated')?.controller??null;}
 export function observePeople(before:Campaign,after:Campaign,people:People,cause?:ResolutionCause):People {
   let {permanent,hidden}=people;
   if(hidden&&getSlot(after,hidden.slot)?.life==='eliminated')hidden=null;
@@ -69,7 +70,7 @@ export function observePeople(before:Campaign,after:Campaign,people:People,cause
       case 'saboteur': achieved=cause==='hull'&&after.outcome==='defeat'&&after.ship.hull===0;break;
       case 'deserter': achieved=cause==='fuel'&&after.outcome==='defeat'&&after.ship.fuel===0;break;
       case 'usurper': achieved=after.outcome==='victory'&&
-        after.slots.some(x=>x.role==='commander'&&x.life!=='eliminated'&&x.holder===owner);break;
+        after.slots.some(x=>commandingSheet(x)&&x.life!=='eliminated'&&x.holder===owner);break;
     }
   }
   // Check a legitimate simultaneous success before declaring a player's elimination.
@@ -150,15 +151,19 @@ function accusation(c:Campaign,p:People,actor:ID,slotId:ID):PeopleResult {
   return nex;
 }
 function specialSuccession(c:Campaign,promoted:Slot):Campaign|string {
-  if(promoted.role==='commander')return c;
-  const incumbent=c.slots.find(x=>x.role==='commander'&&x.life!=='eliminated');
+  if(commandingSheet(promoted))return c;
+  const incumbent=c.slots.find(x=>commandingSheet(x)&&x.life!=='eliminated');
   if(!incumbent)return 'Q06';
   // F1's replacement intentionally enters with empty equipment. Do not let
   // transferring live gear into the dead incarnation destroy it on replacement.
-  if(promoted.life==='awaitingReplacement'&&incumbent.equipment.length)
+  if(!c.crewFormat&&promoted.life==='awaitingReplacement'&&incumbent.equipment.length)
     return 'succession-replacement-gear-pending';
   if(c.slots.some(x=>x.life!=='eliminated'&&x.controller!==x.assigned)||
       incumbent.controller===promoted.controller||c.players.some(x=>x.absent))return 'Q04';
+  if(c.crewFormat){
+    const slots=c.slots.map(x=>x===promoted?{...x,commandRank:true}:x===incumbent?{...x,commandRank:false}:x);
+    return append({...c,slots},'commandChanged',promoted.id);
+  }
   const swap=(x:Slot,y:Slot):Slot=>({...x,role:y.role,specialty:y.specialty,maxHp:y.maxHp,equipment:y.equipment,
     hp:x.hp===0?0:Math.max(1,Number(BigInt(x.hp)*BigInt(y.maxHp)/BigInt(x.maxHp)))});
   const slots=c.slots.map(x=>x===promoted?swap(x,incumbent):x===incumbent?swap(x,promoted):

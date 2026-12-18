@@ -1,3 +1,4 @@
+import { fullProfession, supports } from '../f1/model.js';
 import { commandAuthority } from '../f1/crew.js';
 import { frozen, getSlot, natural, operational, validId } from '../f1/model.js';
 import type { Campaign, ID, Slot } from '../f1/model.js';
@@ -53,7 +54,6 @@ function tradeIntent(value:unknown):Commerce|null {
   if((kind==='buyItem'||kind==='sellItem')&&validId(item))return {kind,item};
   return null;
 }
-const supports=(s:Slot,role:string)=>s.role===role||s.role==='ensign'&&s.specialty===role;
 function owns(c:Campaign,e:Expedition,player:ID,id:ID) {
   const s=getSlot(c,id);
   if(!s||s.controller!==player||!operational(c,s)||s.location==='ship')return null;
@@ -185,7 +185,7 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
     const target=getSlot(c,op.target);
     if(!target||target.life!=='active'||target.location==='ship'||target.location.room!==room.id)return 'target';
     if(target.hp>=target.maxHp)return 'no-effect-unresolved';
-    const cost=s.role==='medic'?1:s.role==='ensign'&&s.specialty==='medic'?2:3;
+    const cost=fullProfession(s,'medic')?1:s.role==='ensign'&&s.specialty==='medic'?2:3;
     if(e.medical<cost)return 'reserves';
     return result({...c,slots:c.slots.map(x=>x===target?{...x,hp:x.hp+Math.min(20,x.maxHp-x.hp)}:x)},
       {...e,medical:e.medical-cost});

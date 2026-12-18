@@ -1,6 +1,7 @@
 import {startLocal,restoreLocal} from './local-session.js';
-import {setup,suggest,specialties,names} from './local-config.js';
+import {setup,suggest,specialties,professionLabel,reducedSetup} from './local-config.js';
 import type {Digit,Coordinate,PuzzleKind,PuzzleTiming} from '../f2/index.js';
+import type { Pair } from '../f1/reduced-crew.js';
 import type {Specialty,AdministrativeChange} from '../f1/index.js';
 import {prepareRoster} from '../../saves/recovery.js';
 import {genesisDomain} from '../../saves/persistent.js';
@@ -11,10 +12,10 @@ type Motor=ReturnType<typeof startLocal>;
 const digits=['1','2','3','4','5','6','7','8','9'] as const;
 const isCoordinate=(v:unknown):v is Coordinate=>typeof v==='string'&&/^[1-9]{3}$/.test(v);
 const string=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160;
-export async function prepareGame(names:readonly string[],holders:readonly string[]=suggest(names.length),focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming,chosenCodes?:readonly string[]){
+export async function prepareGame(names:readonly string[],holders:readonly string[]|undefined=undefined,focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming,chosenCodes?:readonly string[],crew?:Readonly<{pairs:readonly Pair[];holders?:readonly string[]}>){
  const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names,chosenCodes);
  const roster=prepared.checkpoint.players!;
- const base=setup(names.length,names,holders,focus);
+ const base=(!holders||crew)&&names.length<=5?reducedSetup(names,crew?.pairs,crew?.holders):setup(names.length,names,holders??suggest(names.length),focus);
  const mapped={...base,id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
   assignments:base.assignments.map(a=>({...a,holder:roster[Number(a.holder.slice(1))]?.playerId??''}))};
  const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,...(puzzleTiming?{puzzleTiming}:{})});
@@ -35,10 +36,10 @@ export class SessionMotor implements GameplayPort{
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
  parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
- hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep()};}
+ hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep(),demoCaptain:this.demoCaptain,demoCanPropose:!!this.demoCaptain&&this.motor.canPropose(this.demoCaptain)};}
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
-  return {turn:p.turn,phase:p.phase,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
+  return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
    sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  private loyal(player:string,id:string){
@@ -52,7 +53,7 @@ export class SessionMotor implements GameplayPort{
   const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>loyalty(slot).filter(c=>!c.disabled&&
     (!/^(?:attack:|defend$)/.test(c.id)||parallel.has(JSON.stringify([slot??null,c.id]))))
     .map(c=>({id:c.id,slot:slot??''}))):null;
-  return {name:m.playerName(player),canPropose:m.canPropose(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
+  return {name:m.playerName(player),canPropose:m.canPropose(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:professionLabel(s),portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life==='active'?(s.unavailable?'Non disponibile':'Operativo'):s.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],equipment:s.equipment.map(m.equipmentLabel)})),
    choices:p.slots.map(s=>({slot:s.id,actions:loyalty(s.id)})),general:loyalty(undefined),
    messages:m.personalMessages(player),challenges:p.challenges,dispatch:m.dispatchOptions(player)};
  }
@@ -89,8 +90,12 @@ export class SessionMotor implements GameplayPort{
  // Tablet-only trusted procedure; never reachable from phone inbox.
  host(q:GameRequest):GameReceipt{
   return this.run(null,q,()=>{
-   const a=q.action as {id?:unknown;kind?:unknown;change?:unknown;contested?:unknown;elapsedMs?:unknown}|null;
+   const a=q.action as {id?:unknown;kind?:unknown;change?:unknown;contested?:unknown;elapsedMs?:unknown;coordinate?:unknown}|null;
    if(!a)return 'invalid';
+   if(a.kind==='demo-propose'){
+    const captain=this.demoCaptain;
+    return captain&&this.motor.canPropose(captain)&&isCoordinate(a.coordinate)?this.motor.propose(captain,a.coordinate):'command';
+   }
    if(a.kind==='tick')return this.motor.puzzleClockActive()&&typeof a.elapsedMs==='number'&&Number.isSafeInteger(a.elapsedMs)&&a.elapsedMs>0?this.motor.advancePuzzleClock(a.elapsedMs):'timer';
    if(a.kind==='automatic')return this.motor.autoAvailable()?this.motor.continueAutomatic():'phase';
    if(a.kind==='administration'){

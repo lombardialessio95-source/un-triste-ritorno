@@ -5,13 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Un triste ritorno · Partita singola</title>
   <link rel="stylesheet" href="./local.css">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../art/orbita.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../art/orbita-apple.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="./identity.css">
 </head>
 <body data-mode="single">
-  <header><strong>UN TRISTE RITORNO</strong><nav aria-label="Link utili"><a href="../index.html">Menu del gioco</a> · <a href="./guida/index.html" target="_blank" rel="noopener">Guida</a></nav></header>
+  <header><img class="utr-wordmark" src="../art/logo.webp" alt="Un triste ritorno" width="960" height="321"><nav aria-label="Link utili"><a href="../index.html" data-utr-link>Menu del gioco</a> · <a href="./guida/index.html" target="_blank" rel="noopener" data-utr-link>Guida</a></nav></header>
   <p class="notice">Partita singola sperimentale. Un solo personaggio, nessun telefono. Il gioco salva su questo dispositivo all’inizio e a fine turno, separatamente dalle altre modalità.</p>
   <p id="offline-state" class="local-small" role="status"></p>
   <main id="app"></main>
   <p id="status" role="status" aria-live="polite"></p>
   <script type="module" src="../game/f5/local.js"></script>
+<script type="module" src="./identity.mjs"></script>
 </body>
 </html>

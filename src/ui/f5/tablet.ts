@@ -1,3 +1,4 @@
+import { dungeonIso, type DungeonCamera } from './dungeon-iso.js';
 import { surface } from './elements.js';
 import type { Elements } from './elements.js';
 import type { Galaxy, PublicPath, PublicRoom, SectorId, TabletScreen, TabletIntents } from './models.js';
@@ -40,55 +41,7 @@ export function galaxy(ui: Elements, model: Galaxy, intents: TabletIntents, acti
     ...(model.cells.length ? [scroll] : [node('p', undefined, 'Nessuna coordinata disponibile.')]));
 }
 
-function dungeon(ui: Elements, title: string, rooms: readonly PublicRoom[], paths: readonly PublicPath[] = []) {
-  const { node, wrap, panel } = ui;
-  const cells=rooms.filter(r=>Number.isSafeInteger(r.column)&&r.column>0&&r.column<=32&&Number.isSafeInteger(r.row)&&r.row>0&&r.row<=32);
-  if(!cells.length)return panel(title,node('p','f5-muted','Nessuna stanza esplorabile al momento.'));
-  const left=Math.min(...cells.map(r=>r.column)),top=Math.min(...cells.map(r=>r.row));
-  const xy=(r:PublicRoom)=>[(r.column-left)*126+63,(r.row-top)*87+43];
-  const width=(Math.max(...cells.map(r=>r.column))-left+1)*126;
-  const height=(Math.max(...cells.map(r=>r.row))-top+1)*87;
-  type Attr=Record<string,string|number>;
-  const svg=(tag:string,attrs:Attr={},label?:string)=>{
-    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
-    if(label!==undefined)el.textContent=label;
-    return el;
-  };
-  const map=svg('svg',{width,height,viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':'Mappa di stanze e corridoi noti'});
-  const byId=new Map(cells.filter(r=>r.id!==undefined).map(r=>[r.id,r]));
-  // Only projected, open passages; geometric adjacency is never a passage.
-  for(const path of paths){
-    const from=byId.get(path.a),to=byId.get(path.b);
-    if(!from||!to)continue;
-    const [x1,y1]=xy(from),[x2,y2]=xy(to);
-    map.append(svg('line',{x1:x1!,y1:y1!,x2:x2!,y2:y2!,stroke:'#94DFD2','stroke-width':5}));
-  }
-  const descriptions=node('ul','f5-dungeon-summary');
-  for(const room of cells){
-    const [x,y]=xy(room) as [number,number];
-    const known=room.visibility==='known';
-    // The slot on the procedural 6-column grid is stable as exploration expands.
-    const name='Stanza '+((room.row-1)*6+room.column);
-    const members=known?(room.occupants??[]):[],enemies=known?(room.enemies?.length??0):0;
-    const marks=[members.length?'◆ '+members.length:'',enemies?'✥ '+enemies:'',known&&room.hint?'✦':''].filter(Boolean).join('   ');
-    const detail=known?[members.length?'Equipaggio: '+members.join(', '):'',enemies?'Nemici: '+enemies:'',room.hint??''].filter(Boolean).join(' · '):'inesplorata';
-    const group=svg('g');group.append(svg('title',{},[name,detail].filter(Boolean).join(' · ')),
-      svg('rect',{x:x-53,y:y-30,width:106,height:60,rx:9,fill:known?'#10191D':'#080E12',stroke:known?'#94DFD2':'#B5C7C9',
-        'stroke-width':2,...(known?{}:{'stroke-dasharray':'5 5'})}),
-      svg('text',{x,y:y-5,fill:'#F3EFE4','font-size':14,'text-anchor':'middle'},name),
-      svg('text',{x,y:y+15,fill:'#FFC369','font-size':14,'text-anchor':'middle'},known?marks:'?'));
-    map.append(group);
-    descriptions.append(node('li',undefined,[name,detail].filter(Boolean).join(' · ')));
-  }
-  const scroll=wrap('div','f5-scroll',map);
-  scroll.tabIndex=0;
-  scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Planimetria conosciuta');
-  const summary=node('details','f5-muted');summary.append(node('summary',undefined,'Elenco delle stanze e delle squadre'),descriptions);
-  return panel(title,node('p','f5-muted','◆ Equipaggio · ✥ Nemici · ✦ Risorse · ? Inesplorata'),scroll,summary);
-}
-
-function view(ui: Elements, model: TabletScreen, intents: TabletIntents) {
+function view(ui: Elements, model: TabletScreen, intents: TabletIntents, signal: AbortSignal, camera: DungeonCamera) {
   const { node, wrap, panel, choices, session } = ui;
   switch (model.view) {
     case 'menu': {
@@ -106,7 +59,7 @@ function view(ui: Elements, model: TabletScreen, intents: TabletIntents) {
       return panel(model.title, ...(model.roomCode ? [node('p', 'f5-badge', 'Stanza: ' + model.roomCode)] : []),
         node('p', undefined, model.attendance), roster, choices(model.choices, intents.onChoice));
     }
-    case 'dungeon': return dungeon(ui, model.title, model.rooms, model.paths);
+    case 'dungeon': return dungeonIso(ui, model.title, model.rooms, model.paths??[], model.theme??'', camera,signal);
     case 'log':
     case 'event': return ui.messages(model.entries, model.title);
     case 'pause': return session(model.session, intents.onReconnect);
@@ -125,4 +78,6 @@ function view(ui: Elements, model: TabletScreen, intents: TabletIntents) {
   }
 }
 
-export const mountTablet = (host: HTMLElement) => surface<TabletScreen, TabletIntents>(host, 'UN TRISTE RITORNO · Plancia', view);
+export const mountTablet = (host: HTMLElement,camera:DungeonCamera={zoom:1}) => {
+ return surface<TabletScreen,TabletIntents>(host,'UN TRISTE RITORNO · Plancia',(ui, model, intents, signal)=>view(ui,model,intents,signal,camera));
+};

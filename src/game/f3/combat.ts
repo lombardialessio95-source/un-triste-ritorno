@@ -1,15 +1,15 @@
 import { frozen, natural, positive, sample, validId } from '../f1/model.js';
-import type { ID, RandomPort, Role, Specialty } from '../f1/model.js';
+import type { ID, Principal, RandomPort, Role, Specialty } from '../f1/model.js';
 
 export type Enemy = Readonly<{
   id:ID; tier:'weak'|'normal'; behavior:'aggressive'|'opportunist'|'instinctive'|'vindictive';
   hp:number; maxHp:number; attack:number; defense:number; lastAttacker?:ID;
 }>;
 export type Fighter = Readonly<{
-  id:ID; role:Role; specialty:Specialty|null; hp:number; maxHp:number;
+  id:ID; role:Role; specialty:Specialty|null; extraProfession?:Specialty; hp:number; maxHp:number;
   baseAttack:number; attack:number; defense:number; exits:readonly ID[];
 }>;
-export type BattleAction = Readonly<{kind:'attack'|'ability';target:ID} |
+export type BattleAction = Readonly<{kind:'attack';target:ID}|{kind:'ability';target:ID;profession?:Principal} |
   {kind:'defend'} | {kind:'flee';room:ID}>;
 type Choice = Readonly<{slot:ID;action:BattleAction}>;
 export type Battle = Readonly<{
@@ -60,7 +60,11 @@ function validFighters(fighters:readonly Fighter[],active:readonly ID[]) {
       ['commander','firstOfficer','security','engineer','communications','medic','ensign'].includes(f.role)&&
       (f.role!=='ensign'||['firstOfficer','security','engineer','communications','medic'].includes(f.specialty??'')));
 }
-function classify(f:Fighter) { return f.role==='ensign'?f.specialty:f.role; }
+function classify(f:Fighter,a:Extract<BattleAction,{kind:'ability'}>) {
+  const primary=f.role==='ensign'?f.specialty:f.role;
+  const chosen=a.profession??primary;
+  return chosen===primary||chosen===f.extraProfession?chosen:null;
+}
 function validateChoice(b:Battle,slot:ID,a:BattleAction,party:readonly Fighter[]) {
   const f=party.find(x=>x.id===slot);
   if(!f||!b.active.includes(slot)||!a||(b.forcedRetreat&&a.kind!=='flee'))return false;
@@ -69,18 +73,20 @@ function validateChoice(b:Battle,slot:ID,a:BattleAction,party:readonly Fighter[]
   const enemy=b.enemies.some(e=>e.hp>0&&e.id===a.target);
   if(a.kind==='attack')return enemy;
   if(a.kind!=='ability'||b.used.includes(slot))return false;
-  const role=classify(f);
+  const role=classify(f,a);
+  if(!role)return false;
   if(role==='engineer'||role==='communications'||role==='security')return enemy;
   return party.some(x=>x.id===a.target&&(role==='medic'||x.id!==slot));
 }
 function sameAction(a:BattleAction,b:BattleAction) {
   return a.kind===b.kind&&(a.kind==='defend'||
-    (a.kind==='flee'&&b.kind==='flee'?a.room===b.room:'target' in a&&'target' in b&&a.target===b.target));
+    (a.kind==='flee'&&b.kind==='flee'?a.room===b.room:'target' in a&&'target' in b&&a.target===b.target&&
+      (a.kind!=='ability'||b.kind==='ability'&&a.profession===b.profession)));
 }
 function normalized(a:BattleAction):BattleAction {
   if(a.kind==='defend')return {kind:a.kind};
   if(a.kind==='flee')return {kind:a.kind,room:a.room};
-  return {kind:a.kind,target:a.target};
+  return {kind:a.kind,target:a.target,...(a.kind==='ability'&&a.profession?{profession:a.profession}:{})};
 }
 /** The caller must first resolve controller/room authorization against Campaign. */
 export function chooseBattle(b:Battle,round:number,slot:ID,choice:BattleAction,fighters:readonly Fighter[],
@@ -147,7 +153,7 @@ type Care = Readonly<{battle:ID;slot:ID;target:ID;hp:number;maxHp:number;heal:nu
 function therapies(req:BattleRequest):Care[] {
   return req.battle.choices.flatMap(({slot,action})=>{
     const fighter=req.fighters.find(x=>x.id===slot)!;
-    if(action.kind!=='ability'||classify(fighter)!=='medic')return [];
+    if(action.kind!=='ability'||classify(fighter,action)!=='medic')return [];
     const cadet=fighter.role==='ensign';
     const {hp,maxHp}=req.fighters.find(x=>x.id===action.target)!;
     return [{battle:req.battle.id,slot,target:action.target,hp,maxHp,heal:cadet?10:20,cost:cadet?2:1}];
@@ -203,7 +209,7 @@ function resolveOne<S>(r:BattleRequest,care:readonly Care[],port:RandomPort<S>,i
     if(action.kind!=='ability')continue;
     const fighter=party.find(x=>x.id===slot)!;
     const cadet=fighter.role==='ensign';
-    const role=classify(fighter);
+    const role=classify(fighter,action);
     if(role!=='medic'&&role!=='security')used.add(slot);
     switch(role) {
       case 'commander':maxInto(boost,action.target,6);break;
@@ -220,7 +226,7 @@ function resolveOne<S>(r:BattleRequest,care:readonly Care[],port:RandomPort<S>,i
   }
   for(const {slot,action} of choices) {
     const fighter=party.find(x=>x.id===slot)!;
-    if(action.kind!=='attack'&&!(action.kind==='ability'&&classify(fighter)==='security'))continue;
+    if(action.kind!=='attack'&&!(action.kind==='ability'&&classify(fighter,action)==='security'))continue;
     // Targets are checked on the initial phase snapshot; simultaneous excess never retargets.
     const target=b.enemies.find(x=>x.id===action.target&&x.hp>0);
     if(!target)continue;

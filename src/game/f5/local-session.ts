@@ -1,3 +1,4 @@
+import { validReducedState } from '../f1/reduced-crew.js';
 import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
 import { navigator } from '../f2/route.js';
@@ -13,14 +14,14 @@ import type { People, PeopleAction, ResolutionCause } from '../f4/people-state.j
 import { emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
 import { markAct, ordinarySignal } from './local-signals.js';
 import { commandAuthority, crewBallots, participantStatus, replacementOptions, resolveSuccession } from '../f1/crew.js';
-import { operational, positive } from '../f1/model.js';
-import type { AdministrativeChange, Campaign, ID, Setup, Specialty } from '../f1/index.js';
+import { fullProfession, operational, positive, roles } from '../f1/model.js';
+import type { AdministrativeChange, Campaign, ID, Principal, Setup, Specialty } from '../f1/index.js';
 import type { Choice, PublicRoom } from '../../ui/f5/index.js';
-import { localLayout, localSettings, random } from './local-config.js';
+import {names, localLayout, localSettings, random } from './local-config.js';
 
 type W=Voyage<number>;
 type Events=ReturnType<typeof emptySpaceEvents>;
-type Module=Readonly<{config?:Readonly<{puzzle:PuzzleKind;baseHp:Setup['baseHp'];puzzleTiming?:PuzzleTiming}>;exp:Expedition|null;battles:readonly Battle[];people:People;events:Events;marks:readonly string[];curseAdvice?:Readonly<{option:'repair'|'decline';official:ID}>;advice?:Readonly<{service:'repair'|'heal';official:ID}>}>;
+type Module=Readonly<{config?:Readonly<{puzzle:PuzzleKind;baseHp:Setup['baseHp'];puzzleTiming?:PuzzleTiming}>;exp:Expedition|null;battles:readonly Battle[];people:People;events:Events;marks:readonly string[];emergencyDeputy?:ID;curseAdvice?:Readonly<{option:'repair'|'decline';official:ID}>;advice?:Readonly<{service:'repair'|'heal';official:ID}>}>;
 const read=(w:W)=>w.modules?.local as Module|undefined;
 const pack=(w:W,m:Module):W=>({...w,modules:{...w.modules,local:m}});
 const ctx=(w:W,m:Module)=>({catalog:w.catalog,enemies:Object.fromEntries(m.battles.map(b=>[b.room,b.enemies.filter(e=>e.hp>0).length])),
@@ -35,7 +36,10 @@ const stats:CombatCatalog={
 const curseDue=(w:W,m:Module)=>w.campaign.phase==='emergency'&&w.effects.curseFrom!==null&&
  w.campaign.turn>w.effects.curseFrom&&w.campaign.turn-w.effects.curseFrom<=5&&w.campaign.ship.materials>=5&&
  !m.events.log.some(x=>x.id==='S07'&&x.turn===w.campaign.turn);
-const deputy=(w:W)=>w.campaign.slots.find(s=>s.role==='firstOfficer'&&s.life==='active'&&!s.unavailable&&s.controller!==commander(w.campaign))?.controller;
+const eligibleDeputies=(w:W)=>w.campaign.slots.filter(s=>operational(w.campaign,s)&&s.controller!==commander(w.campaign));
+const primaryDeputy=(w:W)=>eligibleDeputies(w).find(s=>fullProfession(s,'firstOfficer'));
+const deputy=(w:W,m:Module)=>primaryDeputy(w)??eligibleDeputies(w).find(s=>s.id===m.emergencyDeputy);
+const emergencyContext=(w:W,m:Module)=>({...markAct(w),deputy:deputy(w,m)?.id});
 const c=(id:string,label:string):Choice=>({id,label});
 const reason=(r:string)=>'Azione non eseguita: '+r;
 const receipt=(r:{status:string;reason?:string})=>r.status==='accepted'||r.status==='replay'?undefined:reason(r.reason??r.status);
@@ -52,7 +56,7 @@ function observe(before:W,after:W,baseHp:Setup['baseHp']):W {
  }
  let m=read(after);if(!m)return after;
  const previous=read(before);
- if(after.campaign.turn!==before.campaign.turn)m={...m,exp:null,battles:[],marks:[],advice:undefined,curseAdvice:undefined};
+ if(after.campaign.turn!==before.campaign.turn)m={...m,exp:null,battles:[],marks:[],advice:undefined,curseAdvice:undefined,emergencyDeputy:undefined};
  const b=before.campaign,a=after.campaign;
  const cause:ResolutionCause|undefined=!b.outcome&&a.outcome?(a.outcome==='victory'?'winning-arrival':
     a.ship.hull===0?'hull':a.slots.every(s=>s.life==='eliminated')?'crew':a.ship.fuel===0?'fuel':undefined):undefined;
@@ -227,7 +231,14 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  const personal=(actor:ID)=>{const w=now(),m=mod();return m.exp?expeditionPersonal(w.campaign,m.exp,actor,ctx(w,m)):null;};
  function phoneChoices(player:ID,slot:ID|undefined,selected?:Coordinate):Choice[] {
    const w=now(), m=mod(), a=commander(w.campaign), p=w.campaign.phase, all:Choice[]=[];
-   const name=(id:ID)=>w.campaign.slots.find(x=>x.id===id)?.label??id;
+   const name=(id:ID)=>w.campaign.slots.find(x=>x.id===id)?.label??w.campaign.players.find(x=>x.id===id)?.name??'Compagno';
+   const roomName=(id:ID)=>{const room=m.exp?.dungeon.rooms.find(x=>x.id===id);return room?'stanza '+(room.row*6+room.column+1):'stanza vicina';};
+   const destination=(id:ID)=>m.exp?.dungeon.rooms[0]?.id===id?'l’ingresso':'la '+roomName(id);
+   const itemLabel=(id:ID)=>{const item=w.catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' ('+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])+')'):'Equipaggiamento';};
+   const resources={fuel:'carburante',medical:'scorte mediche',materials:'materiali'};
+   const interactions={door:'Apri la porta',machine:'Esamina il macchinario',teleport:'Esamina il teletrasporto',terminal:'Esamina il terminale',signal:'Segui il segnale',contaminated:'Esamina la zona contaminata',trap:'Disinnesca la trappola',prisoner:'Libera il prigioniero',locker:'Apri l’armadietto',merchant:'Parla con il mercante'};
+   const options:Record<string,string>={decline:'Rinuncia',accept:'Accetta',cooperate:'Collabora',betray:'Tradisci',item:'Scegli l’equipaggiamento',materials:'Prendi i materiali',medical:'Usa le scorte mediche',pay:'Paga',detain:'Trattieni',fuel:'Prendi il carburante',supplies:'Prendi le scorte',order:'Dai l’ordine',obey:'Esegui l’ordine',disobey:'Disobbedisci',chase:'Insegui',retreat:'Ritirati',withdraw:'Ritira l’offerta',raise:'Alza l’offerta',repair:'Ripara lo scafo',heal:'Cura l’equipaggio'};
+   const optionLabel=(value:string)=>options[value]??(/^[0-3]$/.test(value)?'Offri '+value+' unità di carburante':name(value));
    const live=w.campaign.slots.find(x=>x.id===slot&&x.controller===player&&x.life==='active'&&!x.unavailable);
    const q=(id:string,label:string)=>all.push(c(id,label));
    const lots={materials:'materiali',medical:'scorte mediche'} as const;
@@ -236,9 +247,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      const stock=m.exp?.markets[room]?.stock;if(!stock||!m.exp)return;
      for(const item of stock.items)q('planetBuy:'+room+':'+item.id,'Compra '+itemName[item.slot]+' per il bottino');
      for(const lot of ['materials','medical'] as const)if(stock[lot])q('planetLot:'+room+':'+lot,'Compra '+lots[lot]);
-     for(const id of m.exp.loot.items)q('planetSell:'+room+':'+id,'Vendi dal bottino: '+id);
+     for(const id of m.exp.loot.items)q('planetSell:'+room+':'+id,'Vendi dal bottino: '+itemLabel(id));
      for(const member of w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship'&&s.location.room===room)){
-       for(const id of member.equipment)q('planetSell:'+room+':'+id+':'+member.id,'Vendi '+id+' di '+member.label);
+       for(const id of member.equipment)q('planetSell:'+room+':'+id+':'+member.id,'Vendi '+itemLabel(id)+' di '+member.label);
        for(const item of stock.items)q('planetBuy:'+room+':'+item.id+':'+member.id,'Compra '+itemName[item.slot]+' per '+member.label);
      }
    };
@@ -250,28 +261,36 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        if(!w.campaign.crewDecisions?.votes.some(x=>x.player===player&&x.ballot===b.id))
          for(const pick of b.choices)q('crewVote:'+i+':'+pick,ballotLabel(b.id)+': '+(pick==='approve'?'Approva':pick==='reject'?'Respingi':name(pick)));
      for(const option of replacementOptions(w.campaign,player))for(const role of option.roles)
-       q('replacement:'+option.slot+':'+role,'Sostituzione '+name(option.slot)+': '+role);
+       q('replacement:'+option.slot+':'+role,'Sostituzione '+name(option.slot)+': '+names[role]);
    }
    const solitary=new Set(w.campaign.slots.filter(s=>operational(w.campaign,s)).map(s=>s.controller)).size===1;
    const ev=privateEvent(player);
    if(p==='encounter'&&ev) {
      for(const id of ev.substitutes)q('eventAppoint:'+id,'Nomina come sostituto: '+name(id));
-     for(const option of ev.consult)q('eventConsult:'+option,'Registra suggerimento: '+option);
+     for(const option of ev.consult)q('eventConsult:'+option,'Suggerisci: '+optionLabel(option));
      for(const option of ev.choice) {
        if(ev.id==='D09'&&option==='detain') {
          for(const id of m.events.pending?.candidates??[])q('eventDetain:'+id,'Detieni '+name(id));
-       } else if(ev.id!=='D08'||option!=='item')q('eventChoose:'+option,'Evento: '+option);
+       } else if(ev.id!=='D08'||option!=='item')q('eventChoose:'+option,optionLabel(option));
      }
-     for(const target of ev.targets)q('eventTarget:'+target.slot+':'+target.item.id,'Indica '+target.item.id);
+     for(const target of ev.targets)q('eventTarget:'+target.slot+':'+target.item.id,'Scegli '+itemLabel(target.item.id)+' di '+name(target.slot));
    }
-   if(curseDue(w,m)){
-     if(player===deputy(w)&&!m.curseAdvice)for(const opt of ['repair','decline'])q('curseAdvice:'+opt,'Registra parere sulla maledizione: '+opt);
-     if(player===a&&(m.curseAdvice||solitary))for(const opt of ['repair','decline'])q('curse:'+opt,'Riparazione straordinaria: '+opt);
-   }
-   if(!curseDue(w,m)&&p==='emergency'&&!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal')){
-     const deputy=w.campaign.slots.find(s=>s.role==='firstOfficer'&&s.life==='active'&&!s.unavailable&&s.controller!==a)?.controller;
-     if(player===deputy&&!m.advice)for(const opt of ['repair','heal'])q('serviceAdvice:'+opt,'Registra consultazione: '+opt);
-     if(a===player&&(m.advice||solitary))for(const opt of ['repair','heal'])q('service:'+opt,'Attiva '+opt);
+   const curse=curseDue(w,m);
+   const service=p==='emergency'&&!curse&&!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal');
+   if(curse||service){
+     const adviser=deputy(w,m)?.controller;
+     const advice=curse?m.curseAdvice:m.advice;
+     const advised=!!adviser&&advice?.official===adviser;
+     if(w.campaign.crewFormat&&player===a&&!adviser&&!solitary){
+       const people=new Set<ID>();
+       for(const s of eligibleDeputies(w))if(!people.has(s.controller)){
+         people.add(s.controller);q('emergencyDeputy:'+s.id,'Nomina come sostituto: '+name(s.id));
+       }
+     }
+     if(player===adviser&&!advised)for(const opt of curse?['repair','decline']:['repair','heal'])
+       q((curse?'curseAdvice:':'serviceAdvice:')+opt,'Suggerisci: '+optionLabel(opt));
+     if(player===a&&(advised||solitary))for(const opt of curse?['repair','decline']:['repair','heal'])
+       q((curse?'curse:':'service:')+opt,(curse?'Riparazione straordinaria: ':'')+optionLabel(opt));
    }
    if(p==='mutiny'){
      const b=peoplePersonal(w.campaign,m.people,player)?.ballots;
@@ -282,8 +301,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    if(p==='navigation'){
      if(a===player&&selected)q('propose','Proponi '+selected);
-     if(a===player&&live)q('deputy','Indica come sostituto: '+live.label);
-     if(a===player)for(const op of w.campaign.slots.filter(x=>x.life==='active'&&x.controller!==player&&!x.unavailable))
+     if(a===player)for(const op of w.campaign.slots.filter(x=>operational(w.campaign,x)&&x.controller!==player))
        q('deputy:'+op.id,'Indica come sostituto: '+op.label);
      const route=w.ballot.turn===w.campaign.turn?w.ballot.proposal:null;
      if(route&&a!==player){q('approve:'+route,'Approva '+route);q('reject:'+route,'Respingi '+route);}
@@ -298,22 +316,29 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      if(b){
        if(!m.exp?.retreat){
        q('defend','Difenditi');
-       for(const enemy of b.enemies.filter(e=>e.hp>0)){
-         q('attack:'+enemy.id,'Attacca '+enemy.id+' · '+enemy.hp+' PV');
-         if(['engineer','communications','security'].includes(live.specialty??live.role))q('ability:'+enemy.id,'Abilità su '+enemy.id);
+       const primary=live.specialty??live.role;
+       const skills=[primary,...(live.extraProfession?[live.extraProfession]:[])];
+       const abilityLabel={commander:'Incoraggia',firstOfficer:'Proteggi',medic:'Cura',engineer:'Immobilizza',communications:'Indebolisci',security:'Attacco potenziato contro'} as const;
+       const ability=(skill:Principal,id:string,label:string)=>q('ability:'+id+(live.extraProfession?':'+skill:''),abilityLabel[skill]+' '+label);
+       for(const [i,enemy] of b.enemies.entries()){
+         if(enemy.hp<=0)continue;
+         const foe='nemico '+(i+1);
+         q('attack:'+enemy.id,'Attacca il '+foe+' · '+enemy.hp+' PV');
+         if(!b.used.includes(live.id))for(const skill of skills)
+           if(skill==='engineer'||skill==='communications'||skill==='security')ability(skill,enemy.id,'il '+foe);
        }
-       for(const ally of b.active)if(['commander','firstOfficer','medic'].includes(live.specialty??live.role))
-         q('ability:'+ally,'Abilità su '+name(ally));
+       if(!b.used.includes(live.id))for(const ally of b.active)for(const skill of skills)
+         if(skill==='medic'||(skill==='commander'||skill==='firstOfficer')&&ally!==live.id)ability(skill,ally,name(ally));
        }
        if(!m.exp?.retreat||!combatRoundSealed(b))for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
            (!x.gate||m.exp?.resolved.includes(x.gate)))??[]){
-         const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to&&(!m.exp?.retreat||m.exp.visited.includes(to)))q('flee:'+to,'Fuggi verso '+to);
+         const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to&&(!m.exp?.retreat||m.exp.visited.includes(to)))q('flee:'+to,(destination(to)==='l’ingresso'?'Fuggi verso l’ingresso':'Fuggi verso '+destination(to)));
        }
      }else{
-       for(const dest of r.destinations)q('move:'+dest,'Entra in '+dest);
-       for(const deposit of r.deposits)q('gather:'+deposit.id,'Raccogli '+deposit.resource);
-       for(const item of r.drops){q('recover:'+item,'Recupera '+item+' nel bottino');q('recoverEquip:'+item,'Recupera e indossa '+item);}
-       if(r.event){q('interact','Interagisci');if(r.event==='locker')q('interactEquip','Interagisci ed equipaggia');}
+       for(const dest of r.destinations)q('move:'+dest,(destination(dest)==='l’ingresso'?'Torna all’ingresso':'Entra nella '+roomName(dest)));
+       for(const deposit of r.deposits)q('gather:'+deposit.id,'Raccogli '+resources[deposit.resource]);
+       for(const item of r.drops){q('recover:'+item,'Recupera '+itemLabel(item)+' nel bottino');q('recoverEquip:'+item,'Recupera ed equipaggia: '+itemLabel(item));}
+       if(r.event){q('interact',interactions[r.event]);if(r.event==='locker')q('interactEquip','Equipaggia ciò che trovi');}
        if((personal(player)?.medical??0)>0)
          for(const x of w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship'&&s.location.room===r.room&&s.hp<s.maxHp))
            q('planetHeal:'+x.id,'Cura '+x.label+' nella stanza');
@@ -325,9 +350,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      for(const room of Object.keys(m.exp.markets))if(w.campaign.slots.some(s=>s.life==='active'&&s.location!=='ship'&&s.location.room===room))
        tradeOptions(room);
    if((p==='encounter'||p==='operations')&&a===player&&w.market){
-     for(const item of w.market.stock.items)q('buy:'+item.id,'Compra '+item.slot);
-     for(const lot of ['materials','medical'] as const)if(w.market.stock[lot])q('lot:'+lot,'Compra '+lot);
-     for(const id of w.campaign.armory)q('sell:'+id,'Vendi '+id);
+     for(const item of w.market.stock.items)q('buy:'+item.id,'Compra '+itemName[item.slot]);
+     for(const lot of ['materials','medical'] as const)if(w.market.stock[lot])q('lot:'+lot,'Compra '+lots[lot]);
+     for(const id of w.campaign.armory)q('sell:'+id,'Vendi '+itemLabel(id));
    }
    if(p==='operations'&&live&&live.location==='ship'){
      if(permitsBoardService(m.events,w.campaign.turn,'repair')&&live.usedTurn!==w.campaign.turn&&w.campaign.ship.hull<100)q('repair','Ripara lo scafo');
@@ -335,19 +360,19 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        for(const target of w.campaign.slots.filter(x=>x.life==='active'&&x.location==='ship'&&x.hp<x.maxHp))
          q('heal:'+target.id,'Cura '+target.label);
      for(const x of w.catalog.filter(x=>live.equipment.includes(x.id)))q('unequip:'+x.slot,'Deposita '+itemName[x.slot]+' in armeria');
-     for(const x of w.catalog.filter(x=>w.campaign.armory.includes(x.id)))q('equip:'+x.slot+':'+x.id,'Equipaggia '+x.slot);
+     for(const x of w.catalog.filter(x=>w.campaign.armory.includes(x.id)))q('equip:'+x.slot+':'+x.id,'Equipaggia '+itemLabel(x.id));
    }
    if((p==='operations'||p==='passiveIntercept')&&live?.location==='ship')
-     for(const x of w.clues.filter(x=>!x.decoded&&x.attemptedTurn!==w.campaign.turn&&!w.challenges.some(k=>k.clue===x.id)))q('decrypt:'+x.id,'Decifra '+x.id);
+     for(const x of w.clues.filter(x=>!x.decoded&&x.attemptedTurn!==w.campaign.turn&&!w.challenges.some(k=>k.clue===x.id)))q('decrypt:'+x.id,'Decifra l’indizio '+(w.clues.indexOf(x)+1));
    if(p==='operations'){
      for(const dispute of w.armoryCases??[])if(dispute.turn===w.campaign.turn){
        const owner=w.campaign.slots.find(s=>s.id===dispute.slot&&operational(w.campaign,s)&&s.equipment.includes(dispute.item));
        if(!owner)continue;
        if(live&&live.location==='ship'&&live.controller!==owner.controller&&!dispute.claimants.includes(live.id))
-         q('contestEquip:'+dispute.item,'Contesta assegnazione: '+dispute.item);
+         q('contestEquip:'+dispute.item,'Contesta l’assegnazione: '+itemLabel(dispute.item));
        if(a===player&&dispute.claimants.length){
          q('resolveEquip:'+dispute.item+':'+owner.id,'Conferma assegnazione a '+owner.label);
-         for(const candidate of dispute.claimants)q('resolveEquip:'+dispute.item+':'+candidate,'Assegna '+dispute.item+' a '+name(candidate));
+         for(const candidate of dispute.claimants)q('resolveEquip:'+dispute.item+':'+candidate,'Assegna '+itemLabel(dispute.item)+' a '+name(candidate));
        }
      }
    }
@@ -363,16 +388,25 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        return events('choice',player,name==='eventAppoint'?{kind:'appoint',option:key}:name==='eventConsult'?{kind:'consult',option:key}:
           name==='eventTarget'?{kind:'choose',option:'item',slot:key,item:detail}:name==='eventDetain'?{kind:'choose',option:'detain',slot:key}:{kind:e.kind,option:key,...(slot?{slot}:{})});
      }
+     case 'emergencyDeputy':return key?work(player,{kind:name,slot:key},w=>{
+       const m=read(w)!;
+       const required=curseDue(w,m)||!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal');
+       if(w.campaign.phase!=='emergency'||!w.campaign.crewFormat||commander(w.campaign)!==player||
+         !required||deputy(w,m)||!eligibleDeputies(w).some(s=>s.id===key))return 'autorità';
+       return pack(w,{...m,emergencyDeputy:key});
+     }):reason('sostituto');
      case 'curseAdvice':case 'curse':{
        if(key!=='repair'&&key!=='decline')return reason('riparazione');
        return work(player,{kind:name,option:key},w=>{
          const m=read(w)!;
          if(!curseDue(w,m))return 'fase';
-         if(name==='curseAdvice')return deputy(w)===player&&!m.curseAdvice?
+         const adviser=deputy(w,m)?.controller;
+         const advice=m.curseAdvice?.official===adviser?m.curseAdvice:undefined;
+         if(name==='curseAdvice')return adviser===player&&!advice?
            pack(w,{...m,curseAdvice:{official:player,option:key}}):'autorità';
 
          const r=decideCurseRepair({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},
-           player,key,m.curseAdvice?.official??null,m.curseAdvice?.option??null,markAct(w));
+           player,key,advice?.official??null,advice?.option??null,emergencyContext(w,m));
          return r.ok?pack({...w,campaign:r.world.campaign,effects:r.clear?{...w.effects,curseFrom:null}:w.effects},
            {...m,events:r.world.events}):r.reason;
        });
@@ -382,12 +416,13 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        return work(player,{kind:name,service:key},w=>{
          const m=read(w)!;
          if(w.campaign.phase!=='emergency'||curseDue(w,m))return 'fase';
+         const adviser=deputy(w,m)?.controller;
+         const advice=m.advice?.official===adviser?m.advice:undefined;
          if(name==='serviceAdvice'){
-           const deputy=w.campaign.slots.find(s=>s.role==='firstOfficer'&&s.life==='active'&&!s.unavailable&&s.controller!==commander(w.campaign))?.controller;
-           return player!==deputy||m.advice?'autorità':pack(w,{...m,advice:{official:player,service:key}});
+           return player!==adviser||advice?'autorità':pack(w,{...m,advice:{official:player,service:key}});
          }
 
-         const r=chooseBoardService({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},player,key,m.advice?.official??null,m.advice?.service??null,markAct(w));
+         const r=chooseBoardService({campaign:w.campaign,random:w.random,catalog:w.catalog,events:m.events},player,key,advice?.official??null,advice?.service??null,emergencyContext(w,m));
          return r.ok?pack(w,{...m,events:r.world.events}):r.reason;
        });
      }
@@ -414,7 +449,8 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      case 'planetHeal':return key?withSlot(actor=>expedition(player,{kind:'care',actor,target:key})):reason('personaggio');
      case 'interactEquip':return withSlot(actor=>expedition(player,{kind:'interact',actor,equip:true}));
      case 'return':case 'interact':return withSlot(actor=>expedition(player,{kind:name,actor}));
-     case 'attack':case 'ability':return key?withSlot(actor=>fight(player,actor,{kind:name,target:key})):reason('bersaglio');
+     case 'attack':return key?withSlot(actor=>fight(player,actor,{kind:name,target:key})):reason('bersaglio');
+     case 'ability':return key&&(!detail||roles.some(role=>role===detail))?withSlot(actor=>fight(player,actor,{kind:name,target:key,...(detail?{profession:detail as Principal}:{})})):reason('bersaglio');
      case 'flee':return key?withSlot(actor=>fight(player,actor,{kind:name,room:key})):reason('stanza');
      case 'defend':return withSlot(actor=>fight(player,actor,{kind:name}));
      case 'planetBuy':case 'planetSell':return key&&detail?expedition(player,{kind:'trade',room:key,
@@ -460,7 +496,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    if(p==='return'&&id==='step')return id;
    if(!automatic.has(p)||!['step','survival','journal'].includes(id))return;
    if(p==='emergency'&&(curseDue(w,m)||w.campaign.players.some(player=>
-     phoneChoices(player.id,undefined).some(x=>/^(service|serviceAdvice|curse|curseAdvice):/.test(x.id)))))return;
+     phoneChoices(player.id,undefined).some(x=>/^(service|serviceAdvice|curse|curseAdvice|emergencyDeputy):/.test(x.id)))))return;
    return id;
  }
  // Only explicitly stable simultaneous decisions can survive a new
@@ -526,6 +562,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    .filter(p=>!p.absent&&['survivor','pending'].includes(participantStatus(s,p.id))).map(p=>p.id);},
    revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
+   equipmentLabel:(id:ID)=>{const item=now().catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' · '+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])):'Equipaggiamento';},
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
    phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,
    canPropose:(p:ID)=>{
@@ -589,6 +626,7 @@ function restore(snapshot:unknown,epoch:string,solo:boolean) {
  if((campaign.localSolo===true)!==solo)throw Error('Different campaign mode');
  if(!Array.isArray(campaign.players)||!Array.isArray(campaign.slots)||!campaign.ship||!Array.isArray(campaign.journal)||
     !Array.isArray(campaign.armory)||!Array.isArray(campaign.drops)||!Array.isArray(campaign.personal))throw Error('Incomplete campaign');
+ if(campaign.crewFormat!==undefined&&(solo||!validReducedState(campaign)))throw Error('Invalid crew format');
  if(solo&&(campaign.players.length!==1||campaign.slots.length!==1||campaign.players[0]?.absent||
      campaign.slots[0]?.holder!==campaign.players[0]?.id||campaign.slots[0]?.controller!==campaign.players[0]?.id||
      campaign.slots[0]?.assigned!==campaign.players[0]?.id||m.people.permanent||m.people.mutiny||m.people.investigation))throw Error('Invalid solo campaign');
