@@ -1,11 +1,13 @@
-import { alive, append, getPlayer, getSlot, operational, positive, reject, roles, stable, validId } from './model.js';
+import { alive, append, commandingSheet, militaryGrade, getPlayer, getSlot, operational, positive, reject, roles, stable, validId } from './model.js';
 import type { AdministrativeChange, Campaign, ControlTransfer, Decision, ID, Role, Setup, Slot, Specialty } from './model.js';
 
 const decisions = (s:Campaign) => s.crewDecisions??{votes:[],replacements:[]};
-const incumbent = (s:Campaign) => s.slots.find(p=>p.role==='commander'&&p.life!=='eliminated');
+const incumbent = (s:Campaign) => s.slots.find(p=>commandingSheet(p)&&p.life!=='eliminated');
 const top = (s:Campaign) => {
   const active=s.slots.filter(p=>operational(s,p));
-  return [...roles,'ensign'].map(role=>active.filter(p=>p.role===role)).find(group=>group.length)??[];
+  const unique=(slots:Slot[])=>s.crewFormat?slots.sort(stable).filter((p,i,list)=>list.findIndex(x=>x.controller===p.controller)===i):slots;
+  return [...roles,'ensign'].map(role=>unique(active.filter(p=>militaryGrade(p)===role)))
+    .find(group=>group.length)??[];
 };
 const successionId = (s:Campaign,candidates:readonly Slot[]) => 'succession:'+s.turn+':'+
   JSON.stringify(candidates.slice().sort(stable).map(p=>[p.id,p.controller,p.role]));
@@ -45,7 +47,7 @@ export function participantStatus(s:Campaign,id:ID):'survivor'|'absent'|'elimina
   const p=getPlayer(s,id);
   if(!p)return 'unknown';
   if(s.slots.some(x=>x.holder===id&&x.life!=='eliminated'))return p.absent?'absent':'survivor';
-  if(!incumbent(s)&&s.slots.some(x=>x.holder===id&&x.role==='commander'&&x.life==='eliminated'&&!x.formerCommander)&&top(s).length)
+  if(!incumbent(s)&&s.slots.some(x=>x.holder===id&&commandingSheet(x)&&x.life==='eliminated'&&!x.formerCommander)&&top(s).length)
     return 'pending';
   return 'eliminated';
 }
@@ -88,7 +90,8 @@ function replacementPlan(s:Campaign) {
   const fixed=new Map<ID,Role>();
   const vacancies=new Set<Specialty>(roles.slice(1).filter(r=>!s.slots.some(x=>x.role===r&&alive(x))) as Specialty[]);
   for(const p of due) {
-    if(p.role==='commander')fixed.set(p.id,'commander');
+    if(s.crewFormat)fixed.set(p.id,p.role);
+    else if(p.role==='commander')fixed.set(p.id,'commander');
     else if(p.role!=='ensign'&&vacancies.delete(p.role))fixed.set(p.id,p.role);
   }
   return {due,fixed,vacancies,free:due.filter(p=>!fixed.has(p.id))};
@@ -186,10 +189,10 @@ export function transferTemporary(s:Campaign, absent:readonly ID[],
   const presentIds=new Set(present.map(x=>x.p.id));
   const bySlot=new Map(transfers.map(t=>[t.slot,t.controller]));
   if(bySlot.size!==transfers.length)return reject(s,'transfer');
-  const commander=s.slots.find(p=>p.role==='commander'&&p.life!=='eliminated');
+  const commander=s.slots.find(p=>commandingSheet(p)&&p.life!=='eliminated');
   for(const t of transfers) {
     const slot=getSlot(s,t.slot);
-    if(!slot||slot.life==='eliminated'||slot.role==='commander'||!ids.has(slot.holder)||
+    if(!slot||slot.life==='eliminated'||commandingSheet(slot)||!ids.has(slot.holder)||
         !presentIds.has(t.controller)||t.controller===commander?.holder)return reject(s,'transfer');
   }
   const slots=s.slots.map(p=>p.life==='eliminated'?p:{...p,assigned:p.holder,controller:bySlot.get(p.id)??p.holder});
@@ -199,12 +202,17 @@ export function transferTemporary(s:Campaign, absent:readonly ID[],
 /** Applies an already validated mutiny outcome, not elections or military promotions (120, 128–129). */
 export function applyMutiny(s:Campaign,candidate:ID):Decision {
   if(s.phase!=='mutiny')return reject(s,'phase');
-  const old=s.slots.find(p=>p.role==='commander'&&p.life!=='eliminated');
+  const old=s.slots.find(p=>commandingSheet(p)&&p.life!=='eliminated');
   const promoted=getSlot(s,candidate);
   if(!old||!promoted||old.id===promoted.id||!operational(s,promoted)||!operational(s,old))
     return reject(s,'command-context');
   if(s.slots.some(p=>p.life!=='eliminated'&&p.assigned!==p.controller)||
       s.players.some(p=>p.absent))return reject(s,'Q04');
+  if(s.crewFormat){
+    if(old.controller===promoted.controller)return reject(s,'command-context');
+    const slots=s.slots.map(p=>p===old?ownerOf(p,promoted.controller):p===promoted?ownerOf(p,old.controller):p);
+    return {state:append({...s,slots,phase:'emergency'},'commandChanged',old.id)};
+  }
   const proportional=(hp:number,max:number,to:number)=>{
     if(!hp)return 0;
     // Safe even if hp*to cannot be represented exactly as a JS number.
@@ -223,9 +231,13 @@ export function resolveSuccession(s:Campaign,catalog:Setup['baseHp']):Decision {
   const authority=commandAuthority(s);
   if(authority.kind!=='pending')return reject(s,'command-context');
   if(authority.question==='Q01'||!('candidate' in authority))return reject(s,'Q01');
-  const previous=s.slots.find(p=>p.role==='commander'&&p.life==='eliminated'&&!p.formerCommander);
+  const previous=s.slots.find(p=>commandingSheet(p)&&p.life==='eliminated'&&!p.formerCommander);
   const promoted=getSlot(s,authority.candidate);
   if(!previous||!promoted||!operational(s,promoted))return reject(s,'command-context');
+  if(s.crewFormat){
+    const slots=s.slots.map((p):Slot=>p===previous?{...p,formerCommander:true}:p===promoted?{...p,commandRank:true}:p);
+    return {state:append(returnLostDelegations({...s,slots}),'commandChanged',promoted.id)};
+  }
   // 162: the difference from the current role's base is the legitimate
   // accessory bonus; the accessories themselves do not leave the slot.
   const maxHp=catalog.commander+promoted.maxHp-catalog[promoted.role];
@@ -251,7 +263,7 @@ export function transferDefinitive(s:Campaign,transfers:readonly ControlTransfer
   const commander=incumbent(s);
   for(const t of transfers) {
     const slot=getSlot(s,t.slot);
-    if(!slot||slot.life==='eliminated'||slot.role==='commander'||slot.holder===t.holder||
+    if(!slot||slot.life==='eliminated'||commandingSheet(slot)||slot.holder===t.holder||
       !present(s,t.holder)||t.holder===commander?.holder||t.holder===commander?.controller)
       return reject(s,'transfer');
   }

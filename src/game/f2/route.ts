@@ -1,3 +1,4 @@
+import { fullProfession } from '../f1/model.js';
 import { commandAuthority } from '../f1/crew.js';
 import { getSlot, operational, sample } from '../f1/model.js';
 import type { Campaign, ID, RandomPort } from '../f1/model.js';
@@ -20,7 +21,7 @@ export function navigator(c:Campaign,b:Ballot,e:Effects) {
   const controller=available.find(s=>s.id===a.slot);
   if(controller?.location!=='ship')return null;
   if(!active(e.dualFrom,c.turn,3)||new Set(available.map(s=>s.controller)).size<2)return {commander:a.player,needsSecond:false,second:null};
-  const offic=available.find(s=>s.role==='firstOfficer'&&s.controller!==a.player);
+  const offic=available.find(s=>fullProfession(s,'firstOfficer')&&s.controller!==a.player);
   const replacement=b.substitute?getSlot(c,b.substitute):undefined;
   const second=offic??(replacement&&operational(c,replacement)&&replacement.controller!==a.player?replacement:undefined);
   return {commander:a.player,needsSecond:true,second:second?.controller??null};

@@ -1,0 +1,99 @@
+POST-18 — Node v22.16.0, Chromium 131.0.6778.0, emulatori Auth/Realtime Database locali
+npm run build: exit 0
+
+— Motore e interfaccia —
+ok 1 - new quota, legacy optional fields and exact galaxy preservation in schema 4
+ok 2 - phone cannot call administration or tick, tablet cannot tick unconfigured puzzle, pause gates host
+ok 3 - rules 117,119,123: all initial crew sizes and invalid assignments
+ok 4 - rules 10,11,148: controller, costs, one action per slot, and idempotent receipts
+ok 5 - rules 122,127,170,175: simultaneous deaths, same stable slots, ordinary and provisional command
+ok 6 - rules 120,128–129: mutiny dispatch atomically swaps roles and other controls, not personal data
+ok 7 - rules 154,156,164,167: explicit temporary transfer, return and private data isolation
+ok 8 - rules 163,172,174: turn order, victory before debt, all lost only on second death
+ok 9 - RNG port validates trusted bounds without committing an algorithm
+ok 10 - Q01/Q06: equal military rank needs authenticated human votes; legitimate promotion preserves items/PV/deaths and transfers other holdings
+ok 11 - Q02: holder-only replacement choice, disputed vacancy crew ballot and no unauthorized tie-break
+ok 12 - Q03–Q05: disputed administration is separate from command, preserves legitimate holdings and never transfers personal secrets
+ok 13 - a blocked promotion does not roll back a legitimate definitive death
+ok 14 - grid 729, 9 sectors, secret target, true 1/9/81 exclusions, excluded coordinates stay reachable
+ok 15 - route checks authority, spends once, never revisits; space commerce and armory use one ledger
+ok 16 - last fuel may buy or win; authorized recovery before exhaustion; no automatic defeat on an ordinary arrival
+ok 17 - double command refusal is free; mirror marks only actual arrival; cursed hull precedes arrival
+ok 18 - four puzzle generators: univocal verification and no solution in answer projection
+ok 19 - cipher survives an error, an attempt uses that slot, and successful clue never excludes the winner
+ok 20 - planet merchant authority, expedition custody and guaranteed easy deposit are separate from ship armory
+ok 21 - last survivor after first death: only the empty confirmation advances, pause and defeat guards stay
+ok 22 - tactical order: simultaneous attacks, no extra damage transfer or repeat choices
+ok 23 - support, healing, limit to one per encounter, and retreat after immobilization
+ok 24 - simultaneous fleeing uses strongest exactly once per fleeing character, then retains enemy HP on resume
+ok 25 - reinforcement waits, independent battles contend for one shared medical reserve and unresolved cases fail closed
+ok 26 - expedition combat commits a first death, preserves equipment custody and can reopen the resolved room
+ok 27 - general retreat discards open choices, requires a known route, and lets sealed actions resolve once
+ok 28 - scarce healing uses PV fraction, never full PV, does not break unresolved exact ties
+ok 29 - equipment and temporary modifiers drive effective targets and the strongest escape attack
+ok 30 - general retreat is applied in the expedition adapter without bypassing the escape attack
+ok 31 - F3 dungeon: profiles, themes, safe fuel, return paths and eligible fuel quantities
+ok 32 - F3 expedition: max 4, private deposits, rule 183, partial delivery and safe retreat
+ok 33 - F3 action boundary: unknown actions, late exploration and stale visits cannot mutate campaign
+ok 34 - F3 merchant sends only authorized trade fields to the tablet and retains private trades until return
+ok 35 - DU-A01/A02: safe entry does not consume content; every event room draws a compatible event
+ok 36 - DU-A02: two room references to one physical deposit do not duplicate the reward
+ok 37 - DU-A05: interruption preserves known data and the generic map, but not new private room details
+ok 38 - DU-A04: declining dispatch does not undo the visit committed at arrival
+ok 39 - F4 catalog preserves 45 approved names and weights; unresolved investigation never selected
+ok 40 - automatic events run once and apply capped losses, damage, recovery and equipment identity
+ok 41 - commander cannot bypass physical consultation; extraordinary loan due at proper boundary
+ok 42 - individual and secret responses are projected only to recipients; repeated votes do not alter result
+ok 43 - martial law lasts three subsequent turns and emergency only permits selected operation
+ok 44 - pirate abduction of the regular officer requires a commander-appointed substitute
+ok 45 - private merchant offer and declined martial-law proposal are not disclosed early
+ok 46 - last-fuel distress signal remains informative; private compliance is not a board action
+ok 47 - one operative human decides eligible consultations directly without creating a vote
+ok 48 - physical thresholds count characters; social thresholds and private ballots count humans
+ok 49 - votes by human, secret electoral ballots, actual definitive swap
+ok 50 - permanent traitor has no leak, human owns objective, success precedes simultaneous death
+ok 51 - S03 remains unavailable when optional confessions are the only discriminant
+ok 52 - single accusation, reserve restored atomically, existing unavailability not silently erased
+ok 53 - electorate changes never count a stale vote or elect a stale slot
+ok 54 - Usurper wins only as definitive commander at the victorious arrival
+ok 55 - hidden reserve cannot use debt flag outside shortage, and independent prison holds survive release
+ok 56 - POST-06: menu practice mode, one device, real planetary turn and event without Firebase
+ok 57 - narration accepts only confirmed public summaries once, with visible fallback and no private readout
+ok 58 - POST-11 model: one real player; preserve role, first replacement, ordinary final loss; reject multiplayer/solo cross-restore
+ok 59 - POST-11 model: an ordinary event supplies a clue; all four real puzzles can decode it
+ok 60 - POST-11 Chromium: complete three turns with combat and events; resume checkpoints offline
+ok 61 - Waiting for asynchronous Italian voices; testing does not activate narration
+ok 62 - Local preferred; online needs consent; public only, no repeats, pause/reset fence
+ok 63 - Late Italian voice without a notification; activation blocked, then retried by a tap
+ok 64 - Tablet entry page in Chromium: consent, click to test, voiceschanged and Italian fallback
+ok 65 - POST-16: public phase guidance speaks on activation and only once per turn and phase
+ok 66 - POST-13: dungeon mostra solo topologia pubblica, stanze e squadre
+ok 67 - POST-17: schermo intero, icone, logo e stato reale al sottopercorso
+ok 68 - POST-18: tablet defaults, optional profession and name swaps, demo preset
+ok 69 - POST-18: 7 assegnazioni approvate, inversione nominativa, 6 e 12 tradizionali
+ok 70 - POST-18: cure, costo e una sola azione; in scontro una sola carica per scheda
+ok 71 - POST-18: prima morte, sostituzione, seconda morte e doppio comando distinto
+ok 72 - POST-18: ammutinamento di schede intere, segreti personali fermi, delega senza scissione
+ok 73 - POST-18: snapshot nuovo e classico 3 posti leggibili senza migrazione
+ok 74 - POST-18: consultazione obbligatoria senza primo ufficiale, sostituto distinto e nessun salto di fase
+ok 75 - POST-18: secondo autorizzatore cade a proposta aperta, sostituto distinto e un solo salto
+ok 76 - POST-18: ripresa rifiuta coppie, gradi e titolari invalidi nel solo formato ridotto
+# {"samples":[{"seed":1,"theme":"wreck","rooms":6,"known":4,"paths":5,"occupied":2},{"seed":2,"theme":"base","rooms":7,"known":4,"paths":6,"occupied":2},{"seed":3,"theme":"ruins","rooms":3,"known":2,"paths":2,"occupied":1}],"oneRoomCoverage":{"x":0.9229508000765013,"y":0.7638733585943829}}
+ok 77 - POST-18: ambienti procedurali, vera comparativa 2D/POST-17/POST-18, camera e segreti
+1..77
+# tests 77
+# pass 77
+# fail 0
+# skipped 0
+
+— Browser, SDK e Rules locali —
+ok 1 - F6-E01: authenticated roster transitions, voluntary absence, returning phone and survivor restore
+ok 2 - POST-12-B · same tablet + two named virtual phones, second browser, ordinary Rules, two turns and restart
+ok 3 - POST-B: recover opening, QR, three phones, repeat invite, replacement and rotation
+ok 4 - POST-16 · ordinary tablet and 3 phones open the planet dungeon after authorized dispatch
+1..4
+# tests 4
+# pass 4
+# fail 0
+# skipped 0
+✔  Script exited successfully (code 0)

@@ -114,7 +114,7 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  await hit('111 · candidata');await hit('Conferma salto');
 
  await hit('Invia e sbarca');
- await page.getByText('Mappa esplorata',{exact:true}).waitFor();
+ await page.getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
  if(process.env.POST16_SCREENSHOT)await page.screenshot({path:process.env.POST16_SCREENSHOT,fullPage:true});
  await hit('Entra nella stanza 2');await hit('Entra nella stanza 3');await hit('Raccogli carburante');await hit('Entra nella stanza 4');
  await hit('Attacca il nemico 1 · 30 PV');

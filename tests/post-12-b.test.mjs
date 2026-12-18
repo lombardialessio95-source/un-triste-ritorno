@@ -82,6 +82,10 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
     return JSON.parse(rows[0].proof);
    }finally{db.close();}
   });
+  const initial=await save();
+  assert.equal(initial.domain.snapshot.campaign.crewFormat,'reduced-v1');
+  assert.equal(initial.domain.snapshot.campaign.slots.length,3);
+  assert.deepEqual(initial.domain.snapshot.campaign.slots.map(x=>x.label),['Comandante / Medico','Primo ufficiale / Sicurezza','Ingegnere / Comunicazioni']);
   const playTurn=async n=>{
    await hit(tablet,n===1?'Inizia il primo turno':'Apri il turno seguente');
    const before=await save(),g=before.domain.snapshot.galaxy;
@@ -96,9 +100,9 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
    if(n===1){
     const sheet=phone.getByRole('group',{name:'Squadra di sbarco'});
     await sheet.waitFor();
-    await sheet.getByRole('button',{name:'Comandante',exact:true}).click();
+    await sheet.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
     await hit(phone,'Invia e sbarca');
-    await tablet.getByText('Mappa esplorata',{exact:true}).waitFor();
+    await tablet.locator('#game-dungeon').getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
     assert.ok(await tablet.locator('#game-dungeon').isVisible());
     assert.equal(await tablet.locator('#game-board').isHidden(),true);
     assert.equal(await tablet.locator('#post16-roles').isHidden(),true);
@@ -108,6 +112,9 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
     assert.equal(await tablet.locator('#game-dungeon').isVisible(),true);
     await tablet.setViewportSize({width:1250,height:850});
     if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
+    await wait(()=>ready(phone),'expedition phone ready');
+    const area=await tablet.locator('#game-dungeon svg').evaluate(svg=>({height:svg.getBoundingClientRect().height/innerHeight,width:svg.getBoundingClientRect().width/innerWidth}));
+    assert.ok(area.height>.70&&area.width>.92,JSON.stringify(area));
     await hit(phone,'Entra nella stanza 2');await hit(phone,'Entra nella stanza 3');await hit(phone,'Raccogli carburante');
     await hit(phone,'Entra nella stanza 4');
     if(process.env.POST16_DEMO_SHOT){await phone.getByRole('button',{name:'Attacca il nemico 1 · 30 PV',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}

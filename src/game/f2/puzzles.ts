@@ -1,3 +1,4 @@
+import { fullProfession } from '../f1/model.js';
 import { positive, sample } from '../f1/model.js';
 import type { RandomPort, Slot } from '../f1/model.js';
 
@@ -10,7 +11,7 @@ export type Puzzle =
   | Readonly<{kind:'number'; difficulty:Difficulty; prefix:readonly number[]; next:number}>
   | Readonly<{kind:'logic'; difficulty:Difficulty; tokens:Tokens; before:readonly (readonly [string,string])[]; order:Tokens}>;
 export function difficulty(slot:Slot):Difficulty {
-  return slot.role==='communications'?'easy':slot.role==='ensign'&&slot.specialty==='communications'?'medium':'hard';
+  return fullProfession(slot,'communications')?'easy':slot.role==='ensign'&&slot.specialty==='communications'?'medium':'hard';
 }
 export type Profiles=Readonly<Record<Difficulty,Settings>>;
 export function createPuzzle<S>(kind:PuzzleKind,d:Difficulty,profiles:Profiles,port:RandomPort<S>,initial:S) {

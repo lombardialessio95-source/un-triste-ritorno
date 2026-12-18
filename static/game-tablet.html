@@ -15,8 +15,6 @@
 <body>
 <main class="plancia">
 <header class="top"><h1><img class="utr-wordmark" src="./art/logo.webp" width="960" height="321" alt="Un triste ritorno"></h1><button type="button" id="tablet-fullscreen">Schermo intero</button></header>
-<p id="tablet-fullscreen-message" role="status" hidden></p>
-<p id="tablet-wake-message" role="status" hidden></p>
 <section id="home" class="card">
  <h2>Plancia di gioco</h2>
  <button class="primary" id="choose-new">Nuova campagna</button>
@@ -30,7 +28,7 @@
   <div id="step-name"><label for="campaign-name">Nome della campagna</label><input id="campaign-name" maxlength="60" placeholder="Es. Rotta verso casa"></div>
   <div id="step-count" hidden><label for="player-count">Numero di giocatori</label><select id="player-count"></select></div>
   <div id="step-players" hidden><p>Scrivi il nome di ogni persona che gioca.</p><div id="player-fields"></div></div>
-  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol></div>
+  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><div id="review-crew"></div></div>
   <div class="actions"><button class="primary" type="submit" id="new-campaign">Continua</button><button type="button" id="wizard-back">Indietro</button></div>
  </form>
 </section>
@@ -103,6 +101,8 @@
 <footer id="post16-footer">
 <p id="campaign-status" role="status"></p>
 <small id="room-diagnostic" hidden></small>
+<p id="tablet-fullscreen-message" role="status" hidden></p>
+<p id="tablet-wake-message" role="status" hidden></p>
 <a href="./index.html" data-utr-link>Menu del gioco</a>
 </footer>
 </main>

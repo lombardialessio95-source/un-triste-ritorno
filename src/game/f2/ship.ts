@@ -1,3 +1,4 @@
+import { fullProfession, militaryGrade } from '../f1/model.js';
 import { commandAuthority } from '../f1/crew.js';
 import { getSlot, natural, operational, roles, sample } from '../f1/model.js';
 import type { Campaign, ID, RandomPort, Ship, Slot } from '../f1/model.js';
@@ -28,7 +29,7 @@ export function createMarket<S>(id:ID,turn:number,port:RandomPort<S>,random:S) {
 }
 export function yieldFor(slot:Slot,resource:Exclude<keyof Ship,'hull'>,guaranteedEasyFuel=false) {
   const specialty=resource==='medical'?'medic':'engineer';
-  const official=slot.role===specialty;
+  const official=fullProfession(slot,specialty);
   const cadet=slot.role==='ensign'&&slot.specialty===specialty;
   return resource==='fuel'&&guaranteedEasyFuel ? official?2:1 : official?3:cadet?2:1;
 }
@@ -110,7 +111,7 @@ export function planetAuthority(c:Campaign,context:PlanetVisit) {
   }
   if(new Set(context.entered).size!==context.entered.length||group.some(s=>!context.entered.includes(s.id)))return null;
   const rank=[...roles,'ensign'];
-  return [...group].sort((a,b)=>rank.indexOf(a.role)-rank.indexOf(b.role)||
+  return [...group].sort((a,b)=>rank.indexOf(militaryGrade(a))-rank.indexOf(militaryGrade(b))||
     context.entered.indexOf(a.id)-context.entered.indexOf(b.id))[0]?.controller??null;
 }
 /** F3 must supply the live expedition ledger and reconcile delivery; never substitute ship armory on a planet. */

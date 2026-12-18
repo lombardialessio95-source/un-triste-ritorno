@@ -39,6 +39,7 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
    return c;
   }
   const tc=await context(tabletBrowser,{width:1250,height:850}),pc=await context(phoneBrowser,{width:390,height:844});
+  await tc.addInitScript(()=>{const original=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=x=>x instanceof Uint32Array&&x.length===1?(x[0]=9,x):original(x);});
   tablet=await tc.newPage();const phone=await pc.newPage();
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
 
@@ -60,7 +61,8 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
    const db=await new Promise((ok,fail)=>{const r=indexedDB.open('utr-f0-e-a-local-v1',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
    try{
     const rows=await new Promise((ok,fail)=>{const r=db.transaction('authority').objectStore('authority').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
-    const g=JSON.parse(rows[0].proof).domain.snapshot.galaxy;
+    const {campaign,galaxy:g}=JSON.parse(rows[0].proof).domain.snapshot;
+    if(campaign.crewFormat!=='reduced-v1'||campaign.slots.length!==3)throw Error('Incorrect reduced crew persisted');
     return Object.keys(g.locations).find(c=>g.locations[c]==='planet'&&!g.visited.includes(c));
    }finally{db.close();}
   });
@@ -70,15 +72,21 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
   if(coord[0]!=='1')await hit(phone,'Settore '+coord[0]);
   await hit(phone,coord+' · candidata');await hit(phone,'Conferma rotta');
   const crew=phone.locator('fieldset.expedition-launch');
-  await crew.getByRole('button',{name:'Comandante',exact:true}).click();
-  assert.equal(await crew.getByRole('button',{name:'Comandante',exact:true}).getAttribute('aria-pressed'),'true');
+  await crew.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
+  assert.equal(await crew.getByRole('button',{name:'Comandante / Medico',exact:true}).getAttribute('aria-pressed'),'true');
   await crew.getByRole('button',{name:'Invia e sbarca',exact:true}).click();
   const map=tablet.locator('#game-dungeon');
-  await map.getByText('Mappa esplorata',{exact:true}).waitFor();
+  await map.getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
   await wait(async()=>await map.locator('svg title').filter({hasText:'Equipaggio: Comandante'}).count()===1,'captain on projected map');
   if(process.env.POST16_ONLINE_SCREENSHOT)await tablet.screenshot({path:process.env.POST16_ONLINE_SCREENSHOT});
-  await hit(phone,'Entra nella stanza 2');await hit(phone,'Torna all’ingresso');await hit(phone,'Rientra sulla nave');
+  await hit(phone,'Entra nella stanza 2');await hit(phone,'Entra nella stanza 3');
+  await hit(phone,'Raccogli carburante');await hit(phone,'Entra nella stanza 4');
+  await hit(phone,'Attacca il nemico 1 · 30 PV');await hit(phone,'Attacca il nemico 1 · 10 PV');
+  for(const action of ['Entra nella stanza 3','Entra nella stanza 2','Torna all’ingresso','Rientra sulla nave'])await hit(phone,action);
   await wait(async()=>await map.isHidden(),'captain returned to ship');
+  for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro'])await hit(tablet,action);
+  await hit(phone,'Conferma fine turno');
+  await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled(),'end-of-turn checkpoint');
   await phones[2].close();
   await wait(async()=>/in pausa/.test(await tablet.locator('#managed-phase').textContent()),'pause on lost terminal');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

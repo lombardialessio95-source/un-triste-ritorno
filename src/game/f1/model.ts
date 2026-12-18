@@ -6,6 +6,10 @@ export type ID = string;
 export type Slot = Readonly<{
   id: ID; incarnation: 1|2; holder: ID; assigned: ID; controller: ID; label: string;
   role: Role; specialty: Specialty | null; originalSpecialty: Specialty | null;
+  /** A second full profession on the same body, only for the explicit reduced format. */
+  extraProfession?: Specialty;
+  /** Permanent command appointment, independent of the body and its professions. */
+  commandRank?: boolean;
   deaths: 0|1|2; diedTurn: number|null; life: 'active'|'awaitingReplacement'|'eliminated';
   location: 'ship' | Readonly<{ room: ID }>;
   hp: number; maxHp: number; equipment: readonly ID[]; usedTurn: number;
@@ -37,15 +41,17 @@ export type Campaign = Readonly<{
   personal:readonly Readonly<{ recipient: ID; text:string }>[]; outcome:'victory'|'defeat'|null;
   /** Explicit experimental device-local campaign, never accepted by the phone session. */
   localSolo?: true;
+  crewFormat?: 'reduced-v1';
   /** Distinguishes initial boundary from ordinary turn closure. */
   initialBoundary:boolean;
   crewDecisions?: CrewDecisions;
 }>;
 export type Setup = Readonly<{
   id:ID; players:readonly Readonly<{id:ID;name:string}>[];
-  assignments:readonly Readonly<{id:ID;holder:ID;label:string;role:Role;specialty?:Specialty}>[];
+  assignments:readonly Readonly<{id:ID;holder:ID;label:string;role:Role;specialty?:Specialty;extraProfession?:Specialty}>[];
   /** Explicit catalog, no default for the indicative values in rule 31. */
   baseHp: Readonly<Record<Role,number>>;
+  crewFormat?: 'reduced-v1';
 }>;
 export type Decision = Readonly<{ state:Campaign; reason?:string }>;
 export const validId = (v:unknown):v is ID => typeof v==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(v);
@@ -56,6 +62,12 @@ export const getSlot = (state:Campaign,id:ID) => state.slots.find(s=>s.id===id);
 export const getPlayer = (state:Campaign,id:ID) => state.players.find(p=>p.id===id);
 export const alive = (s:Slot) => s.life==='active';
 export const operational = (state:Campaign,s:Slot) => alive(s) && !s.unavailable && getPlayer(state,s.controller)?.absent===false;
+export const fullProfession=(s:Pick<Slot,'role'|'extraProfession'>,role:Principal)=>s.role===role||s.extraProfession===role;
+export const supports=(s:Pick<Slot,'role'|'extraProfession'|'specialty'>,role:Principal)=>
+  fullProfession(s,role)||s.role==='ensign'&&s.specialty===role;
+export const commandingSheet=(s:Pick<Slot,'role'|'commandRank'>)=>s.commandRank??s.role==='commander';
+export const militaryGrade=(s:Pick<Slot,'role'|'commandRank'|'extraProfession'>):Role=>
+  commandingSheet(s)?'commander':s.role==='commander'?(s.extraProfession??'ensign'):s.role;
 export const stable = (a:Slot,b:Slot) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 export function frozen<T>(value:T):T {
   if(value && typeof value==='object' && !Object.isFrozen(value)) {

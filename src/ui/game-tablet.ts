@@ -1,6 +1,8 @@
 import type {DungeonCamera} from './f5/dungeon-iso.js';
 import {sceneFor,sceneTitle} from './f5/scenes.js';
 import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign,deleteSavedCampaign,downloadCatalogBackup,type SavedCampaign} from '../saves/local-authority.js';
+import {pairs,pairOptions,reducedProfessions,type Pair} from '../game/f1/reduced-crew.js';
+import {names as professionNames,professionLabel} from '../game/f5/local-config.js';
 import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
 import {GameplayWire} from '../network/gameplay-wire.js';
 import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
@@ -166,6 +168,7 @@ button('post17-route-confirm').onclick=()=>{
  if(view.phase!=='navigation'||!view.sectors.some(s=>s.cells.some(c=>c.id===coordinate&&c.selectable)))return;
  run(async()=>message(playResult((await owner.hostAction({kind:'demo-propose',coordinate})).status)));
 };
+let currentDungeonProjection='';
 function drawGame(){
  drawVoice();
  const playing=!!m?.active&&m.session.phase!=='waiting';
@@ -232,9 +235,13 @@ function drawGame(){
  if(next.textContent!==who)next.textContent=who;
  board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget},messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:p.choices},{onSector:n=>{sector=n;drawGame();},onCoordinate:p.phase==='navigation'?id=>{tabletTarget=id;drawGame();}:undefined,onChoice:id=>run(async()=>{const r=await wire!.host(id);message(playResult(r.status));})});
  if(landed){
-  if(dungeonTurn!==p.turn){dungeonTurn=p.turn;Object.assign(dungeonCamera,{x:undefined,y:undefined,zoom:1});}
-  dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths,theme:p.dungeonTheme??undefined},{});
- }
+  if(dungeonTurn!==p.turn){dungeonTurn=p.turn;currentDungeonProjection='';Object.assign(dungeonCamera,{x:undefined,y:undefined,zoom:1});}
+  const mapKey=canonical([p.dungeon,p.dungeonPaths,p.dungeonTheme]);
+  if(mapKey!==currentDungeonProjection){
+   dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths,theme:p.dungeonTheme??undefined},{});
+   currentDungeonProjection=mapKey;
+  }
+ } else currentDungeonProjection='';
 }
 let timer:ReturnType<typeof setTimeout>|undefined;
 const phaseLabels:Record<string,string>={waiting:'In attesa dei giocatori',aligning:'Sto collegando i telefoni…',active:'Partita in corso',suspended:'Partita in pausa. Aspetta che tornino i giocatori.',terminated:'Partita chiusa'};
@@ -245,6 +252,45 @@ const count=el<HTMLSelectElement>('player-count');
 for(let n=3;n<=12;n++)count.add(new Option(String(n),String(n)));
 const playerFields=el('player-fields');
 const filledNames:string[]=Array(12).fill('');
+let crewSelection:Readonly<{pairs:readonly Pair[];holders:readonly string[]}>|undefined;
+function drawCrew(){
+ const n=Number(count.value),options=pairOptions(n),area=el('review-crew');
+ area.replaceChildren();if(!options.length){crewSelection=undefined;return;}
+ const same=options.find(entry=>entry.join()===crewSelection?.pairs.join());
+ const initial=same&&crewSelection?{...crewSelection,pairs:same}:undefined;
+ crewSelection=initial??{pairs:options[0]!,holders:Array.from({length:n},(_,i)=>'p'+i)};
+ const summary=document.createElement('ul'),custom=document.createElement('details'),headline=document.createElement('summary');
+ headline.textContent='Personalizza equipaggio';custom.append(headline);
+ const combinations=document.createElement('select'),label=document.createElement('label');
+ label.textContent='Professioni da unire';label.append(combinations);custom.append(label);
+ for(const [i,entry] of options.entries())combinations.add(new Option(entry.map(k=>pairs[k].map(p=>professionNames[p]).join(' e ')).join(' · '),String(i)));
+ combinations.value=String(options.indexOf(crewSelection.pairs));
+ const assignments=document.createElement('fieldset');
+ const legend=document.createElement('legend');legend.textContent='Un personaggio per giocatore';assignments.append(legend);
+ function render(){
+  const cfg=crewSelection!;summary.replaceChildren();assignments.replaceChildren(legend);
+  reducedProfessions(n,cfg.pairs).forEach((set,i)=>{
+   const people=filledNames.slice(0,n),title=professionLabel(set);
+   const item=document.createElement('li');item.textContent=people[Number(cfg.holders[i]!.slice(1))]+' · '+title;summary.append(item);
+   if(demo)return;
+   const field=document.createElement('label'),select=document.createElement('select');
+   field.textContent=title+' ';field.append(select);assignments.append(field);
+   for(const [idx,name] of people.entries())select.add(new Option(name,'p'+idx));
+   select.value=cfg.holders[i]!;
+   select.onchange=()=>{
+    const holders=[...cfg.holders],swap=holders.indexOf(select.value);
+    if(swap<0)return;
+    [holders[i],holders[swap]]=[holders[swap]!,holders[i]!];
+    crewSelection={pairs:cfg.pairs,holders};render();assignments.querySelectorAll('select')[i]?.focus();
+   };
+  });
+ }
+ combinations.onchange=()=>{crewSelection={pairs:options[Number(combinations.value)]!,holders:crewSelection!.holders};render();};
+ render();area.append(summary);
+ if(!demo){
+  label.hidden=options.length<2;custom.append(assignments);area.append(custom);
+ }
+}
 let inviteState:InviteState|undefined,inviteReady=false,activationQueued=false;
 const rejectedAuto=new Set<string>();
 function message(s:string){if(scope.active){status.textContent=s;el('room-diagnostic').hidden=true;}}
@@ -271,7 +317,8 @@ function showStep(next:number){
  if(step===3){
   el('review-title').textContent=input('campaign-name').value.trim()+(demo?' · 1 telefono e 2 compagni virtuali':' · '+count.value+' giocatori');
   const list=el('review-list');list.replaceChildren();
-  for(const name of filledNames.slice(0,Number(count.value))){const li=document.createElement('li');li.textContent=name;list.append(li);}
+  if(Number(count.value)>=6)for(const name of filledNames.slice(0,Number(count.value))){const li=document.createElement('li');li.textContent=name;list.append(li);}
+  drawCrew();
  }
  el(step===0?'campaign-name':step===1?'player-count':step===2?'player-name-1':'wizard-title').focus();
 }
@@ -451,7 +498,7 @@ async function catalog(preselect?:string){
   draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
@@ -470,7 +517,7 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
  if(demo&&step===2&&companionNames.some(n=>n.toLowerCase()===filledNames[0]?.toLowerCase())){message('Scegli un nome diverso da quello dei compagni.');return;}
  if(step<3){showStep(step+1);return;}
  run(async()=>{
-  const n=Number(count.value),p=await prepareGame(filledNames.slice(0,n));
+  const n=Number(count.value),p=await prepareGame(filledNames.slice(0,n),undefined,undefined,undefined,undefined,undefined,crewSelection);
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);

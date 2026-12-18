@@ -1,3 +1,4 @@
+import { fullProfession } from '../f1/model.js';
 import {append,frozen,getSlot,natural,operational,sample} from '../f1/model.js';
 import type {Campaign,ID,RandomPort,Slot} from '../f1/model.js';
 import {commandAuthority} from '../f1/crew.js';
@@ -27,7 +28,7 @@ export function leader(c:Campaign){
 export function deputy<S>(c:Campaign,ctx:SpaceContext<S>){
   const p=leader(c)?.player;
   const other=crew(c).filter(s=>s.controller!==p);
-  return other.find(s=>s.role==='firstOfficer')?.controller??other.find(s=>s.id===ctx.deputy)?.controller??null;
+  return other.find(s=>fullProfession(s,'firstOfficer'))?.controller??other.find(s=>s.id===ctx.deputy)?.controller??null;
 }
 export function itemsOn<S>(w:SpaceWorld<S>,slots:readonly Slot[]){
   return slots.flatMap(s=>s.equipment.flatMap(id=>{const item=w.catalog.find(x=>x.id===id);

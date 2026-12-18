@@ -13,27 +13,48 @@ const palettes=[
 const iso=(x:number,y:number,z=0):Point=>[(x-y)*.866,(x+y)*.5-z];
 const rounded=(x:number)=>Math.round(x*10)/10;
 const points=(xs:readonly Point[])=>xs.map(([x,y])=>rounded(x)+','+rounded(y)).join(' ');
+let mapSerial=0;
+const themeNames=['Avamposto','Relitto orbitale','Laboratorio','Caverne','Rovine'] as const;
 const themePaint:Record<string,number>={base:0,wreck:1,lab:2,caves:3,ruins:4};
 export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],paths:readonly PublicPath[],theme:string,camera:DungeonCamera,signal:AbortSignal){
  const {node,wrap,panel,button}=ui;
  const cells=rooms.filter(r=>Number.isSafeInteger(r.column)&&r.column>0&&r.column<=32&&Number.isSafeInteger(r.row)&&r.row>0&&r.row<=32);
  if(!cells.length)return panel(title,node('p','f5-muted','Nessuna stanza esplorabile al momento.'));
- const [metal,shadow,trim,light,heat]=palettes[Object.hasOwn(themePaint,theme)?themePaint[theme]!:1]!;
+ const variant=Object.hasOwn(themePaint,theme)?themePaint[theme]!:1;
+ const [metal,shadow,trim,light,heat]=palettes[variant]!;
+ const ident='utr-iso-'+(++mapSerial);
+ const paint=(id:string)=>'url(#'+ident+'-'+id+')';
  const svg=<K extends keyof SVGElementTagNameMap>(tag:K,attrs:Record<string,string|number>={},label?:string)=>{
   const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e;
  };
  function poly(shape:readonly Point[],fill:string,stroke:string=trim,wide=1){return svg('polygon',{points:points(shape),fill,stroke,'stroke-width':wide,'stroke-linejoin':'round'});}
- const cellOrigin=(r:PublicRoom)=>[(r.column-1)*113,(r.row-1)*113] as const;
+ const pitch=148, radius=65;
+ const cellOrigin=(r:PublicRoom)=>[(r.column-1)*pitch,(r.row-1)*pitch] as const;
  const projected=cells.map(r=>iso(...cellOrigin(r)));
  const cx=projected.map(p=>p[0]),cy=projected.map(p=>p[1]);
- const left=Math.min(...cx)-106,right=Math.max(...cx)+106,top=Math.min(...cy)-112,bottom=Math.max(...cy)+92;
- const bw=Math.max(300,right-left),bh=Math.max(210,bottom-top);
+ const left=Math.min(...cx)-122,right=Math.max(...cx)+122,top=Math.min(...cy)-106,bottom=Math.max(...cy)+101;
+ const bw=right-left,bh=bottom-top;
  const centerX=(left+right)/2,centerY=(top+bottom)/2;
  const map=svg('svg',{role:'img','aria-label':'Mappa di stanze e corridoi noti',tabindex:0});
- map.style.cssText='display:block;width:100%;height:100%;min-height:180px;touch-action:none;cursor:grab';
+ map.style.cssText='display:block;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab';
+ const defs=svg('defs');
+ function shade(id:string,stops:readonly string[],radial=false){
+  const g=svg(radial?'radialGradient':'linearGradient',{id:ident+'-'+id,...(radial?{}:{x1:0,x2:0,y1:0,y2:1})});
+  stops.forEach((value,i)=>g.append(svg('stop',{offset:i/(stops.length-1),'stop-color':value})));
+  defs.append(g);
+ }
+ shade('deck',[metal,trim,metal]);shade('wall',[trim,shadow,'#090d12']);
+ shade('front',['#34414a','#091017']);shade('glass',['#142b36','#183e53','#90c4c6','#1c323e']);
+ shade('steel',['#12191c',trim,metal,'#080e10']);shade('spot',[heat,shadow,'#020609'],true);
+ const hatch=svg('pattern',{id:ident+'-hatch',width:5,height:4,patternUnits:'userSpaceOnUse',patternTransform:'rotate(29)'});
+ hatch.append(svg('path',{d:'M0 1h5 M1 3h2',stroke:trim,'stroke-width':.62,opacity:.6}));defs.append(hatch);
+ map.append(defs);
+ let scaleX=bw,scaleY=bh;
+ const fit=()=>{const {width,height}=map.getBoundingClientRect();const aspect=width>0&&height>0?width/height:bw/bh;
+  scaleX=Math.max(bw,bh*aspect);scaleY=Math.max(bh,bw/aspect);};
  const render=()=>{
-  const width=bw/camera.zoom,height=bh/camera.zoom;
+  const width=scaleX/camera.zoom,height=scaleY/camera.zoom;
   map.setAttribute('viewBox',[(camera.x??centerX)-width/2,(camera.y??centerY)-height/2,width,height].join(' '));
  };
  const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -55,7 +76,7 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
  map.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};map.setPointerCapture(e.pointerId);},{signal});
  map.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;const rect=map.getBoundingClientRect();
-  const scale=Math.max(bw/rect.width,bh/rect.height)/camera.zoom;
+  const scale=Math.max(scaleX/rect.width,scaleY/rect.height)/camera.zoom;
   move((drag.x-e.clientX)*scale,(drag.y-e.clientY)*scale);drag.x=e.clientX;drag.y=e.clientY;
  },{signal});
  for(const type of ['pointerup','pointercancel'] as const)map.addEventListener(type,()=>{drag=undefined;},{signal});
@@ -64,6 +85,12 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
   if(delta[e.key]){e.preventDefault();move(...delta[e.key]!);}
   else if(['+','=','-'].includes(e.key)){e.preventDefault();zoom(e.key==='-'?.8:1.25);}
  },{signal});
+ let pinch: number|undefined;const pointers=new Map<number,Point>();
+ map.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){
+  const [a,b]=[...pointers.values()];pinch=Math.hypot(a![0]-b![0],a![1]-b![1]);drag=undefined;}},{signal});
+ map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];const next=Math.hypot(a![0]-b![0],a![1]-b![1]);if(next>0){zoom(next/pinch);pinch=next;}}},{signal});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)map.addEventListener(type,e=>{pointers.delete(e.pointerId);pinch=undefined;drag=undefined;},{signal});
  const index=new Map(cells.filter(r=>r.id!==undefined).map(r=>[r.id,r]));
  const routes=new Set<string>();const adjacent=new Map<PublicRoom,Point[]>();
  const connected=(r:PublicRoom,dx:number,dy:number)=>adjacent.get(r)?.some(p=>p[0]===dx&&p[1]===dy);
@@ -72,20 +99,26 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
   const key=[p.a,p.b].sort().join('\u0000');if(routes.has(key))continue;routes.add(key);
   const [ax,ay]=cellOrigin(a),[bx,by]=cellOrigin(b);
   const dx=bx-ax,dy=by-ay;const d=Math.hypot(dx,dy);if(!d)continue;
-  const ux=dx/d,uy=dy/d;const wx=-uy*10,wy=ux*10;
+  const ux=dx/d,uy=dy/d;const wx=-uy*15,wy=ux*15;
   adjacent.set(a,[...adjacent.get(a)??[],[Math.sign(dx),Math.sign(dy)]]);
   adjacent.set(b,[...adjacent.get(b)??[],[-Math.sign(dx),-Math.sign(dy)]]);
   // One physical corridor per explicitly projected route, no geometric inference.
-  map.append(poly([iso(ax+wx,ay+wy),iso(bx+wx,by+wy),iso(bx-wx,by-wy),iso(ax-wx,ay-wy)],metal,trim,3));
+  const corridor=[iso(ax+wx,ay+wy),iso(bx+wx,by+wy),iso(bx-wx,by-wy),iso(ax-wx,ay-wy)];
+  map.append(poly(corridor,paint('front'),trim,5),poly(corridor,paint('hatch'),metal,1));
+  for(const side of [-1,1]){
+   const [a,b]=iso(ax+wx*side*.64,ay+wy*side*.64,1),[c,d]=iso(bx+wx*side*.64,by+wy*side*.64,1);
+   map.append(svg('path',{d:`M${a} ${b}L${c} ${d}`,stroke:trim,'stroke-width':2,opacity:.9}));
+  }
   const [x1,y1]=iso(ax,ay,.5),[x2,y2]=iso(bx,by,.5);
-  map.append(svg('line',{x1,y1,x2,y2,stroke:light,'stroke-width':2,opacity:.65}));
+  map.append(svg('line',{x1,y1,x2,y2,stroke:light,'stroke-width':2.5,opacity:.88}));
  }
  const details=node('details','f5-muted'),descriptions=node('ul','f5-dungeon-summary');
+ const labels=svg('g',{'pointer-events':'none','aria-hidden':'true'});
  for(const room of [...cells].sort((a,b)=>a.row+a.column-b.row-b.column||a.row-b.row)){
-  const [x,y]=cellOrigin(room);const [sx,sy]=iso(x,y);const r=42;
+  const [x,y]=cellOrigin(room);const [sx,sy]=iso(x,y);const r=radius;
   const proj=(a:number,b:number,z=0)=>iso(x+a,y+b,z);
   const plate=(x1:number,y1:number,x2:number,y2:number,z=0)=>[proj(x1,y1,z),proj(x2,y1,z),proj(x2,y2,z),proj(x1,y2,z)];
-  const group=svg('g');const label='Stanza '+((room.row-1)*6+room.column),known=room.visibility==='known';
+  const group=svg('g',{'data-room-visibility':room.visibility});const label='Stanza '+((room.row-1)*6+room.column),known=room.visibility==='known';
   const members=known?(room.occupants??[]):[],enemies=known?(room.enemies?.length??0):0;
   const description=known?[members.length?'Equipaggio: '+members.join(', '):'',enemies?'Nemici: '+enemies:'',room.hint??''].filter(Boolean).join(' · '):'inesplorata';
   group.append(svg('title',{},[label,description].filter(Boolean).join(' · ')));
@@ -93,46 +126,96 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
    const fog=poly(plate(-r,-r,r,r),'#080d12','#73828d');fog.setAttribute('stroke-dasharray','4 5');group.append(fog,
     svg('text',{x:sx,y:sy-2,'text-anchor':'middle',fill:'#91a3ae','font-size':20},'?'));
   }else{
-   // Beveled deck, panels with seam and bolt detail; reusable room module.
-   group.append(poly([proj(-r,r),proj(r,r),proj(r,r,-7),proj(-r,r,-7)],shadow),
-    poly([proj(r,-r),proj(r,r),proj(r,r,-7),proj(r,-r,-7)],'#11191e'),
-    poly(plate(-r,-r,r,r),metal),poly(plate(-r+3,-r+3,r-3,r-3),metal,light,.8));
-   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-    const a=-36+i*18,b=-36+j*18;
-    group.append(poly(plate(a,b,a+17,b+17),((i+j)%3===0)?shadow:metal,'#25323a',.6));
-    const [u,v]=proj(a+2,b+2);group.append(svg('circle',{cx:u,cy:v,r:.75,fill:trim}));
+   // The deck, theme fixtures, light and characters are separate painting layers.
+   const corner=variant===3?15:variant===4?8:4;
+   const footprint=[proj(-r+corner,-r),proj(r-corner,-r),proj(r,-r+corner),proj(r,r-corner),
+    proj(r-corner,r),proj(-r+corner,r),proj(-r,r-corner),proj(-r,-r+corner)];
+   group.append(poly([proj(-r,r),proj(r,r),proj(r,r,-12),proj(-r,r,-12)],paint('front'),shadow,2),
+    poly([proj(r,-r),proj(r,r),proj(r,r,-12),proj(r,-r,-12)],shadow,trim,.9),
+    poly(footprint,paint('deck'),trim,2),poly(footprint,paint('hatch'),shadow,.6));
+   const stroke=(coords:readonly Point[],colour:string,width:number,opacity=1)=>{
+    group.append(svg('polyline',{points:points(coords),fill:'none',stroke:colour,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round',opacity}));
+   };
+   function box(a:number,b:number,w:number,d:number,h:number,fill:string){
+    const floor=plate(a,b,a+w,b+d),lid=plate(a,b,a+w,b+d,h);
+    group.append(poly([floor[1]!,floor[2]!,lid[2]!,lid[1]!],shadow,trim,.9),
+     poly([floor[3]!,floor[2]!,lid[2]!,lid[3]!],paint('wall'),trim,.9),poly(lid,fill,trim,1));
+   }
+   for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+    const a=-57+i*19,b=-57+j*19,offset=(variant===4&&j%2)?4:0;
+    const seam=plate(a+offset,b,a+18,b+18,.3);
+    const tile=poly(seam,(i*17+j*7+room.row)%5===0?shadow:'none',shadow,.75);tile.setAttribute('opacity','.61');group.append(tile);
+    if((i+j)%2===0){const [u,v]=proj(a+2+offset,b+2,.5);group.append(svg('circle',{cx:u,cy:v,r:.95,fill:trim,opacity:.86}));}
    }
    function wall(a:Point,b:Point,edge:Point){
     const gap=connected(room,...edge);
     const at=(t:number,z=0)=>proj(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z);
     for(const [lo,hi] of gap?[[0,.37],[.63,1]]:[[0,1]]){
-     const u=lo!,v=hi!;
-     group.append(poly([at(u),at(v),at(v,23),at(u,23)],shadow,trim,2),
-      poly([at(u,23),at(v,23),at(v,25),at(u,25)],trim));
-     for(let q=u+.095;q<v-.04;q+=.12){
-      const [x1,y1]=at(q,2),[x2,y2]=at(q,21);
-      group.append(svg('path',{d:`M${x1} ${y1}L${x2} ${y2}`,stroke:trim,'stroke-width':2,opacity:.6}));
+     const u=lo!,v=hi!, mid=(u+v)/2;
+     group.append(poly([at(u),at(v),at(v,31),at(u,31)],paint('wall'),trim,1.8),
+      poly([at(u,30),at(v,30),at(v,34),at(u,34)],paint('steel'),trim,.9));
+     for(let q=u+.045;q<v-.012;q+=variant===4?.09:.125){
+      stroke([at(q,2),at(q,28)],'#10191c',2.4,.85);
+      stroke([at(q+.015,3),at(q+.015,30)],trim,.65,.74);
      }
-     const [lx,ly]=at((u+v)/2,17);
-     group.append(svg('ellipse',{cx:lx,cy:ly,rx:14,ry:7,fill:heat,opacity:.13}),
-      svg('path',{d:`M${lx-4} ${ly}h8`,stroke:heat,'stroke-width':2}));
+     if(variant===1||variant===2){stroke([at(u,10),at(v,10)],shadow,5);stroke([at(u,11),at(v,11)],trim,1.2);}
+     const [lx,ly]=at(mid,22);
+     group.append(svg('ellipse',{cx:lx,cy:ly+7,rx:23,ry:14,fill:paint('spot'),opacity:.43}));
+     stroke([at(mid-.038,23),at(mid+.038,23)],heat,3);
+     stroke([at(mid-.025,24),at(mid+.025,24)],'#fff0d3',1.25);
     }
-    if(gap)group.append(poly([at(.37,20),at(.63,20),at(.63,24),at(.37,24)],trim,light,.8));
+    if(gap){
+     stroke([at(.31),at(.31,29),at(.69,29),at(.69)],'#090e12',10);
+     stroke([at(.34),at(.34,24),at(.66,24),at(.66)],trim,6);
+     stroke([at(.36,7),at(.36,24),at(.46,24)],light,1.8);
+     stroke([at(.64,7),at(.64,24),at(.54,24)],light,1.8);
+    }
    }
    wall([-r,r],[-r,-r],[-1,0]);wall([-r,-r],[r,-r],[0,-1]);
-   for(const e of [[1,0],[0,1]] as const)if(connected(room,e[0],e[1])){
-    const [dx,dy]=e;
-    if(dx)group.append(poly([proj(r,-11),proj(r,11),proj(r,11,3),proj(r,-11,3)],trim,light));
-    if(dy)group.append(poly([proj(-11,r),proj(11,r),proj(11,r,3),proj(-11,r,3)],trim,light));
-   }
-   // Decorative modules have no correspondence to game objects or access.
-   if((room.row*7+room.column)%3!==0){
-    const base=plate(-32,-32,-14,-21),lid=plate(-32,-32,-14,-21,7);
-    group.append(poly([base[3]!,base[2]!,lid[2]!,lid[3]!],shadow,trim),poly(lid,metal,trim));
-    for(let i=0;i<3;i++){
-     const [a,b]=proj(-29+i*5,-27,7.2);
-     group.append(svg('ellipse',{cx:a,cy:b,rx:1.75,ry:1,fill:i===1?heat:light,opacity:.8}));
+   for(const [dx,dy] of [[1,0],[0,1]] as const) {
+    const at=(t:number,z=0)=>dx?proj(r,t,z):proj(t,r,z);
+    const gap=connected(room,dx,dy);
+    for(const [a,b] of gap?[[-r,-20],[20,r]]:[[-r,r]]){
+     group.append(poly([at(a!),at(b!),at(b!,8),at(a!,8)],paint('front'),trim,.85));
+     stroke([at(a!,8),at(b!,8)],trim,1.6);
     }
+    if(gap)stroke([at(-19,3),at(19,3)],light,2.4);
+   }
+   // Fixtures are ambient, not clickable objects: only public room facts add markers.
+   const props=room.row*7+room.column;
+   if(variant===0){
+    box(-50,-53,43,19,14,paint('steel'));
+    box(-47,-52,36,9,23,paint('glass'));
+    for(let i=0;i<4;i++)stroke([proj(-43+i*8,-48,24),proj(-39+i*8,-48,24)],i%2?light:heat,2.2);
+    box(30,26,17,28,8,paint('deck'));
+   }else if(variant===1){
+    const pipe=[proj(-53,-13,15),proj(-53,-38,15),proj(-43,-47,15),proj(11,-47,15),proj(22,-45,15)];
+    stroke(pipe,'#090a0b',15);stroke(pipe,paint('steel'),11);stroke(pipe,'#a0866b',1.9,.9);
+    for(let q=0;q<5;q++)stroke([proj(-36+q*10,-54,16),proj(-36+q*10,-41,16)],trim,4.4);
+    box(-51,-52,19,31,9,paint('deck'));
+   }else if(variant===2){
+    for(let i=0;i<2;i++){
+     box(-54+i*27,-53,19,21,6,paint('steel'));
+     const [a,b]=proj(-45+i*27,-42,15);
+     group.append(svg('rect',{x:a-6,y:b-11,width:12,height:20,rx:5,fill:paint('glass'),stroke:light,'stroke-width':1.2}),
+      svg('ellipse',{cx:a,cy:b-10,rx:6,ry:3,fill:light,opacity:.58}));
+    }
+   }else if(variant===3){
+    for(let i=0;i<4;i++){
+     const a=-52+i*12,b=-46+(i%2)*8,h=12+(props+i*31)%12;
+     group.append(poly([proj(a-7,b),proj(a+4,b+4),proj(a+2,b-2,h)],metal,shadow),
+      poly([proj(a+4,b+4),proj(a+8,b-6),proj(a+2,b-2,h)],trim,shadow));
+    }
+    stroke([proj(-51,33),proj(-35,25),proj(-26,38),proj(-6,35)],shadow,3.8,.85);
+   }else{
+    for(const [a,b,h] of [[-48,-48,28],[-19,-48,23],[41,41,9]]) {
+     box(a!,b!,12,12,4,trim);box(a!+2,b!+2,8,8,h!,paint('wall'));
+    }
+    stroke([proj(-38,-26),proj(-12,-26),proj(-12,-14),proj(-3,-14)],light,1,.65);
+   }
+   if(props%2===0){
+    const [gx,gy]=proj(31,-39,1);
+    group.append(svg('ellipse',{cx:gx,cy:gy,rx:22,ry:12,fill:paint('spot'),opacity:.35}));
    }
    // Public generic cache: no visual distinction that would reveal its contents.
    if(room.hint){
@@ -140,20 +223,27 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
     group.append(poly([box[1]!,box[2]!,lid[2]!,lid[1]!],'#66441e',heat),
      poly([box[3]!,box[2]!,lid[2]!,lid[3]!],'#846235',heat),poly(lid,'#b48449',heat));
    }
-   function unit(px:number,py:number,hostile:boolean){
-    const ring=hostile?'#fa6d68':'#ffc775',suit=hostile?'#683b48':'#a7c3ca';
+   function unit(px:number,py:number,hostile:boolean,n:number){
+    const ring=hostile?'#fa6d68':'#ffc775',suit=hostile?'#74303b':'#9ab6be';
     const [x,y]=proj(px,py);
-    group.append(svg('ellipse',{cx:x,cy:y,rx:7,ry:4,fill:ring,opacity:.24,stroke:ring,'stroke-width':1}),
-      svg('path',{d:`M${x-4} ${y-1}l2 -7 4 0 2 7m-6 -7v-4h5v4`,fill:suit,stroke:'#10171d','stroke-width':1.2}),
-      svg(hostile?'rect':'circle',hostile?{x:x-3,y:y-17,width:6,height:6,rx:1,fill:ring}:{cx:x,cy:y-14,r:3.2,fill:suit,stroke:light}));
+    const u=svg('g',{transform:`translate(${x} ${y})`,'data-unit':hostile?'enemy':'crew'});
+    u.append(svg('ellipse',{cx:0,cy:0,rx:9,ry:4.7,fill:'#050808',stroke:ring,'stroke-width':1.4}),
+      svg('path',{d:hostile?'M-8 -4l4 -6 -2 -5 6 -3 6 3 -2 5 4 6 -3 3 -4 -6 -2 0 -4 6z':'M-7 -4l2 -10 3 -5h4l3 5 2 10 -3 2 -4 -8 -4 8z',fill:suit,stroke:'#070b0e','stroke-width':1.4}),
+      svg('path',{d:hostile?'M-5 -15l-1 -8 6 2 6 -2 -1 8 -5 3z':'M-5 -21q0 -6 5 -6t5 6v4l-5 4 -5 -4z',fill:paint('steel'),stroke:suit,'stroke-width':1}),
+      svg('path',{d:'M-3 -19h6',stroke:ring,'stroke-width':2.2,'stroke-linecap':'round'}));
+    if(!hostile)u.append(svg('circle',{cx:5,cy:-12,r:2.1,fill:['#85dfe4','#c1adff','#a6f39c','#ffe59e'][n%4]!}));
+    group.append(u);
    }
-   members.slice(0,4).forEach((_,i)=>unit(-20+12*i,12,false));
-   for(let i=0;i<Math.min(5,enemies);i++)unit(-25+12*i,-14,true);
+   members.slice(0,4).forEach((name,i)=>unit(-29+18*i,18,false,Array.from(name).reduce((a,c)=>a+c.charCodeAt(0),0)));
+   for(let i=0;i<Math.min(6,enemies);i++)unit(-39+15*i,-7,true,i);
+
   }
-  group.append(svg('text',{x:sx,y:sy+47,'text-anchor':'middle',fill:known?'#eef4f3':'#91a3ae','font-size':12,
-   'paint-order':'stroke',stroke:'#04090d','stroke-width':3},label));
+  const lx=sx,ly=sy+78;
+  labels.append(svg('rect',{x:lx-37,y:ly-10,width:74,height:15,rx:3,fill:'#050a0e',opacity:.93}),
+   svg('text',{x:lx,y:ly+1,'text-anchor':'middle',fill:known?'#fff5df':'#a7bac5','font-size':12},label));
   map.append(group);
  }
+ map.append(labels);
  for(const room of cells){
   const members=room.visibility==='known'?(room.occupants??[]):[];
   const name='Stanza '+((room.row-1)*6+room.column);
@@ -161,7 +251,11 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
    [name,members.length?'Equipaggio: '+members.join(', '):'',room.enemies?.length?'Nemici: '+room.enemies.length:'',room.hint??''].filter(Boolean).join(' · ')));
  }
  render();const scene=wrap('div','f5-iso-scene',map);
- scene.style.cssText='height:clamp(245px,60dvh,740px);background:radial-gradient(ellipse at 50% 40%,#13222b,#020406 70%);overflow:hidden;border:1px solid #293d47;border-radius:10px';
+ scene.dataset.theme=themeNames[variant];
+ scene.style.cssText='position:relative;height:clamp(260px,68dvh,860px);background:radial-gradient(ellipse at 50% 42%,#162028,#020406 74%);overflow:hidden;border:1px solid #293d47;border-radius:10px';
+ const observer=new ResizeObserver(()=>{fit();render();});observer.observe(map);
+ signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+
  scene.setAttribute('role','region');scene.setAttribute('aria-label','Planimetria conosciuta');
  const tools=node('details','f5-muted');
  tools.open=!!camera.toolsOpen;details.open=!!camera.detailsOpen;
@@ -170,5 +264,9 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
  tools.append(node('summary',undefined,'Comandi mappa'),wrap('div','f5-row',button('Ingrandisci',()=>zoom(1.25)),
   button('Riduci',()=>zoom(.8)),button('Centra squadra',()=>focus(true)),button('Vista completa',()=>focus(false))));
  details.append(node('summary',undefined,'Elenco delle stanze e delle squadre'),descriptions);
- return panel(title,scene,node('p','f5-muted','Oro: equipaggio · Rosso: nemici · Cassa: risorse · ?: inesplorata'),details,tools);
+ const hud=wrap('div','f5-iso-hud',details,tools);
+ const key=node('span','f5-iso-key','Oro: equipaggio · Rosso: nemici · ?: inesplorata');
+ hud.append(key);scene.append(hud);
+ const heading=node('h2','f5-iso-title',themeNames[variant]);scene.append(heading);
+ return wrap('section','f5-panel f5-iso-panel',scene);
 }

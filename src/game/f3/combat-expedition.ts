@@ -39,7 +39,7 @@ function fighterList(c:Campaign,e:Expedition,b:Battle,catalog:CombatCatalog,item
     const attack=base.attack+gear.filter(i=>i.slot==='weapon').reduce((v,i)=>v+itemBonus(i),0);
     const defense=base.defense+gear.filter(i=>i.slot==='armor').reduce((v,i)=>v+itemBonus(i),0);
     if(!natural(attack)||!natural(defense))return null;
-    fighters.push({id,role:p.role,specialty:p.specialty,hp:p.hp,maxHp:p.maxHp,baseAttack:base.attack,attack,defense,exits});
+    fighters.push({id,role:p.role,specialty:p.specialty,...(p.extraProfession?{extraProfession:p.extraProfession}:{}),hp:p.hp,maxHp:p.maxHp,baseAttack:base.attack,attack,defense,exits});
   }
   return fighters;
 }

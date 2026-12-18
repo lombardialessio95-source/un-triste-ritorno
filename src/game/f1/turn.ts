@@ -1,4 +1,4 @@
-import { append, getPlayer, getSlot, natural, operational, positive, procedures, reject } from './model.js';
+import { fullProfession, append, getPlayer, getSlot, natural, operational, positive, procedures, reject } from './model.js';
 import type { AdministrativeChange, Campaign, Decision, ID, Phase, Setup, Slot, Specialty } from './model.js';
 import { applyMutiny, commandAuthority, participantStatus, recordDeaths, replaceCrew, transferTemporary, transferDefinitive, resolveSuccession, recordCrewVote, recordReplacementChoice, openAdministrationVote, resolveAdministrationVote } from './crew.js';
 
@@ -64,7 +64,7 @@ export function applyOperation(s:Campaign,player:ID,op:Operation):Decision {
   if(actor.usedTurn===s.turn)return reject(s,'already-used');
   const source=op.kind==='heal'?'medical':'materials';
   const specialist=op.kind==='heal'?'medic':'engineer';
-  const cost=actor.role===specialist?1:actor.role==='ensign'&&actor.specialty===specialist?2:3;
+  const cost=fullProfession(actor,specialist)?1:actor.role==='ensign'&&actor.specialty===specialist?2:3;
   if(s.ship[source]<cost)return reject(s,'stock');
   const target=op.kind==='heal'?getSlot(s,op.target):undefined;
   if(op.kind==='heal'&&(!target||target.life!=='active'||target.location!=='ship'))
