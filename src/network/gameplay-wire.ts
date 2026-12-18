@@ -299,6 +299,10 @@ export class GameplayWire{
    const b=await this.align(),first=b[0]!;
    if(this.fault||this.managed.session.phase!=='active')throw Error('Sessione non allineata');
    preflight=true;
+   if(action&&typeof action==='object'&&!Array.isArray(action)&&(action as {kind?:string}).kind==='demo-propose'){
+    const {demoCaptain}=this.bridge.hostView() as {demoCaptain?:string};
+    if(!demoCaptain||!b.some(x=>x.playerId===demoCaptain))throw Error('Comandante non collegato');
+   }
    await this.managed.verifyGameplayReturnBindings(action);
    preflight=false;
    if(this.fault||this.managed.session.phase!=='active')throw Error('Sessione non allineata');

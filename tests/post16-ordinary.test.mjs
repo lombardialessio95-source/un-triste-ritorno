@@ -65,6 +65,8 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
    }finally{db.close();}
   });
   assert.match(coord,/^[1-9]{3}$/);
+  await hit(tablet,'Settore '+coord[0]);await hit(tablet,coord+' · candidata');
+  assert.equal(await tablet.getByRole('button',{name:'Conferma salto'}).count(),0);
   if(coord[0]!=='1')await hit(phone,'Settore '+coord[0]);
   await hit(phone,coord+' · candidata');await hit(phone,'Conferma rotta');
   const crew=phone.locator('fieldset.expedition-launch');
@@ -75,7 +77,7 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
   await map.getByText('Mappa esplorata',{exact:true}).waitFor();
   await wait(async()=>await map.locator('svg title').filter({hasText:'Equipaggio: Comandante'}).count()===1,'captain on projected map');
   if(process.env.POST16_ONLINE_SCREENSHOT)await tablet.screenshot({path:process.env.POST16_ONLINE_SCREENSHOT});
-  await hit(phone,'Entra in d1_r1');await hit(phone,'Entra in d1_r0');await hit(phone,'Rientra sulla nave');
+  await hit(phone,'Entra nella stanza 2');await hit(phone,'Torna all’ingresso');await hit(phone,'Rientra sulla nave');
   await wait(async()=>await map.isHidden(),'captain returned to ship');
   await phones[2].close();
   await wait(async()=>/in pausa/.test(await tablet.locator('#managed-phase').textContent()),'pause on lost terminal');

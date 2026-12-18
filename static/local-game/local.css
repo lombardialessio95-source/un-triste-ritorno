@@ -13,3 +13,12 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
 @media(min-width:740px) and (min-height:450px) and (orientation:landscape){
  .post16-local-playing:not([data-mode="single"]){grid-template-rows:auto auto minmax(0,1fr) auto}
 }
+.post16-local-playing #app .local-surface>h2{font-size:clamp(1rem,3vw,1.35rem);margin:.2rem 0}
+.post16-local-playing #app [hidden]{display:none!important}
+.post16-local-playing .local-map{width:100%;min-width:0}
+@media(min-width:740px) and (min-height:450px){
+ .post16-local-playing{display:grid;height:100dvh;overflow:hidden}
+ .post16-local-playing[data-mode="single"]{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+ .post16-local-playing:not([data-mode="single"]){grid-template-rows:auto auto minmax(0,1fr) auto}
+ .post16-local-playing #app{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+}

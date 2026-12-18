@@ -38,13 +38,13 @@ test('POST-13: dungeon mostra solo topologia pubblica, stanze e squadre',async()
   if(process.env.DUNGEON_SCREENSHOT)await page.screenshot({path:process.env.DUNGEON_SCREENSHOT});
   if(process.env.DUNGEON_BASELINE)return;
   assert.equal(await page.locator('svg line').count(),1,'Non traccia adiacenze o destinazioni nascoste');
-  assert.equal(await page.locator('rect[stroke-dasharray]').count(),1);
-  assert.match(await page.locator('svg').textContent(),/Stanza 1.*Stanza 2.*Stanza 7/s);
+  assert.equal(await page.locator('polygon[stroke-dasharray]').count(),1);
+  for(const n of [1,2,7])assert.ok((await page.locator('svg text').allTextContents()).includes('Stanza '+n));
   assert.doesNotMatch(await page.locator('body').textContent(),/private_|NOT_SHOWN|SEGRETO|REGALARE/);
-  assert.match(await page.locator('details').textContent(),/Comandante.*Addetta alle comunicazioni/s);
+  assert.match(await page.locator('details').first().textContent(),/Comandante.*Addetta alle comunicazioni/s);
   await page.evaluate(()=>{fixture.rooms[0].hint=undefined;fixture.rooms[2].occupants.push('Comandante');fixture.rooms[0].occupants=[];redraw();});
-  assert.equal(await page.locator('svg').getByText('✦',{exact:true}).count(),0);
-  assert.match(await page.locator('details').textContent(),/Addetta alle comunicazioni, Comandante/);
+  assert.doesNotMatch(await page.locator('details').first().textContent(),/Risorse rilevate/);
+  assert.match(await page.locator('details').first().textContent(),/Addetta alle comunicazioni, Comandante/);
   await page.setViewportSize({width:360,height:800});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'niente overflow della pagina');
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}

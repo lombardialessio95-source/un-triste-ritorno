@@ -53,7 +53,7 @@ test('POST-B: recover opening, QR, three phones, repeat invite, replacement and 
   await duplicate.locator('#campaign-list input').first().check();await duplicate.locator('#open-campaign').click();
   await wait(async()=> (await duplicate.locator('#campaign-status').textContent()).includes('altre schede'),'double host refused');
   assert.ok(await duplicate.locator('#share-invite').isHidden());await duplicate.close();
-  p.on('dialog',d=>d.accept());await p.locator('.options summary').click();await p.locator('#terminate-managed').click();
+  p.on('dialog',d=>d.accept());await p.locator('#post17-tools-open').click();await p.locator('.options summary').click();await p.locator('#terminate-managed').click();
   await wait(async()=> (await p.locator('#campaign-status').textContent())==='Partita chiusa.','ordered tablet close');
   await p.locator('#campaign-list input').first().check();await p.locator('#open-campaign').click();
   assert.equal(await share(),url);

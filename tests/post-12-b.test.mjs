@@ -88,11 +88,11 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
    const dest=n===1?'111':
     Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&!g.visited.includes(c));
    assert.match(dest,/^[1-9]{3}$/);
-   await wait(async()=>await ready(phone)&&await phone.getByRole('group',{name:'Settori galattici'}).isVisible(),'automatic votes accepted and captain has the map');
+   await wait(async()=>await ready(phone)&&await tablet.getByRole('group',{name:'Settori galattici'}).isVisible(),'automatic votes accepted and captain has the map');
    assert.equal(await phone.getByLabel('Coordinata',{exact:true}).count(),0);
    if(n===1&&process.env.POST16_DEMO_SHOT)await phone.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-rotta.png')});
-   await hit(phone,'Settore '+dest[0]);await hit(phone,dest+' · candidata');
-   await hit(phone,'Conferma rotta');
+   await hit(tablet,'Settore '+dest[0]);await hit(tablet,dest+' · candidata');
+   await hit(tablet,'Conferma salto');
    if(n===1){
     const sheet=phone.getByRole('group',{name:'Squadra di sbarco'});
     await sheet.waitFor();
@@ -100,13 +100,20 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
     await hit(phone,'Invia e sbarca');
     await tablet.getByText('Mappa esplorata',{exact:true}).waitFor();
     assert.ok(await tablet.locator('#game-dungeon').isVisible());
+    assert.equal(await tablet.locator('#game-board').isHidden(),true);
+    assert.equal(await tablet.locator('#post16-roles').isHidden(),true);
+    assert.ok(await tablet.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
+    await tablet.setViewportSize({width:768,height:1024});
+    assert.ok(await tablet.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
+    assert.equal(await tablet.locator('#game-dungeon').isVisible(),true);
+    await tablet.setViewportSize({width:1250,height:850});
     if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
-    await hit(phone,'Entra in d1_r1');await hit(phone,'Entra in d1_r2');await hit(phone,'Raccogli fuel');
-    await hit(phone,'Entra in d1_r3');
-    if(process.env.POST16_DEMO_SHOT){await phone.getByRole('button',{name:'Attacca d1_r3_foe0 · 30 PV',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
-    await hit(phone,'Attacca d1_r3_foe0 · 30 PV');
-    await hit(phone,'Attacca d1_r3_foe0 · 10 PV');
-    for(const action of ['Entra in d1_r2','Entra in d1_r1','Entra in d1_r0','Rientra sulla nave'])await hit(phone,action);
+    await hit(phone,'Entra nella stanza 2');await hit(phone,'Entra nella stanza 3');await hit(phone,'Raccogli carburante');
+    await hit(phone,'Entra nella stanza 4');
+    if(process.env.POST16_DEMO_SHOT){await phone.getByRole('button',{name:'Attacca il nemico 1 · 30 PV',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
+    await hit(phone,'Attacca il nemico 1 · 30 PV');
+    await hit(phone,'Attacca il nemico 1 · 10 PV');
+    for(const action of ['Entra nella stanza 3','Entra nella stanza 2','Torna all’ingresso','Rientra sulla nave'])await hit(phone,action);
 
    }
    for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro'])await hit(tablet,action);
@@ -116,7 +123,7 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
   };
   await playTurn(1);
   const checkpoint=await save();
-  tablet.on('dialog',d=>d.accept());await tablet.locator('.options summary').click();await tablet.locator('#terminate-managed').click();
+  tablet.on('dialog',d=>d.accept());await tablet.locator('#post17-tools-open').click();await tablet.locator('.options summary').click();await tablet.locator('#terminate-managed').click();
   await wait(async()=> (await tablet.locator('#campaign-status').textContent())==='Partita chiusa.','normal close');
   assert.equal(peers().length,0);
   await tablet.reload();await tablet.locator('#choose-resume').click();

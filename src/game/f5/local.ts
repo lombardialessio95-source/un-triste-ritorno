@@ -1,3 +1,5 @@
+import type {DungeonCamera} from '../../ui/f5/dungeon-iso.js';
+import {sceneFor,sceneTitle} from '../../ui/f5/scenes.js';
 import {expeditionForm} from '../../ui/f5/expedition-form.js';
 import { mountPhone, mountTablet } from '../../ui/f5/index.js';
 import type { Choice, PhoneCharacter, Resource, Session, SectorId } from '../../ui/f5/index.js';
@@ -30,7 +32,7 @@ let selected:ID|undefined, selection:Coordinate|undefined;
 let narrator:Audio|null=null;
 let publicText='';
 const say=(s:string)=>{status.textContent=s;};
-const txt=(tag:'p'|'h1'|'h2'|'span'|'strong',text:string)=>{
+const txt=(tag:'p'|'h1'|'h2'|'span'|'strong'|'summary',text:string)=>{
   const x=document.createElement(tag);x.textContent=text;return x;
 };
 const box=(className:string,...children:Node[])=>{const x=document.createElement('div');x.className=className;x.append(...children);return x;};
@@ -165,6 +167,8 @@ function scheduleLocalStep(game:NonNullable<typeof local>){
   run(()=>game.boardAction(choice));
  });
 }
+const localCamera:DungeonCamera={zoom:1};
+let cameraToken='';
 function render() {
   if(!local)return menu();
   const game=local;
@@ -179,6 +183,11 @@ function render() {
     return;
   }
   const pub=game.publicView(sector), isTablet=screen==='tablet'||isSingle;
+  const localDungeon=game.publicDungeon();
+  const aboard=pub.phase==='encounter'&&localDungeon.rooms.some(r=>r.visibility==='known'&&r.occupants?.length);
+  const danger=aboard&&localDungeon.rooms.some(r=>r.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
+  const scene=sceneFor(pub.phase,pub.destination,aboard,danger,localDungeon.rooms.length>0,!!(isSingle&&game.personalView(soloId)?.challenges.length));
+  app.dataset.scene=scene;
   if(pub.phase!=='navigation')selection=undefined;
   scheduleLocalStep(game);
   const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
@@ -200,6 +209,7 @@ function render() {
   const surface=box('local-panes local-surface');
   const controls=box('local-panes local-controls');
   app.append(toolbar,surface,controls);
+  if(isTablet)surface.append(txt('h2',sceneTitle[scene]));
   if(isTablet) {
     toolbar.after(audioConfig());
     const final=game.terminalView();
@@ -232,15 +242,20 @@ function render() {
       narrator?.ingestGuide(pub.turn,pub.phase==='encounter'&&landed?(fight?'combat':'expedition'):pub.phase);
       if(publicText)controls.append(txt('p',publicText));
     }
-    const mounted=mountTablet(surface);disposeSurface=mounted.dispose;
+    const boardArea=box('local-board');boardArea.hidden=aboard;surface.append(boardArea);
+    const mounted=mountTablet(boardArea);disposeSurface=mounted.dispose;
     const ships:readonly Resource[]=[{label:'Scafo',value:pub.ship.hull+' / 100',icon:'hull'},{label:'Carburante',value:String(pub.ship.fuel),icon:'fuel'},
       {label:'Materiali',value:String(pub.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(pub.ship.medical),icon:'medical'}];
     mounted.update({view:'board',title:pub.outcome?'Esito: '+(pub.outcome==='victory'?'vittoria':'sconfitta'):'Turno '+pub.turn,
       phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:['boundary','navigation'].includes(pub.phase),galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
       messages:game.publicMessages(),choices:game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
-      onCoordinate:pub.phase!=='navigation'?undefined:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala nelle azioni del personaggio.':'Confermala dal terminale autorizzato.');}),
+      onCoordinate:pub.phase!=='navigation'?undefined:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala dalla plancia.':'Confermala dal terminale autorizzato.');}),
       onChoice:id=>run(()=>game.boardAction(id))});
+    if(isSingle&&pub.phase==='navigation'&&game.canPropose(soloId)){
+      const target=selection;
+      if(target&&pub.map.some(c=>c.id===target&&c.selectable))surface.append(button('Conferma salto',()=>run(()=>game.propose(soloId,target)),game.isPaused()));
+    }
     const admin=game.administration();
     if(!isSingle&&admin&&!game.isPaused()){
       const panel=box('local-card',txt('h2','Amministrazione equipaggio'));
@@ -268,11 +283,17 @@ function render() {
       }
       controls.append(panel);
     }
-    const extra=game.publicDungeon();
-    if(pub.phase==='encounter'&&extra.rooms.some(r=>r.visibility==='known'&&r.occupants?.length)){
+    const extra=localDungeon;
+    if(aboard){
       const map=box('local-map');surface.append(map);
-      const dungeon=mountTablet(map);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
-      dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra.rooms,paths:extra.paths},{});
+      const token=sessionIndex+':'+pub.turn;if(cameraToken!==token){cameraToken=token;Object.assign(localCamera,{x:undefined,y:undefined,zoom:1});}
+      const dungeon=mountTablet(map,localCamera);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
+      dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra.rooms,paths:extra.paths,theme:game.dungeonTheme()??undefined},{});
+      const info=document.createElement('details');
+      info.append(txt('summary','Risorse e registro'),txt('p',ships.map(r=>r.label+' '+r.value).join(' · ')));
+      for(const entry of game.publicMessages().slice(-10))info.append(txt('p',entry.title+': '+entry.text));
+      surface.append(info);
+      for(const decision of game.boardChoices())surface.append(button(decision.label,()=>run(()=>game.boardAction(decision.id)),game.isPaused()));
 
     }
     const sound=game.narration();
@@ -295,8 +316,8 @@ function render() {
     const slot=units.find(s=>s.id===selected)??units[0];
     const person:PhoneCharacter|undefined=slot?{id:slot.id,name:slot.label,role:names[slot.role],portrait:portrait[slot.role],
       stats:[{label:'PV',value:slot.hp+' / '+slot.maxHp},{label:'Stato',value:slot.life==='active'?'Operativo':'Inattivo'}],
-      equipment:[...slot.equipment]}:undefined;
-    const actionList:readonly Choice[]=game.phoneChoices(player,slot?.id,selection);
+      equipment:slot.equipment.map(game.equipmentLabel)}:undefined;
+    const actionList:readonly Choice[]=game.phoneChoices(player,slot?.id,selection).filter(x=>!isSingle||x.id!=='propose');
     if(isSingle&&actionList.some(c=>c.id.startsWith('decrypt:'))){
       const puzzle=options([['memory','Memoria'],['number','Numeri'],['symbols','Simboli'],['logic','Logica']]);
       puzzle.value=soloPuzzle;puzzle.addEventListener('change',()=>{soloPuzzle=puzzle.value as PuzzleKind;game.setSoloPuzzle(soloPuzzle);});

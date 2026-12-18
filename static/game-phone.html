@@ -16,11 +16,16 @@
   #extra { display:grid; justify-items:start; }
   #extra label { max-width:100%; overflow-wrap:anywhere; }
  </style>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="./art/orbita.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./art/orbita-apple.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./local-game/identity.css">
 </head>
 <body>
  <main>
   <header class="game-phone-heading">
-   <h1>Entra in partita</h1>
+   <h1><img class="utr-wordmark" src="./art/logo.webp" width="960" height="321" alt="Un triste ritorno"><span class="utr-heading-companion">Entra in partita</span></h1>
    <button id="phone-fullscreen" type="button">Schermo intero</button>
   </header>
   <p id="phone-fullscreen-message" role="status" hidden></p>
@@ -34,8 +39,9 @@
   <p id="status" aria-live="polite"></p>
   <section id="surface"></section>
   <section id="extra"></section>
-  <a id="phone-menu" href="./index.html">Torna al menu</a>
+  <a id="phone-menu" href="./index.html" data-utr-link>Torna al menu</a>
  </main>
  <script type="module" src="./ui/game-phone.js"></script>
+<script type="module" src="./local-game/identity.mjs"></script>
 </body>
 </html>

@@ -59,3 +59,35 @@
  .post16-playing .f5-brand { display:none; }
 }
 .plancia #post16-next{margin:.1rem 0 .4rem;padding:.45rem .7rem;border-left:3px solid #94dfd2;background:#10191d;color:#f3efe4;font-size:.95rem}
+
+/* Una scena, un'area di gioco. Gli strumenti non occupano spazio alla mappa. */
+.post16-playing{overflow:hidden}
+.post16-playing .plancia{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.35rem;box-sizing:border-box;height:100dvh;max-width:none;overflow:hidden;padding:.45rem clamp(.35rem,1.3vw,1.1rem)}
+.post16-playing .plancia>.top{grid-area:1/1;min-width:0;margin:0}
+.post16-playing .plancia>.top h1{font-size:clamp(1rem,2vw,1.5rem)}
+.post16-playing #post16-main-area{grid-area:2/1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.post16-playing #post16-footer{grid-area:3/1;max-height:3rem;overflow:auto}
+.post16-playing #post16-roles:not([hidden]){position:absolute;inset:3.4rem .6rem .5rem auto;z-index:5;width:min(34rem,calc(100% - 1.2rem));max-width:100%;overflow:auto;overscroll-behavior:contain;background:#090f12;border:1px solid #536e72;border-radius:.7rem;padding:.65rem;box-shadow:0 .5rem 2rem #000d}
+#post17-scene-header:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.15rem .4rem}
+#post17-scene-header h2{margin:0;font-size:clamp(1.15rem,2.4vw,1.8rem)}
+#post17-scene-header small{color:#b5c7c9}
+.post16-playing .f5-brand{display:none}
+.post16-playing .utr-f5{padding:.25rem;max-width:none}
+.post16-playing #post16-next{margin:.12rem 0 .4rem}
+.post16-playing #post17-expedition-info{margin:.15rem 0 .25rem;padding:0 .65rem;background:#10191d;border-radius:.5rem}
+.post16-playing #post17-expedition-brief{white-space:pre-line;overflow-wrap:anywhere;max-height:23vh;overflow:auto}
+.post16-playing[data-scene=exploration] #post16-main-area,.post16-playing[data-scene=combat] #post16-main-area{display:flex;flex-direction:column;overflow:hidden}
+.post16-playing #game-dungeon:not([hidden]){flex:1;min-height:0;overflow:auto}
+.post16-playing #game-dungeon>.utr-f5{height:100%}
+.post16-playing #game-dungeon .f5-panel{min-height:100%}
+@media(max-width:600px){.post16-playing .plancia>.top{gap:.15rem}.post16-playing #post16-next{font-size:.84rem}}
+.post16-playing #game-dungeon:not([hidden])>.utr-f5{display:flex;flex-direction:column}
+.post16-playing #game-dungeon:not([hidden])>.utr-f5>div{flex:1;min-height:0}
+.post16-playing #game-dungeon .f5-panel{display:flex;flex-direction:column;min-height:100%;height:100%;padding:.4rem}
+.post16-playing #game-dungeon .f5-iso-scene{flex:1;min-height:175px;height:auto!important}
+.post16-playing #game-dungeon .f5-panel>p{font-size:.84rem;margin:.15rem 0}
+.post16-playing #game-dungeon details{max-height:21vh;overflow:auto}
+#post17-route:not([hidden]){position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;background:#10191d;border-radius:.45rem;padding:.3rem .6rem}
+#post17-route:not([hidden]) p{margin:0;color:#e4efed}
+.post16-playing #post16-roles:not([hidden]){grid-area:auto}
+#post17-event-art:not([hidden]){width:100%;height:min(32dvh,18rem);object-fit:contain;display:block}

@@ -25,7 +25,7 @@ export type TabletScreen =
       roster: readonly Readonly<{ name: string; status: string }>[]; choices: readonly Choice[] }>
   | Readonly<{ view: 'board'; title: string; phase: string; session: Session;
       resources: readonly Resource[]; galaxy: Galaxy; showGalaxy?: boolean; messages?: readonly Message[]; choices?: readonly Choice[] }>
-  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[]; paths?: readonly PublicPath[] }>
+  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[]; paths?: readonly PublicPath[]; theme?: string }>
   | Readonly<{ view: 'event' | 'log'; title: string; entries: readonly Message[] }>
   | Readonly<{ view: 'pause'; session: Session }>;
 
