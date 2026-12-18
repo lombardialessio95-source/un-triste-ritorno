@@ -16,7 +16,6 @@ let lastSavedRevision:number|null=null;
 const status=document.querySelector<HTMLElement>('#status')!;
 type Local=ReturnType<typeof startLocal>;
 const portrait={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const;
-const themeAsset={base:1,caves:2,ruins:3,lab:4,wreck:5} as const;
 const endings={WIN:1,LOSS_FUEL:2,LOSS_HULL:3,LOSS_CREW:4,LOSS_DEBT:5} as const;
 let voiceURI='',volume=1,rate=1,sessionIndex=0;
 let soloPuzzle:PuzzleKind='memory';
@@ -244,10 +243,9 @@ function render() {
       controls.append(panel);
     }
     const extra=game.publicDungeon();
-    if(extra.length){
+    if(extra.rooms.length){
       const dungeon=mountTablet(controls);const old=disposeSurface;disposeSurface=()=>{old?.();dungeon.dispose();};
-      dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra},{});
-      const theme=game.dungeonTheme();if(theme)controls.append(artwork('dungeon-'+themeAsset[theme],'Ambiente della spedizione'));
+      dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:extra.rooms,paths:extra.paths},{});
 
     }
     const sound=game.narration();

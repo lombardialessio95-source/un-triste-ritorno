@@ -14,9 +14,10 @@ export type Session = Readonly<{
 export type Galaxy = Readonly<{
   sector: SectorId; cells: readonly Coordinate[]; selected?: string;
 }>;
+export type PublicPath = Readonly<{a:string;b:string}>;
 export type PublicRoom =
-  | Readonly<{ visibility: 'unexplored'; column: number; row: number }>
-  | Readonly<{ visibility: 'known'; column: number; row: number; title: string;
+  | Readonly<{ visibility: 'unexplored'; id?:string; column: number; row: number }>
+  | Readonly<{ visibility: 'known'; id?:string; occupants?: readonly string[]; column: number; row: number; title: string;
       hint?: string; enemies?: readonly string[] }>;
 export type TabletScreen =
   | Readonly<{ view: 'menu'; intro: string; choices: readonly Choice[] }>
@@ -24,7 +25,7 @@ export type TabletScreen =
       roster: readonly Readonly<{ name: string; status: string }>[]; choices: readonly Choice[] }>
   | Readonly<{ view: 'board'; title: string; phase: string; session: Session;
       resources: readonly Resource[]; galaxy: Galaxy; showGalaxy?: boolean; messages?: readonly Message[]; choices?: readonly Choice[] }>
-  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[] }>
+  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[]; paths?: readonly PublicPath[] }>
   | Readonly<{ view: 'event' | 'log'; title: string; entries: readonly Message[] }>
   | Readonly<{ view: 'pause'; session: Session }>;
 

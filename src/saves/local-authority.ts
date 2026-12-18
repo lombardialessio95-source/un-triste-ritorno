@@ -105,6 +105,28 @@ function transact<T>(db:IDBDatabase,campaign:string,track:Set<IDBTransaction>,fn
   });
 }
 export type SavedCampaign=Readonly<{id:string;name?:string;createdAt?:number;turn?:number;older:boolean}>;
+const catalogRecords=new WeakMap<SavedCampaign,{space:SaveSpace;record:Meta;proof:string}>();
+/** Delete only the exact catalog snapshot approved by the caller, under the authority lock. */
+export async function deleteSavedCampaign(row:SavedCampaign,space:SaveSpace):Promise<void>{
+  const expected=catalogRecords.get(row);
+  if(!expected||expected.space!==space||!navigator.locks?.request)throw invalid();
+  await navigator.locks.request('utr:local-authority:'+row.id,{mode:'exclusive',ifAvailable:true},async lock=>{
+    if(!lock)throw invalid();
+    const db=await openDB(space);
+    try{await transact(db,row.id,new Set<IDBTransaction>(),(current,store)=>{
+      if(!same(meta(current),expected.record))throw invalid();
+      store.delete(row.id);
+    });}finally{db.close();}
+  });
+  catalogRecords.delete(row);
+}
+export function downloadCatalogBackup(row:SavedCampaign,space:SaveSpace):void{
+  const current=catalogRecords.get(row);
+  if(!current||current.space!==space||space!=='ordinary')throw invalid();
+  const url=URL.createObjectURL(new Blob([current.proof],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='utr-backup-'+row.id+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 /** Read-only local catalog. No lock, epoch, repair, or secret leaves this reader. */
 export async function savedCampaigns(version:string,space:SaveSpace='ordinary'):Promise<SavedCampaign[]>{
   const db=await openDB(space);
@@ -123,7 +145,9 @@ export async function savedCampaigns(version:string,space:SaveSpace='ordinary'):
         const cp=latest??await readCopy(copies(m).previous,id);
         if(cp?.domain?.version!==version)continue;
         const snapshot=cp.domain.snapshot as {campaign?:{turn?:number}};
-        out.push({id,...campaignLabel(cp),turn:Number.isSafeInteger(snapshot.campaign?.turn)?snapshot.campaign?.turn:undefined,older:!latest});
+        const item=Object.freeze({id,...campaignLabel(cp),turn:Number.isSafeInteger(snapshot.campaign?.turn)?snapshot.campaign?.turn:undefined,older:!latest});
+        catalogRecords.set(item,{space,record:m,proof:latest?m.proof!:copies(m).previous!});
+        out.push(item);
       }catch{/* Invalid or newer saves remain untouched and can still be restored from a backup. */}
     }
     return out.sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)||a.id.localeCompare(b.id));

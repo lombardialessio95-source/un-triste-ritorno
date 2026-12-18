@@ -493,12 +493,14 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    if(personal(player)?.specialWarning)out.push({title:'Avviso riservato al comandante',text:'Dungeon speciale.'});
    return out;
  }
- function publicDungeon():PublicRoom[] {
-   const m=mod(),w=now();if(!m.exp)return [];
-   return expeditionPublic(w.campaign,m.exp,ctx(w,m)).rooms.map(r=>r.known?
-     {visibility:'known',title:r.id,column:r.column,row:r.row,hint:r.hasResources?'Risorse rilevate':undefined,
+ function publicDungeon() {
+   const m=mod(),w=now();if(!m.exp)return {rooms:[],paths:[]};
+   const map=expeditionPublic(w.campaign,m.exp,ctx(w,m));
+   const rooms:PublicRoom[]=map.rooms.map(r=>r.known?
+     {visibility:'known',id:r.id,title:'Stanza '+((r.row-1)*6+r.column),occupants:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.label??'Membro equipaggio'),column:r.column,row:r.row,hint:r.hasResources?'Risorse rilevate':undefined,
        enemies:Array.from({length:r.enemies},(_,i)=>'Nemico '+(i+1))} as PublicRoom:
-     {visibility:'unexplored',column:r.column,row:r.row});
+     {visibility:'unexplored',id:r.id,column:r.column,row:r.row});
+   return {rooms,paths:map.paths};
  }
  return {livePlayerCount:()=>{const s=now().campaign;return s.players.filter(p=>['survivor','pending','absent'].includes(participantStatus(s,p.id))).length;},
    expectedPlayers:()=>{const s=now().campaign;return s.players

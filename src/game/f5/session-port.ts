@@ -37,9 +37,9 @@ export class SessionMotor implements GameplayPort{
  checkpoint(){return this.motor.checkpoint();}
  hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable()};}
  publicView(){
-  const m=this.motor,p=m.publicView('1');
+  const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:m.publicDungeon(),narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  personalView(player:string){
   const m=this.motor,p=m.personalView(player);if(!p)return null;

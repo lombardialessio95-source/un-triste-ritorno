@@ -8,7 +8,13 @@
  <style>
   .game-phone-heading { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:space-between; margin-bottom:1rem; }
   .game-phone-heading h1 { margin:0; }
-  #phone-fullscreen { min-height:44px; }
+  #phone-fullscreen { min-height:48px; }
+  .phone-lobby { background:#10191d; border:1px solid #43595d; border-radius:.75rem; padding:1rem; }
+  #join, #lookup-invite, #retry { min-height:48px; }
+  #join { background:#94dfd2; color:#071514; font-weight:700; }
+  #status { color:#b5c7c9; overflow-wrap:anywhere; }
+  #extra { display:grid; justify-items:start; }
+  #extra label { max-width:100%; overflow-wrap:anywhere; }
  </style>
 </head>
 <body>
@@ -18,7 +24,7 @@
    <button id="phone-fullscreen" type="button">Schermo intero</button>
   </header>
   <p id="phone-fullscreen-message" role="status" hidden></p>
-  <form id="join-form" novalidate>
+  <form id="join-form" class="phone-lobby" novalidate>
    <p id="invite-hint">Apri il link che ti ha mandato chi usa il tablet.</p>
    <p id="phone-seats" hidden><label>Il tuo nome <select id="phone-seat"></select></label></p>
    <button id="join" type="submit" hidden>Entra</button>
@@ -28,6 +34,7 @@
   <p id="status" aria-live="polite"></p>
   <section id="surface"></section>
   <section id="extra"></section>
+  <a id="phone-menu" href="./index.html">Torna al menu</a>
  </main>
  <script type="module" src="./ui/game-phone.js"></script>
 </body>
