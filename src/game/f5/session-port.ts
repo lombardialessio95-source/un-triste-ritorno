@@ -33,6 +33,7 @@ export class SessionMotor implements GameplayPort{
  livePlayerCount(){return this.motor.livePlayerCount();}
  expectedPlayers(){return this.motor.expectedPlayers();}
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
+ parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
  hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable()};}
  publicView(){

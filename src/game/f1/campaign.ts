@@ -5,9 +5,12 @@ import { participantStatus } from './crew.js';
 const allocation:Readonly<Record<number,readonly number[]>>={3:[2,3],4:[1,2,2],5:[1,1,1,2]};
 function check(condition:unknown,reason:string):asserts condition { if(!condition)throw Error(reason); }
 
-export function createCampaign(setup:Setup):Campaign {
+export const createCampaign=(setup:Setup):Campaign=>create(setup,false);
+export const createSoloCampaign=(setup:Setup):Campaign=>create(setup,true);
+
+function create(setup:Setup,solo:boolean):Campaign {
   const n=setup.players.length;
-  check(validId(setup.id)&&n>=3&&n<=12,'campaign-size-or-id');
+  check(validId(setup.id)&&(solo?n===1:n>=3&&n<=12),'campaign-size-or-id');
   const players=setup.players.map(({id,name})=>{
     check(validId(id)&&typeof name==='string'&&name.trim().length,'player');
     return {id,name,absent:false};
@@ -27,13 +30,17 @@ export function createCampaign(setup:Setup):Campaign {
     return {id,holder,assigned:holder,controller:holder,label,role,specialty:focus,originalSpecialty:focus,deaths:0,diedTurn:null,incarnation:1,
       life:'active',location:'ship',equipment:[],hp,maxHp:hp,usedTurn:0,unavailable:false};
   }).sort(stable);
-  check(slots.length===Math.max(6,n)&&roles.every(r=>slots.filter(s=>s.role===r).length===1),'role-distribution');
-  const commander=slots.find(s=>s.role==='commander')!;
-  const count=(id:ID)=>slots.filter(s=>s.holder===id).length;
-  check(count(commander.holder)===1,'commander-exclusive');
-  const rest=players.filter(p=>p.id!==commander.holder).map(p=>count(p.id)).sort((a,b)=>a-b);
-  check(n>=6 ? rest.every(x=>x===1) : rest.join()===allocation[n]?.join(),'player-distribution');
-  return frozen({schema:'utr-f1/1',id:setup.id,players,slots,turn:1,phase:'boundary',initialBoundary:true,
+  if(solo){
+    check(slots.length===1&&slots[0]?.role!=='ensign','solo-character');
+  }else{
+    check(slots.length===Math.max(6,n)&&roles.every(r=>slots.filter(s=>s.role===r).length===1),'role-distribution');
+    const commander=slots.find(s=>s.role==='commander')!;
+    const count=(id:ID)=>slots.filter(s=>s.holder===id).length;
+    check(count(commander.holder)===1,'commander-exclusive');
+    const rest=players.filter(p=>p.id!==commander.holder).map(p=>count(p.id)).sort((a,b)=>a-b);
+    check(n>=6 ? rest.every(x=>x===1) : rest.join()===allocation[n]?.join(),'player-distribution');
+  }
+  return frozen({schema:'utr-f1/1',...(solo?{localSolo:true as const}:{}),id:setup.id,players,slots,turn:1,phase:'boundary',initialBoundary:true,
     ship:{hull:100,fuel:10,materials:10,medical:10},armory:[],drops:[],personal:[],journal:[],outcome:null});
 }
 

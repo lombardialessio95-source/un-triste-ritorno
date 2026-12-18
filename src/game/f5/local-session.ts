@@ -1,4 +1,4 @@
-import { newVoyage, resumeVoyage } from '../f2/index.js';
+import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
 import { createDungeon } from '../f3/expedition-dungeon.js';
 import { expeditionAction, expeditionPersonal, expeditionPublic, prepareExpedition, reconcileExpedition } from '../f3/expedition.js';
@@ -76,10 +76,11 @@ const phaseName:Record<Campaign['phase'],string>={boundary:'Confine del turno',o
  return:'Rientro',commanderConfirm:'Conferma del comandante',mirrorPenalty:'Penalità dello specchio',alienDebt:'Debito alieno',
  hiddenFuel:'Recupero del carburante',survival:'Verifica di sopravvivenza',expiry:'Scadenze',journal:'Diario',terminal:'Partita conclusa'};
 
-export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readonly<{epoch?:string;seed?:number;snapshot?:W;puzzleTiming?:PuzzleTiming}>={}) {
+export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readonly<{epoch?:string;seed?:number;snapshot?:W;puzzleTiming?:PuzzleTiming;solo?:true}>={}) {
  const epoch=options.epoch??'locale';
  const settings={...localSettings,baseHp:setup.baseHp,puzzleTiming:options.snapshot?read(options.snapshot)?.config?.puzzleTiming:options.puzzleTiming,afterEffect:observe};
- const game=options.snapshot?resumeVoyage(options.snapshot,epoch,settings):newVoyage(setup,epoch,settings,options.seed??1234567,localLayout);
+ const game=options.snapshot?resumeVoyage(options.snapshot,epoch,settings):
+   (options.solo?newSoloVoyage:newVoyage)(setup,epoch,settings,options.seed??1234567,localLayout);
  if(options.snapshot&&!read(options.snapshot))throw Error('Missing cumulative domain');
  let seq=0;
  const req=<T>(action:T)=>({epoch,id:'local_'+(++seq),revision:game.revision(),action});
@@ -90,7 +91,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  const f2=(a:Parameters<typeof game.apply>[0]['action'])=>receipt(game.apply(req(a)));
  const submit=(p:ID,a:Parameters<typeof game.submit>[1]['action'])=>receipt(game.submit(p,req(a)));
  if(!options.snapshot)work(null,{kind:'initialise'},w=>{
-   const p=newPeople(w.campaign,random,w.random);
+   const p=w.campaign.localSolo?{state:w.random,people:{permanent:null,mutiny:null,investigation:null,hidden:null,custody:[]}}:newPeople(w.campaign,random,w.random);
    return pack({...w,random:p.state},{config:{puzzle,baseHp:setup.baseHp,...(options.puzzleTiming?{puzzleTiming:options.puzzleTiming}:{})},people:p.people,events:emptySpaceEvents(),exp:null,battles:[],marks:[]});
  });
  const people=(actor:ID|null,a:PeopleAction)=>work(actor,a,(w,input)=>{
@@ -158,8 +159,8 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    switch(p) {
      case 'boundary':return w.campaign.crewDecisions?.administration?[c('resolveAdmin','Verifica la maggioranza amministrativa')]:
        [c('begin',w.campaign.initialBoundary?'Inizia il primo turno':'Apri il turno seguente')];
-     case 'opening':return [...(w.campaign.slots.some(x=>x.life==='awaitingReplacement')?[c('replacement','Applica le sostituzioni dovute')]:[]),c('step','Vai all’ammutinamento')];
-     case 'mutiny':return !vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
+     case 'opening':return [...(w.campaign.slots.some(x=>x.life==='awaitingReplacement')?[c('replacement','Applica le sostituzioni dovute')]:[]),c('step',w.campaign.localSolo?'Prosegui dopo l’apertura':'Vai all’ammutinamento')];
+     case 'mutiny':return w.campaign.localSolo?[c('step','Prosegui senza votazione')]:!vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
        [c('mutiny-election','Chiudi le candidature dopo il confronto')]:['passed','retained','elected'].includes(vote.stage)?[c('mutiny-apply','Consolida esito')]:[];
      case 'navigation':case 'terminal':return [];
      case 'encounter':
@@ -184,7 +185,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      case 'resolveAdmin':{const id=w.campaign.crewDecisions?.administration?.id;
        return id?f1({kind:'resolveAdministrationVote',id}):reason('votazione');}
      case 'replacement':return f1({kind:'replaceOpening',choices:[]});
-     case 'mutiny-open':return people(null,{kind:'mutiny-open',martial:suppressesMutiny(m.events,w.campaign.turn)});
+     case 'mutiny-open':return w.campaign.localSolo?reason('nessuna votazione in singola'):people(null,{kind:'mutiny-open',martial:suppressesMutiny(m.events,w.campaign.turn)});
      case 'mutiny-election':return people(null,{kind:'mutiny-election'});
      case 'mutiny-apply':return people(null,{kind:'mutiny-apply'});
      case 'planet':return planet();
@@ -215,7 +216,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          const advanced=events('advance',null,p);if(advanced)return advanced;
          if(now().campaign.phase==='terminal')return;
        }
-       if(p==='opening'||p==='emergency'||p==='encounter'||p==='passiveIntercept'||p==='return'||
+       if(p==='opening'||p==='mutiny'&&w.campaign.localSolo||p==='emergency'||p==='encounter'||p==='passiveIntercept'||p==='return'||
          p==='mirrorPenalty'||p==='alienDebt'||p==='hiddenFuel'||p==='expiry')return f1({kind:'complete',step:p});
        return reason('fase');
      }
@@ -431,7 +432,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      default:return reason('azione');
    }
  }
- const automatic=new Set<Campaign['phase']>(['opening','emergency','mirrorPenalty','alienDebt','hiddenFuel','survival','expiry','journal']);
+ const automatic=new Set<Campaign['phase']>(['opening',...(now().campaign.localSolo?['mutiny' as const]:[]),'emergency','mirrorPenalty','alienDebt','hiddenFuel','survival','expiry','journal']);
  function continueAutomatic() {
    if(game.isPaused())return reason('partita sospesa');
    for(let jumps=0;jumps<12;jumps++) {
@@ -442,6 +443,35 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      if(out||before===game.revision())return out??reason('procedura in attesa');
    }
    return reason('riprendere dal passaggio mostrato');
+ }
+ // Only explicitly stable simultaneous decisions can survive a new
+ // projection. These fingerprints stay in the tablet's RAM.
+ function parallelChoices(player:ID):ReadonlyMap<string,string>{
+   const w=now(),m=mod(),current=w.campaign;
+   const result=new Map<string,string>();
+   const voting=m.people.mutiny;
+   if(current.phase==='mutiny'&&voting?.turn===current.turn&&['request','election'].includes(voting.stage)){
+     const context=JSON.stringify(['mutiny',current.turn,voting.stage,voting.commander,voting.electorate,voting.candidates]);
+     for(const slot of [undefined,...current.slots.filter(x=>x.controller===player).map(x=>x.id)])
+       for(const option of phoneChoices(player,slot)){
+         if(!option.disabled && (voting.stage==='request' ? option.id.startsWith('request:') : option.id.startsWith('vote:')))
+           result.set(JSON.stringify([slot??null,option.id]),context);
+       }
+   }
+   if((current.phase==='encounter'||current.phase==='return')&&m.exp?.status==='active'&&!m.exp.retreat){
+     for(const battle of m.battles){
+       if(battle.forcedRetreat||combatRoundSealed(battle))continue;
+       for(const slot of current.slots){
+         if(slot.controller!==player||slot.life!=='active'||slot.unavailable||!battle.active.includes(slot.id)||
+             battle.choices.some(c=>c.slot===slot.id))continue;
+         const context=JSON.stringify(['combat',current.turn,current.phase,m.exp.dungeon.id,battle.id,battle.round,battle.active,battle.enemies]);
+         for(const option of phoneChoices(player,slot.id))
+           if(!option.disabled&&(option.id==='defend'||/^(attack|ability|flee):/.test(option.id)))
+             result.set(JSON.stringify([slot.id,option.id]),context);
+       }
+     }
+   }
+   return result;
  }
  function publicMessages() {
    const w=now(),m=mod(), lines:{title:string;text:string}[]=[];
@@ -476,10 +506,11 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    revision:game.revision,publicView:game.publicView,personalView:game.personalView,isPaused:game.isPaused,setPaused:game.setPaused,
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
-   phaseLabel:()=>phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,publicMessages,personalMessages,publicDungeon,
+   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
    answer:(p:ID,clue:ID,answer:unknown)=>submit(p,{kind:'answer',clue,answer}),
+   setSoloPuzzle:(kind:PuzzleKind)=>{if(now().campaign.localSolo&&['memory','number','symbols','logic'].includes(kind))puzzle=kind;},
    narration:()=>{const ev=publicEvent(),e=ev.pending??(ev.result?.turn===now().campaign.turn?ev.result:null);return e?{scope:'public',confirmed:true,epoch,occurrence:'turn-'+now().campaign.turn,
      key:e.id,line:0,phase:'intro',args:{}}:null;},
    dispatchOptions:(p:ID)=>{const w=now(),m=mod();return w.campaign.phase==='encounter'&&commander(w.campaign)===p&&
@@ -513,7 +544,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
 }
 
 /** Only a validated consolidated snapshot on the trusted tablet may be restored. */
-export function restoreLocal(snapshot:unknown,epoch:string) {
+export function restoreLocal(snapshot:unknown,epoch:string) {return restore(snapshot,epoch,false);}
+export function restoreSolo(snapshot:unknown,epoch:string){return restore(snapshot,epoch,true);}
+function restore(snapshot:unknown,epoch:string,solo:boolean) {
  const w=snapshot as W;
  if(!w||!w.campaign||!Number.isInteger(w.random)||w.random<=0||w.random>0xffffffff||
     !w.galaxy||!Array.isArray(w.catalog)||!Array.isArray(w.clues)||!Array.isArray(w.challenges)||
@@ -521,7 +554,11 @@ export function restoreLocal(snapshot:unknown,epoch:string) {
  const m=read(w),cfg=m?.config;
  if(!m||!cfg||!['memory','number','symbols','logic'].includes(cfg.puzzle)||!m.people||!m.events||!Array.isArray(m.battles)||!Array.isArray(m.marks))throw Error('Incomplete modules');
  const campaign=w.campaign;
+ if((campaign.localSolo===true)!==solo)throw Error('Different campaign mode');
  if(!Array.isArray(campaign.players)||!Array.isArray(campaign.slots)||!campaign.ship||!Array.isArray(campaign.journal)||
     !Array.isArray(campaign.armory)||!Array.isArray(campaign.drops)||!Array.isArray(campaign.personal))throw Error('Incomplete campaign');
+ if(solo&&(campaign.players.length!==1||campaign.slots.length!==1||campaign.players[0]?.absent||
+     campaign.slots[0]?.holder!==campaign.players[0]?.id||campaign.slots[0]?.controller!==campaign.players[0]?.id||
+     campaign.slots[0]?.assigned!==campaign.players[0]?.id||m.people.permanent||m.people.mutiny||m.people.investigation))throw Error('Invalid solo campaign');
  return startLocal({id:campaign.id,players:campaign.players,assignments:[],baseHp:cfg.baseHp},cfg.puzzle,{epoch,snapshot:w});
 }

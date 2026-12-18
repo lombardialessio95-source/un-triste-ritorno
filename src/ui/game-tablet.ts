@@ -1,6 +1,5 @@
-import {chosenPersonalCodes,normalizeRecoveryCode} from '../saves/recovery.js';
 import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign} from '../saves/local-authority.js';
-import {prepareGameWithCodes,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
+import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
 import {GameplayWire} from '../network/gameplay-wire.js';
 import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
 import {previewBackup,importBackup,downloadBackup,requestPersistentStorage} from '../saves/backup.js';
@@ -12,7 +11,9 @@ import {campaignLabel,genesisDomain,parseDurable} from '../saves/persistent.js';
 import type {GameplayBridge} from '../network/gameplay-port.js';
 import {playerName} from '../network/rooms.js';
 import {setupTabletDevice} from './game-tablet-device.js';
-import {showGameInvite} from './game-invite.js';
+import {showGameInvite,inviteQr} from './game-invite.js';
+import {newInvite,publishInvite,readInviteState,saveInviteState,type InviteState,type InviteEntry} from '../network/campaign-invite.js';
+import {openingMessage,RoomOpeningError} from '../network/room-opening.js';
 import type {Transport,JoinRequest} from '../network/rooms.js';
 const scope=new PageLifetime();
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -24,6 +25,29 @@ let off:()=>void=()=>{};
 let wire:GameplayWire|undefined,bridge:GameplayBridge|undefined,sector:SectorId=1;
 const device=setupTabletDevice({fullscreenButton:button('tablet-fullscreen'),fullscreenMessage:el('tablet-fullscreen-message'),wakeMessage:el('tablet-wake-message')});
 const board=mountTablet(el('game-board')),dungeon=mountTablet(el('game-dungeon'));
+type TabletVoice={update(view:GameplayWire['confirmedVoice'],paused:boolean):void;reset():void;close():void};
+type TabletVoiceModule={setupTabletVoice(elements:{test:HTMLButtonElement;toggle:HTMLButtonElement;online:HTMLInputElement;text:HTMLElement;status:HTMLElement}):TabletVoice};
+let tabletVoice:TabletVoice|undefined,voiceSession:GameplayWire|undefined,voiceHadGameplay=false;
+void import(new URL('../local-game/audio/tablet-voice.mjs',import.meta.url).href).then((mod:TabletVoiceModule)=>{
+ if(!scope.active)return;
+ tabletVoice=mod.setupTabletVoice({test:button('voice-test'),toggle:button('voice-toggle'),online:input('voice-online'),text:el('voice-text'),status:el('voice-status')});
+ drawVoice();
+}).catch(()=>{el('voice-status').textContent='Voce non disponibile. Resta il testo della plancia.';});
+function drawVoice(){
+ if(!tabletVoice)return;
+ const active=m?.active?wire:undefined;
+ if(active!==voiceSession){
+  if(voiceSession)tabletVoice.reset();
+  voiceSession=active;voiceHadGameplay=false;
+ }
+ const confirmed=active?.confirmedVoice,phase=m?.session.phase;
+ if(confirmed||phase==='active')voiceHadGameplay=!!active;
+ tabletVoice.update(confirmed,document.visibilityState==='hidden'||!!active&&voiceHadGameplay&&
+  (phase!=='active'||active.failed));
+}
+document.addEventListener('visibilitychange',drawVoice);
+document.addEventListener('freeze',()=>tabletVoice?.update(undefined,true));
+document.addEventListener('resume',drawVoice);
 type BoardData={turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
@@ -59,6 +83,7 @@ function drawAdmin(){
  if(!preparing)addButton('Assegna il personaggio in modo definitivo',()=>{if(slot.value)submit({kind:'definitiveControl',transfers:[{slot:slot.value,holder:person.value}]});else message('Selezionare il posto da trasferire');});
 }
 function drawGame(){
+ drawVoice();
  const playing=!!m?.active&&m.session.phase!=='waiting';
  el('game-dungeon').hidden=el('game-board').hidden=!playing;
  el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
@@ -76,10 +101,11 @@ let bindings:Record<string,string>|undefined,requests:Record<string,JoinRequest>
 const count=el<HTMLSelectElement>('player-count');
 for(let n=3;n<=12;n++)count.add(new Option(String(n),String(n)));
 const playerFields=el('player-fields');
-const filledNames:string[]=Array(12).fill(''),filledCodes:string[]=Array(12).fill('');
-function message(s:string){if(scope.active)status.textContent=s;}
+const filledNames:string[]=Array(12).fill('');
+let inviteState:InviteState|undefined,inviteReady=false,activationQueued=false;
+const rejectedAuto=new Set<string>();
+function message(s:string){if(scope.active){status.textContent=s;el('room-diagnostic').hidden=true;}}
 function playResult(s:string){return s==='accepted'||s==='replay'?'Scelta registrata.':'Scelta non disponibile adesso.';}
-function clearCode(){input('recovery-code').value='';}
 function screen(next:typeof view,focus?:string){
  view=next;for(const id of pages)el(id).hidden=id!==next;
  if(focus)el(focus).focus();
@@ -90,11 +116,7 @@ function namesFields(){
   const label=document.createElement('label');label.htmlFor='player-name-'+(i+1);label.textContent='Giocatore '+(i+1);
   const field=document.createElement('input');field.id=label.htmlFor;field.maxLength=60;field.value=filledNames[i]!;field.autocomplete='off';
   field.oninput=()=>{filledNames[i]=field.value;};
-  const codeLabel=document.createElement('label');codeLabel.htmlFor='player-code-'+(i+1);codeLabel.textContent='Codice personale del giocatore '+(i+1);
-  const code=document.createElement('input');code.id=codeLabel.htmlFor;code.type='text';code.maxLength=5;code.value=filledCodes[i]!;
-  code.autocomplete='off';code.autocapitalize='characters';code.spellcheck=false;code.placeholder='A1234';
-  code.oninput=()=>{filledCodes[i]=code.value;};
-  const player=document.createElement('div');player.className='player-entry';player.append(label,field,codeLabel,code);playerFields.append(player);
+  const player=document.createElement('div');player.className='player-entry';player.append(label,field);playerFields.append(player);
  }
 }
 function showStep(next:number){
@@ -106,7 +128,7 @@ function showStep(next:number){
  if(step===3){
   el('review-title').textContent=input('campaign-name').value.trim()+' · '+count.value+' giocatori';
   const list=el('review-list');list.replaceChildren();
-  for(const [i,name] of filledNames.slice(0,Number(count.value)).entries()){const li=document.createElement('li');li.textContent=name+' · '+filledCodes[i];list.append(li);}
+  for(const name of filledNames.slice(0,Number(count.value))){const li=document.createElement('li');li.textContent=name;list.append(li);}
  }
  el(step===0?'campaign-name':step===1?'player-count':step===2?'player-name-1':'wizard-title').focus();
 }
@@ -127,52 +149,70 @@ function drawLobby(){
  }
  return data.some(x=>x[1])&&data.every(x=>!x[1]||x[2]);
 }
-function drawRequests(){
+function pendingPhones(){
  const taken=new Set(Object.values(bindings??{}));
- const pending=Object.entries(requests).filter(([uid])=>!taken.has(uid));
- const key=JSON.stringify(pending);
- const menu=el<HTMLSelectElement>('pending-player');
- if(key!==lastRequests){
-  lastRequests=key;const old=menu.value;
-  menu.replaceChildren();
-  for(const [i,[uid,r]] of pending.entries()){
-   const same=pending.filter(([,value])=>value.name===r.name).length>1;
-   menu.add(new Option(r.name+(same?' · telefono '+(i+1):''),uid));
-  }
-  if(pending.some(([uid])=>uid===old))menu.value=old;
-  pickSeat();
- }
- el('confirm-phone').hidden=!m?.active||!bindings||!pending.length;
- if(el('confirm-phone').hidden)el<HTMLDetailsElement>('confirm-phone').open=false;
- return pending.length;
+ return Object.entries(requests).filter(([uid,r])=>!taken.has(uid)&&r.invite===inviteState?.key&&a?.consolidated.players?.some(p=>p.playerId===r.seat&&p.name===r.name));
 }
-function pickSeat(){
- const req=requests[el<HTMLSelectElement>('pending-player').value];
- const menu=el<HTMLSelectElement>('stable-player');
- const matches=(a?.consolidated.players??[]).filter(p=>p.name===req?.name);
- menu.value=matches.length===1?matches[0]!.playerId:'';
+async function confirmPhone(uid:string,id:string){
+ const state=inviteState,session=m,authority=a,tr=t;
+ if(!state||!session?.active||!authority||!tr||wire?.unresolved||requests[uid]?.seat!==id||requests[uid]?.invite!==state.key)throw Error('Room unavailable');
+ const approved=Object.fromEntries(Object.entries(state.approved).filter(([seat,prev])=>seat!==id&&prev!==uid));
+ // Revoke recognition first. An uncertain transfer does not let either phone re-enter automatically.
+ saveInviteState(authority.ticket.campaignId,tr.uid,{key:state.key,approved});inviteState={key:state.key,approved};
+ await session.confirmPhone(uid,id);
+ const next={key:state.key,approved:{...approved,[id]:uid}};
+ saveInviteState(authority.ticket.campaignId,tr.uid,next);inviteState=next;
+ message('Telefono confermato.');
+}
+function drawRequests(){
+ const pending=pendingPhones(),panel=el('phone-requests');
+ const visible=!!m?.active&&inviteReady&&!!bindings&&pending.length>0;
+ el('confirm-phone').hidden=!visible;
+ const key=JSON.stringify([pending,bindings,inviteState?.approved,visible]);
+ if(key!==lastRequests){
+  lastRequests=key;panel.replaceChildren();
+  for(const [uid,r] of pending){
+   const b=document.createElement('button');b.type='button';b.className='primary';
+   const replacement=!!bindings?.[r.seat!]||!!inviteState?.approved[r.seat!];
+   b.textContent=(replacement?'Sostituisci telefono di ':'Conferma ')+r.name;
+   b.onclick=()=>run(()=>confirmPhone(uid,r.seat!), 'Non riesco a confermare il telefono. Riprova.');
+   panel.append(b);
+  }
+ }
+ panel.querySelectorAll('button').forEach(b=>b.disabled=busy||!!checkpointId||!!wire?.unresolved);
+ if(visible&&!busy&&!activationQueued&&m?.session.phase==='waiting'){
+  const returning=pending.find(([uid,r])=>inviteState?.approved[r.seat!]===uid&&!bindings?.[r.seat!]&&!rejectedAuto.has(uid));
+  if(returning){
+   activationQueued=true;
+   queueMicrotask(()=>{activationQueued=false;if(!busy&&scope.active&&m?.session.phase==='waiting'&&inviteState?.approved[returning[1].seat!]===returning[0]){
+    const [uid,r]=returning;
+    run(async()=>{try{await confirmPhone(uid,r.seat!);}catch(e){rejectedAuto.add(uid);throw e;}},'Conferma il telefono sul tablet.');
+   }});
+  }
+ }
 }
 function draw(){
  if(!scope.active)return;
  const active=!!a?.active,remote=!!m?.active,phase=m?.session.phase;
  el('session-title').textContent=remote&&phase==='waiting'?'Invita i giocatori':remote?'La partita':resuming?'Riprendi la partita':'La campagna è pronta';
  el('session-name').textContent=campaignTitle;
- el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La stanza non è aperta.';
+ el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La partita non è ancora online.';
  document.querySelectorAll<HTMLButtonElement>('#home button,[data-home]').forEach(b=>b.disabled=busy);
  for(const id of ['new-campaign','wizard-back','import-backup'])button(id).disabled=busy||active;
  button('open-campaign').disabled=busy||active||!selected;
- button('start-room').hidden=!active||remote||busy;
- button('start-room').disabled=busy||!active||remote;
+ button('start-room').hidden=!active||(remote&&inviteReady)||busy;
+ button('start-room').textContent=remote?'Riprova a preparare l’invito':'Riprova ad aprire la partita';
+ button('start-room').disabled=busy||!active||(remote&&inviteReady);
  button('back-campaigns').hidden=!active||(remote&&phase!=='waiting');
  button('back-campaigns').disabled=busy;
  button('export-backup').disabled=busy||!active;
- el('room-invite').hidden=!remote;
+ el('room-invite').hidden=!remote||!inviteReady;
+ button('rotate-invite').hidden=!remote||!inviteReady;
+ button('rotate-invite').disabled=busy;
  el('lobby-roster').hidden=!remote||phase!=='waiting';
- el('managed-room').textContent=remote?m!.code:'';
- button('share-invite').disabled=!remote;
+ button('share-invite').disabled=!remote||!inviteReady||busy;
  const canBegin=remote&&phase==='waiting'&&drawLobby();
- const pending=drawRequests();
- button('recover-seat').disabled=busy||!remote||!pending||!!checkpointId||!!wire?.unresolved;
+ drawRequests();
  button('begin-managed').hidden=!remote||phase!=='waiting';
  button('begin-managed').textContent=resuming?'Riprendi partita':'Inizia partita';
  button('begin-managed').disabled=busy||!canBegin||!m?.presence.current;
@@ -186,7 +226,7 @@ function draw(){
  drawGame();
  button('terminate-managed').hidden=!remote||phase==='waiting';
  button('terminate-managed').disabled=busy||!remote||phase==='waiting'||!!checkpointId||!!wire?.unresolved;
- device.setKeepAwake(remote&&phase!=='waiting'&&phase!=='terminated'&&!!wire&&!(wire.view as unknown as BoardData).outcome);
+ device.setKeepAwake(remote&&phase!=='terminated'&&!!wire&&!(wire.view as unknown as BoardData).outcome);
  if(phase==='active'&&remote&&m!.session.timer.remaining>0&&timer===undefined){
   const gen=m!.session.timer.generation;
   timer=setTimeout(()=>{timer=undefined;if(scope.active&&m?.active)m.session.tick(gen);draw();},1000);
@@ -201,12 +241,9 @@ function run(fn:()=>Promise<void>,failure='Non è stato possibile completare il 
 function adopt(next:LocalAuthority,fallbackTitle='Campagna senza nome'){
  if(!scope.active){void next.close();return;}
  a=next;campaignTitle=campaignLabel(a.consolidated)?.name??fallbackTitle;
- const select=el<HTMLSelectElement>('stable-player');select.replaceChildren(new Option('Scegli un giocatore',''));
- const roster=a.consolidated.players??[];
- for(const [i,p] of roster.entries())select.add(new Option(p.name+(roster.some(other=>other!==p&&other.name===p.name)?' · giocatore '+(i+1):''),p.playerId));
  void requestPersistentStorage();
 }
-async function catalog(){
+async function catalog(preselect?:string){
  const serial=++catalogRun;
  selected='';el('campaign-list').replaceChildren();el('catalog-status').textContent='Cerco le campagne salvate…';
  screen('resume','resume-title');draw();
@@ -220,11 +257,13 @@ async function catalog(){
    const duplicate=list.some((other,j)=>j!==i&&other.name===row.name&&other.createdAt===row.createdAt);
    const desc=[title,date,row.turn?'Turno '+row.turn:null,duplicate||!row.name?'N. '+(i+1):null,row.older?'Copia precedente disponibile':null].filter(Boolean).join(' · ');
    radio.type='radio';radio.name='saved-campaign';radio.dataset.label=title;
+   if(row.id===preselect){radio.checked=true;selected=row.id;}
    radio.onchange=()=>{selected=row.id;draw();};label.append(radio,document.createTextNode(desc));li.append(label);el('campaign-list').append(li);
   }
+  draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent='Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');filledCodes.fill('');screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
@@ -237,17 +276,16 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
   const names=filledNames.slice(0,Number(count.value));
   try{names.forEach((name,i)=>{filledNames[i]=playerName(name);});}
   catch{message('Scrivi un nome valido per ogni giocatore.');return;}
-  try{chosenPersonalCodes(filledCodes.slice(0,names.length)).forEach((code,i)=>{filledCodes[i]=code;});}
-  catch(e){message(String((e as Error).message));return;}
+
  }
  if(step<3){showStep(step+1);return;}
  run(async()=>{
-  const n=Number(count.value),p=await prepareGameWithCodes(filledNames.slice(0,n),filledCodes.slice(0,n));
+  const n=Number(count.value),p=await prepareGame(filledNames.slice(0,n));
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);
   scope.ensure();adopt(await LocalAuthority.open(checkpoint.campaignId,checkpoint));
-  filledCodes.fill('');playerFields.replaceChildren();el('review-list').replaceChildren();
+  playerFields.replaceChildren();el('review-list').replaceChildren();
   resuming=false;await invitePlayers();
  },'Non riesco a salvare la nuova campagna. Riprova da questo tablet.');
 };
@@ -282,11 +320,11 @@ button('export-backup').onclick=()=>run(async()=>{
 function resetRoom(){
  off();off=()=>{};bindings=undefined;requests={};lastRequests='';lastLobby='';
  input('invite-link').hidden=true;input('invite-link').value='';el('invite-status').textContent='';
- el<HTMLDetailsElement>('confirm-phone').open=false;el<HTMLSelectElement>('pending-player').replaceChildren();
+ inviteState=undefined;inviteReady=false;rejectedAuto.clear();el('invite-qr').replaceChildren();el('phone-requests').replaceChildren();
 }
 async function openRoom(){
  if(!a?.active)return;
- if(!t)t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'tablet');
+ if(!t)try{t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'tablet');}catch(e){throw new RoomOpeningError(isSecureContext?'auth':'browser',e);}
  scope.ensure();if(a.consolidated.schema!==4)throw Error('Not a campaign');
  const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});
  if(!scope.active){await next.close();return;}
@@ -304,35 +342,50 @@ async function openRoom(){
 async function invitePlayers(){
  if(!scope.active||!a?.active)return;
  screen('session-panel','session-title');
- try{await openRoom();}
- catch{
-  message('La campagna è salvata. Controlla la connessione e riprova ad aprire la partita.');
-  if(!a?.active){a=undefined;void catalog();}
+ const campaignId=a.ticket.campaignId;
+ const diag=el('room-diagnostic');diag.hidden=true;
+ try{
+  if(!m?.active)await openRoom();
+  try{await prepareInvite();}catch(e){throw new RoomOpeningError('invite',e);}
+  message('');
+ }catch(e){
+  message(openingMessage(e));
+  if(e instanceof RoomOpeningError){diag.textContent='Dettaglio: '+e.stage+'/'+e.reason;diag.hidden=false;}
+  if(!a?.active){a=undefined;void catalog(campaignId);}
  }
 }
+async function prepareInvite(rotation=false){
+ if(!a?.active||!m?.active||!t)return;
+ const id=a.ticket.campaignId, owner=t.uid;
+ const current=inviteState??readInviteState(id,owner);
+ const pendingKey=current.pendingKey??(rotation?newInvite():undefined);
+ if(pendingKey){saveInviteState(id,owner,{...current,pendingKey});inviteState={...current,pendingKey};}
+ const next:InviteState={key:pendingKey??current.key,approved:current.approved};
+ const entry:InviteEntry={room:m.code,epoch:a.ticket.epoch,seats:Object.fromEntries((a.consolidated.players??[]).map(p=>[p.playerId,p.name]))};
+ await m.confirmGameplayAuthority();
+ await publishInvite(t,next.key,id,entry,pendingKey?current.key:undefined);
+ await m.confirmGameplayAuthority();
+ saveInviteState(id,owner,next);
+ inviteState=next;inviteReady=true;inviteQr(next.key,el('invite-qr'));draw();
+}
 button('start-room').onclick=()=>run(invitePlayers);
-button('share-invite').onclick=()=>{if(m?.active)void showGameInvite(m.code,input('invite-link'),el('invite-status'));};
-el<HTMLSelectElement>('pending-player').onchange=()=>{pickSeat();clearCode();};
-button('recover-seat').onclick=()=>run(async()=>{
- const raw=input('recovery-code').value,code=normalizeRecoveryCode(raw),uid=el<HTMLSelectElement>('pending-player').value,id=el<HTMLSelectElement>('stable-player').value;
- clearCode();
- if(!id||!uid||!raw.trim()){message('Scegli il nome del giocatore e scrivi il suo codice personale.');return;}
- if(!code){message('Usa una lettera e quattro numeri (A1234), oppure il vecchio codice completo.');return;}
- if(!m?.active||wire?.unresolved)throw Error('Room unavailable');
- await m.recover(uid,id,code);message('Telefono confermato.');
- if(!Object.keys(requests).some(uid=>!Object.values(bindings??{}).includes(uid)))el<HTMLDetailsElement>('confirm-phone').open=false;
-},'Non riesco a confermare il telefono. Controlla che il nome e il codice personale siano quelli della stessa persona.');
+button('share-invite').onclick=()=>{if(m?.active&&inviteReady&&inviteState)void showGameInvite(inviteState.key,input('invite-link'),el('invite-status'));};
+button('rotate-invite').onclick=()=>run(async()=>{
+ if(!confirm('Rigenerare l’invito? Il vecchio link smetterà di funzionare.'))return;
+ inviteReady=false;draw();
+ try{await prepareInvite(true);}catch(e){message(openingMessage(new RoomOpeningError('invite',e)));}
+});
 button('begin-managed').onclick=()=>run(async()=>{await m?.begin();message('');},'Non posso ancora iniziare. Controlla che tutti i giocatori attesi siano collegati.');
 button('retry-managed').onclick=()=>{m?.availability(document.visibilityState==='visible');if(wire)wire.retry();else m?.session.retry();};
 button('restore-managed').onclick=()=>run(async()=>{
- if(!wire||!a||!confirm('Vuoi tornare all’ultimo salvataggio? Le mosse non ancora salvate potrebbero andare perse. I telefoni dovranno usare un nuovo invito.'))return;
+ if(!wire||!a||!confirm('Vuoi tornare all’ultimo salvataggio? Le mosse non ancora salvate potrebbero andare perse. I telefoni potranno riaprire lo stesso invito.'))return;
  const id=a.ticket.campaignId;
  await wire.restore();wire=undefined;bridge=undefined;m=undefined;a=undefined;resetRoom();checkpointId=undefined;adminKey='';el('game-admin').replaceChildren();
  const next=await loadCampaign(id);
  if(next){adopt(next);resuming=true;await invitePlayers();}else await catalog();
 },'Non riesco a riaprire l’ultimo salvataggio. Riprova dalle campagne salvate.');
 button('back-campaigns').onclick=()=>run(async()=>{
- if(m?.active&&(m.session.phase!=='waiting'||!confirm('Tornare alle campagne? Per giocare dovrai mandare un nuovo invito.')))return;
+ if(m?.active&&(m.session.phase!=='waiting'||!confirm('Tornare alle campagne? Potrai riutilizzare lo stesso invito.')))return;
  wire?.close();wire=undefined;bridge=undefined;await m?.close();m=undefined;await a?.close();a=undefined;
  resetRoom();message('');await catalog();
 });
@@ -344,6 +397,6 @@ button('terminate-managed').onclick=()=>run(async()=>{
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>m?.availability(false));
 document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
-function close(){device.setKeepAwake(false);wire?.close();clearCode();filledCodes.fill('');playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function close(){tabletVoice?.close();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 draw();

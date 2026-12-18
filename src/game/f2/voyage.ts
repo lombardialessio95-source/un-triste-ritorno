@@ -1,4 +1,4 @@
-import { checkpointBoundary, createCampaign, personalProjection, publicProjection } from '../f1/campaign.js';
+import { checkpointBoundary, createCampaign, createSoloCampaign, personalProjection, publicProjection } from '../f1/campaign.js';
 import { commandAuthority } from '../f1/crew.js';
 import { createRun } from '../f1/engine.js';
 import type { Request, Receipt } from '../f1/engine.js';
@@ -44,8 +44,14 @@ type HostAction =
   | Readonly<{kind:'settledResources';delta:Partial<Pick<Ship,'fuel'|'materials'|'medical'>>}>;
 
 export function newVoyage<S>(setup:Setup,epoch:ID,settings:VoyageSettings<S>,rngState:S,layout:Layout<S>=quotaLayout(settings.random),start:Coordinate|null=null) {
+  return beginVoyage(createCampaign(setup),epoch,settings,rngState,layout,start);
+}
+export function newSoloVoyage<S>(setup:Setup,epoch:ID,settings:VoyageSettings<S>,rngState:S,layout:Layout<S>) {
+  return beginVoyage(createSoloCampaign(setup),epoch,settings,rngState,layout,null);
+}
+function beginVoyage<S>(campaign:Campaign,epoch:ID,settings:VoyageSettings<S>,rngState:S,layout:Layout<S>,start:Coordinate|null){
   const g=createGalaxy(settings.random,structuredClone(rngState),layout,start);
-  return resumeVoyage({campaign:createCampaign(setup),random:g.state,galaxy:g.galaxy,destination:null,
+  return resumeVoyage({campaign,random:g.state,galaxy:g.galaxy,destination:null,
     market:null,catalog:[],clues:[],effects:noEffects,ballot:ballot(1),challenges:[],passive:{turn:0,waiting:null}},epoch,settings);
 }
 

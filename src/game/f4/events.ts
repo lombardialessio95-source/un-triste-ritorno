@@ -64,7 +64,7 @@ export function isSpaceEventAdmissible<S>(w:SpaceWorld<S>,id:EventId,cx:SpaceCon
       return pcs.length>=3&&safe({fuel:6});
     case 'D14':return safe({fuel:3,medical:4,materials:4});
     case 'D15':return !!command&&itemsOn(w,others).length>0&&safe({materials:3,medical:3});
-    case 'S01':return !!command&&pcs.length>0;
+    case 'S01':return !!command&&pcs.length>0&&!c.localSolo; // No substitute for an immobilized solo character.
     case 'S03':return false; // No approved investigative model proves unique resolution.
     case 'S04':return prize&&(canSteal(c)||otherCharacters.length>0);
     case 'S05':return safe({fuel:6});

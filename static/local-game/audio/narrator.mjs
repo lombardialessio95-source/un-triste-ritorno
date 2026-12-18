@@ -38,10 +38,12 @@ export function publicMessage(o) {
   }
   return {id: JSON.stringify([o.epoch,o.occurrence,o.key,o.phase,o.line]), epoch:o.epoch, text:entry.text.replace(/\[([^\]]+)\]/g,(_,k)=>vals[k])};
 }
-export function localItalian(voices=[]) {
-  return [...voices].filter(v=>v.localService===true && /^it(?:[-_]|$)/i.test(v.lang))
-    .sort((a,b)=>Number(/Google/i.test(b.name))-Number(/Google/i.test(a.name)) || a.name.localeCompare(b.name) || a.voiceURI.localeCompare(b.voiceURI));
+export function italianVoices(voices=[],allowBrowserOnline=false) {
+  return [...voices].filter(v=>(v.localService===true || allowBrowserOnline) && /^it(?:[-_]|$)/i.test(v.lang))
+    .sort((a,b)=>Number(b.localService===true)-Number(a.localService===true) ||
+      Number(/Google/i.test(b.name))-Number(/Google/i.test(a.name)) || a.name.localeCompare(b.name) || a.voiceURI.localeCompare(b.voiceURI));
 }
+export function localItalian(voices=[]) { return italianVoices(voices); }
 export function browserAdapter(win=window) {
   const syn=win.speechSynthesis;
   if(!syn || typeof win.SpeechSynthesisUtterance!=='function' || typeof syn.speak!=='function') return null;
@@ -64,15 +66,15 @@ export function browserAdapter(win=window) {
   return boundary;
 }
 export class Narrator {
-  constructor({device,epoch,port=null,render=()=>{},status=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=t=>clearTimeout(t),timeout=5000,limit=4096}) {
-    this.device=device;this.port=port;this.render=render;this.status=status;this.epoch=id(epoch)?epoch:null;
+  constructor({device,epoch,port=null,selectVoices=localItalian,render=()=>{},status=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=t=>clearTimeout(t),timeout=5000,limit=4096}) {
+    this.device=device;this.port=port;this.selectVoices=selectVoices;this.render=render;this.status=status;this.epoch=id(epoch)?epoch:null;
     this.setTimer=setTimer;this.clearTimer=clearTimer;this.timeout=timeout;this.limit=limit;
     this.seen=new Set;this.queue=[];this.active=null;this.last=null;this.serial=0;this.enabled=false;this.paused=false;
     this.suspended=false;this.volume=1;this.rate=1;this.voiceURI='';this.closed=false;
   }
   voices(){
     if(this.device!=='tablet' || this.closed) return [];
-    try { return localItalian(this.port?.voices()??[]); }
+    try { return this.selectVoices(this.port?.voices()??[]); }
     catch { return []; } // failed enumeration must not disable the text interface
   }
   settings({voiceURI=this.voiceURI,volume=this.volume,rate=this.rate}={}) {
@@ -86,7 +88,44 @@ export class Narrator {
     }
     this.enabled=true;this.status('Voce pronta.');this.pump();return true;
   }
-  disable(){this.enabled=false;this.drop();this.status('Solo testo.');}
+  cancelVoiceDiscovery(){
+    const wait=this.voiceDiscovery;
+    this.voiceDiscovery=undefined;
+    if(wait?.timer!==undefined)this.clearTimer(wait.timer);
+    if(wait?.retry!==undefined)this.clearTimer(wait.retry);
+    wait?.stop?.();
+  }
+  requestVoiceFromGesture(action, {unavailable='Nessuna voce italiana locale. Resta il testo.'}={}) {
+    this.cancelVoiceDiscovery();
+    if(this.closed || this.suspended || this.device!=='tablet'){
+      this.status('Narrazione sospesa. Resta il testo.');return;
+    }
+    if(!this.port){this.status('Questo browser non offre la sintesi vocale. Resta il testo.');return;}
+    if(action==='repeat'&&!this.last){this.status('Non c’è ancora una frase da riascoltare.');return;}
+    const run=()=>action==='test'?this.testFromGesture():action==='repeat'?this.repeatFromGesture():this.enableFromGesture();
+    if(this.voices().length){run();return;}
+    this.status('Sto cercando una voce italiana…');
+    const wait={};
+    this.voiceDiscovery=wait;
+    const ready=()=>{
+      if(this.voiceDiscovery!==wait||!this.voices().length)return false;
+      this.cancelVoiceDiscovery();run();return true;
+    };
+    wait.stop=this.port.watch?.(ready);
+    wait.timer=this.setTimer(()=>{
+      if(ready()||this.voiceDiscovery!==wait)return;
+      this.cancelVoiceDiscovery();this.status(unavailable);
+    },7000);
+    // Android may populate the list after the tap and browsers need not
+    // deliver a usable voiceschanged notification. Probe only while the
+    // user's request is pending, with a single bounded timer.
+    const recheck=()=>{
+      if(this.voiceDiscovery!==wait||ready())return;
+      wait.retry=this.setTimer(recheck,500);
+    };
+    recheck(); // close the getVoices / registration race
+  }
+  disable(){this.cancelVoiceDiscovery();this.enabled=false;this.drop();this.status('Solo testo.');}
   ingest(event) { return this.acceptPublic(publicMessage(event)); }
   // This narrow entry takes the actual, already-public event summary from the
   // authoritative UI adapter, never arbitrary transcript fields or private cards.
@@ -113,11 +152,24 @@ export class Narrator {
     const voices=this.voices();
     const voice=voices.find(v=>v.voiceURI===this.voiceURI) ?? voices[0];
     if(!voice){this.disable();this.status('Voce italiana locale non disponibile: resta il testo.');return;}
-    const it=this.queue.shift(), token=++this.serial;
+    this.speak(this.queue.shift(),voice);
+  }
+  testFromGesture() {
+    if(this.closed || this.suspended || this.device!=='tablet')return false;
+    const voices=this.voices(),voice=voices.find(v=>v.voiceURI===this.voiceURI) ?? voices[0];
+    if(!voice)return false;
+    // The test is a static line, not a narrated event; it never enables the
+    // automatic queue or replaces the most recent public narration.
+    this.cancelActive();this.paused=false;
+    this.speak({text:'Prova voce. La narrazione di Un triste ritorno è pronta.'},voice);
+    return true;
+  }
+  speak(it,voice) {
+    const token=++this.serial;
     this.active={it,token,timer:null,watch:null,started:false,unbind:null};
     const safe=fn=>()=>{if(this.active?.token===token) fn();};
     const done=safe(()=>{this.finish();this.status('Voce pronta.');this.pump();});
-    const fail=safe(()=>this.audioError());
+    const fail=event=>{if(this.active?.token===token)this.audioError(event?.error);};
     this.status('Lettura in corso…');
     this.armTimer();
     try {
@@ -127,7 +179,16 @@ export class Narrator {
       else unbind?.();
     } catch {fail();}
   }
-  audioError(){this.disable();this.status('Voce non avviata o interrotta: resta il testo. Riattivala con un gesto.');}
+  audioError(code){
+    this.disable();
+    const hints={
+      'not-allowed':'Il browser ha bloccato l’audio. Tocca di nuovo il pulsante della voce. Il testo resta disponibile.',
+      'language-unavailable':'La lingua italiana non è pronta. Controlla la sintesi vocale nelle impostazioni del dispositivo e riprova.',
+      'voice-unavailable':'La voce selezionata non è pronta. Controlla la sintesi vocale nelle impostazioni del dispositivo e riprova.',
+      'network':'La voce non ha risposto. Controlla la connessione oppure usa una voce locale. Il testo resta disponibile.',
+    };
+    this.status(Object.hasOwn(hints,code)?hints[code]:'Voce non avviata o interrotta: resta il testo. Riattivala con un gesto.');
+  }
   armTimer(){
     const a=this.active;
     if(!a || a.started || this.paused || a.watch) return;
@@ -168,7 +229,7 @@ export class Narrator {
     this.armTimer();this.pump();return true;
   }
   drop(){this.queue.length=0;this.cancelActive();this.paused=false;}
-  cancel(){this.drop();this.status('Lettura annullata; testo disponibile.');}
+  cancel(){this.cancelVoiceDiscovery();this.drop();this.status('Lettura annullata; testo disponibile.');}
   repeatFromGesture(){
     if(!this.last || this.suspended || !this.enableFromGesture()) return false;
     if(this.queue.length>=32)return false;

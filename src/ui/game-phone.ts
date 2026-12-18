@@ -1,9 +1,10 @@
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
-import {gameInviteCode} from './game-invite.js';
+import {campaignInviteKey} from './game-invite.js';
+import {resolveInvite,type InviteEntry} from '../network/campaign-invite.js';
 import {setupFullscreen} from './game-tablet-device.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
-import {normalizeCode,playerName,requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
+import {requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
 import {photo,unpack,type Photo} from '../network/gameplay-wire.js';
 import {canonical,type Json} from '../network/gameplay-port.js';
 import {readAuthoritative,bounded} from '../network/receipts.js';
@@ -11,13 +12,10 @@ const scope=new PageLifetime(), el=<T extends HTMLElement>(id:string)=>document.
 setupFullscreen({fullscreenButton:el<HTMLButtonElement>('phone-fullscreen'),fullscreenMessage:el('phone-fullscreen-message')});
 const status=el('status'),surface=el('surface'),extra=el('extra'),mounted=mountPhone(surface);
 const say=(s:string)=>{status.textContent=s;};
-const roomInput=el<HTMLInputElement>('room'),nameInput=el<HTMLInputElement>('name');
-const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry');
-const invited=gameInviteCode(window.location.hash);
-if(invited){
- roomInput.value=invited;
- el('invite-hint').textContent='Il codice è già inserito. Scrivi il tuo nome per chiedere di entrare.';
-}
+const seat=el<HTMLSelectElement>('phone-seat'),seatBox=el('phone-seats');
+const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry'),lookup=el<HTMLButtonElement>('lookup-invite');
+const invited=campaignInviteKey(location.hash);
+let entry:InviteEntry|undefined;
 let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
@@ -81,7 +79,7 @@ function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
  readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say('Il collegamento non è pronto. Attendi il tablet o riprova a collegarti.');else if(can)say('Sei collegato.');draw();},5000,true);
- const error=()=>{clear();say('Accesso non disponibile');};
+ const error=()=>{member=false;clear();say('Accesso non disponibile. Riapri l’invito.');retry.hidden=false;};
  for(const [path,update] of [['gamePublic',(v:unknown)=>{pub=photo(v);}],['gamePrivate/'+tr.uid,(v:unknown)=>{priv=photo(v);}]] as const){
   offs.push(tr.subscribe(root+'/'+path,v=>{if(!member)return;update(v);void acknowledge();draw();void reconcile();},error));
  }
@@ -103,32 +101,52 @@ function showEntry(){
  if(member&&admission?.status==='accepted'){say('Sei entrato. Attendi che la partita inizi sul tablet.');start();return;}
  if(admission?.status==='rejected'){say('La richiesta non è stata accettata sul tablet.');return;}
  if(admission?.status==='accepted'&&memberKnown&&!member){say('Questo telefono non è più collegato alla partita.');return;}
- say('Richiesta inviata. Usa sul tablet il tuo codice personale per confermare il telefono.');
+ say('Richiesta inviata. Attendi la conferma sul tablet.');
 }
+function rememberSeat(id:string){try{localStorage.setItem('utr-seat:'+invited,id);}catch{/* selection still works */}}
+function savedSeat(){try{return localStorage.getItem('utr-seat:'+invited)??'';}catch{return '';}}
+function renderEntry(e:InviteEntry){
+ entry=e;
+ const prev=seat.value||savedSeat();
+ seat.replaceChildren(new Option('Scegli il tuo nome',''));
+ const entries=Object.entries(e.seats).sort(([a],[b])=>a.localeCompare(b));
+ for(const [i,[id,name]] of entries.entries())seat.add(new Option(name+(entries.filter(([,v])=>v===name).length>1?' · giocatore '+(i+1):''),id));
+ seat.value=e.seats[prev]?prev:'';
+ seatBox.hidden=false;join.hidden=false;lookup.hidden=true;
+ el('invite-hint').textContent='Scegli il tuo nome e premi Entra.';say('');
+}
+async function loadEntry(){
+ if(!invited||joining||joined||closed)return;
+ joining=true;lookup.hidden=true;say('Cerco la partita…');
+ try{
+  t??=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');
+  renderEntry(await resolveInvite(t,invited));
+ }catch{if(!closed){seatBox.hidden=true;join.hidden=true;lookup.hidden=false;say('La partita non è disponibile. Chiedi a chi usa il tablet di aprirla e riprova.');}}
+ finally{joining=false;}
+}
+lookup.onclick=()=>void loadEntry();
 form.onsubmit=event=>{
  event.preventDefault();
- if(joining||joined||closed)return;
- let code:string,name:string;
- try{code=normalizeCode(roomInput.value);}
- catch{say('Controlla il codice della stanza: deve avere 16 caratteri, come sul tablet.');roomInput.focus();return;}
- try{name=playerName(nameInput.value);}
- catch{say('Scrivi il tuo nome prima di entrare.');nameInput.focus();return;}
+ if(joining||joined||closed||!invited||!t||!entry)return;
+ const id=seat.value;if(!entry.seats[id]){say('Scegli il tuo nome prima di entrare.');seat.focus();return;}
  joining=true;join.disabled=true;say('Invio la richiesta al tablet…');
+ const tr=t;
  void (async()=>{
   try{
-   t??=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');
-   const tr=t;
-   root=roomRoot(code);
-   await requestJoin(tr,code,name);
-   joined=true;form.hidden=true;showEntry();
-   const unavailable=()=>{clear();say('Non riesco a vedere la partita. Controlla il codice con chi usa il tablet.');};
+   const fresh=await resolveInvite(tr,invited);
+   if(!fresh.seats[id]){renderEntry(fresh);say('Scegli il tuo nome dall’elenco aggiornato.');return;}
+   root=roomRoot(fresh.room);
+   await requestJoin(tr,fresh.room,fresh.seats[id]!,id,invited);
+   rememberSeat(id);joined=true;form.hidden=true;showEntry();
+   const unavailable=()=>{member=false;clear();say('Il tablet ha riaperto la partita oppure il collegamento si è interrotto.');retry.hidden=false;};
    tr.subscribe(root+'/admissions/'+tr.uid,v=>{admission=v as Admission|null;showEntry();},unavailable);
    tr.subscribe(root+'/members/'+tr.uid,v=>{memberKnown=true;member=v===true;if(!member)clear();showEntry();},unavailable);
-  }catch{if(!closed)say('Non riesco a inviare la richiesta. Controlla il collegamento e riprova.');}
+  }catch{if(!closed)say('Non riesco a inviare la richiesta. Controlla che la partita sia aperta e riprova.');}
   finally{joining=false;join.disabled=joined||closed;}
  })();
 };
-retry.onclick=()=>{readiness?.availability(true);void refresh();};
+if(invited)void loadEntry();
+retry.onclick=()=>{if(!member||!readiness){location.reload();return;}readiness.availability(true);void refresh();};
 document.addEventListener('visibilitychange',()=>readiness?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>readiness?.availability(false));
 window.addEventListener('pagehide',()=>{closed=true;clear();void scope.close();});

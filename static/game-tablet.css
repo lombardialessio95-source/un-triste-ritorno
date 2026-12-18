@@ -28,3 +28,5 @@
  .plancia .top h1 { font-size:1.5rem; }
 }
 .plancia .player-entry { margin-block:.7rem; padding:.65rem; border:1px solid #536172; border-radius:.4rem; }
+.plancia #tablet-voice input[type=checkbox] { width:auto; margin:0 .35rem 0 0; }
+.plancia #voice-text:empty { display:none; }

@@ -29,8 +29,7 @@ test('phone fullscreen is reversible and leaves the invitation and form untouche
    });
    if(!supported)await c.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
    const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-   await p.goto(origin+'/game-phone.html#stanza=ABCDEF0123456789');
-   await p.locator('#name').fill('Giocatore di prova');
+   await p.goto(origin+'/game-phone.html');
    await p.getByRole('button',{name:'Schermo intero',exact:true}).click();
    if(supported){
     const leave=p.getByRole('button',{name:'Esci dallo schermo intero',exact:true});
@@ -43,8 +42,8 @@ test('phone fullscreen is reversible and leaves the invitation and form untouche
     await p.locator('#phone-fullscreen-message').waitFor({state:'visible'});
     assert.match(await p.locator('#phone-fullscreen-message').textContent(),/Puoi giocare lo stesso/);
    }
-   assert.equal(await p.locator('#room').inputValue(),'ABCDEF0123456789');
-   assert.equal(await p.locator('#name').inputValue(),'Giocatore di prova');
+   assert.match(await p.locator('#invite-hint').textContent(),/Apri il link/);
+   assert.equal(await p.locator('#join').isVisible(),false);
    assert.equal(await p.locator('#join').isEnabled(),true);
    assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
    await c.close();
