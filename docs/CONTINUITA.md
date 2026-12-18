@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 2.99 | 18 dicembre 2026 | POST-16 invariato. Rifiniture grafiche per il prossimo aggiornamento.
+Revisione 3.00 | 18 dicembre 2026 | POST-16 pubblicato per prova del proprietario.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1688,3 +1688,6 @@ Promemoria successivo a POST-16. Nessun ampliamento del mandato in corso.
 ## Revisione 2.99 — CONTROLLO TR — Titolo grafico e caricamenti
 Integrare le richieste 2.98 nel prossimo aggiornamento, senza ampliare POST-16. Il proprietario chiede di valorizzare il titolo Un triste ritorno anche nelle schermate di caricamento. Usare il marchio ufficiale di docs/POST-13-14/ al posto della scritta semplice nelle intestazioni visibili. Variante compatta in partita e su telefono, senza togliere spazio ai comandi. Conservare titolo testuale accessibile e nome della pagina nella scheda del browser.
 Durante avvio, caricamento e ripresa campagna, collegamento e riconnessione, proporre logo su nero con nave in penombra e luce rossa discreta sull’anello orbitale. Mostrare lo stato effettivo in italiano. Nessuna attesa artificiale o percentuale inventata. Rispettare movimento ridotto e mantenere ben visibili errori, Riprova e Indietro ove previsti.
+
+## Revisione 3.00 — CONTROLLO TR — POST-16
+Proprietario autorizza prova. Backup verificato backup/pre-POST-16-2026-12-18 da f9f0869330b2085ee1f216b15695a31809c248b9. PR 21 integra 4997d4bd8b01e50dd7a1a16f8c60e083fdc32164 in f236e0799de7496f8e50e321dae9f3a2f944f1f2. GitHub Pages run 50401076032 concluso con successo. Rules RTDB invariate. DOT riferisce 14/14 verifiche in emulazione, sbarco e dungeon da interfaccia. Da verificare sul dispositivo del proprietario sbarco, voce e fluidità del turno. Limiti in docs/POST-16/RAPPORTO.md inclusa successione in demo. Restano aperte le rifiniture 2.98/2.99.
