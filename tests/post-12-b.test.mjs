@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+const root=resolve('dist');
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const evidence=`
+ import {openGame as original} from './firebase-sdk.mjs';
+ export async function openGame(...args){const result=await original(...args);globalThis.post12proof=result;return result;}
+`;
+test('POST-12-B · same tablet + two named virtual phones, second browser, ordinary Rules, two turns and restart',{timeout:150000},async()=>{
+ const server=createServer(async(req,res)=>{
+  try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
+   res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');
+   if(p.endsWith('/network/post12-evidence.mjs'))return res.end(evidence);
+   const body=await readFile(p);
+   res.end(/\/ui\/game-(tablet|phone)\.js$/.test(p)?String(body).replace('../network/firebase-sdk.mjs','../network/post12-evidence.mjs'):body);
+  }catch{res.writeHead(404).end();}
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
+ const options=process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{};
+ const errors=[],external=[];
+ let tabletBrowser,phoneBrowser,tablet;
+ const wait=async(fn,label)=>{const end=Date.now()+15000;while(!await fn().catch(()=>false)){
+  if(Date.now()>end)throw Error(label+' '+JSON.stringify(errors)+' '+(await tablet?.locator('body').innerText()).slice(0,1200));
+  await new Promise(r=>setTimeout(r,80));
+ }};
+ const hit=async(page,name)=>page.getByRole('button',{name,exact:true}).click({timeout:12000}).catch(async e=>{throw Error(name+': '+(await page.locator('body').innerText()).slice(0,2000),{cause:e});});
+ try{
+  [tabletBrowser,phoneBrowser]=await Promise.all([chromium.launch(options),chromium.launch(options)]);
+  async function context(browser,viewport){
+   const c=await browser.newContext({serviceWorkers:'block',viewport});
+   const local=url=>new URL(url).hostname==='127.0.0.1'&&[String(server.address().port),'9000','9099'].includes(new URL(url).port);
+   await c.route('**/*',r=>local(r.request().url())?r.continue():(external.push(new URL(r.request().url()).origin),r.abort()));
+   await c.routeWebSocket(/.*/,w=>local(w.url())?w.connectToServer():(external.push(new URL(w.url()).origin),w.close()));
+   await c.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:undefined});});
+   return c;
+  }
+  const tc=await context(tabletBrowser,{width:1250,height:850}),pc=await context(phoneBrowser,{width:390,height:844});
+  tablet=await tc.newPage();const phone=await pc.newPage();
+  for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
+  await tablet.goto(origin+'/index.html');await tablet.getByRole('link',{name:/Demo con tablet e telefono/}).click();await tablet.waitForLoadState('load');
+  await tablet.locator('#choose-new').click();await tablet.locator('#campaign-name').fill('Demo banco');
+  await tablet.locator('#new-campaign').click();await tablet.locator('#player-name-1').fill('Alessio');
+  await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
+  async function invitation(){
+   await wait(async()=>await tablet.locator('#share-invite').isVisible()&&await tablet.locator('#share-invite').isEnabled(),'invite ready');await tablet.locator('#share-invite').click();await tablet.locator('#invite-link').waitFor();
+   assert.equal(await tablet.locator('#invite-qr svg').count(),1);
+   return tablet.locator('#invite-link').inputValue();
+  }
+  const link=await invitation();assert.match(link,/game-phone\.html\?demo=1#invito=[a-f0-9]{32}$/);
+  const connect=async confirm=>{
+   if(phone.url()===link)await phone.reload();else await phone.goto(link);await phone.locator('#phone-seat').selectOption({label:'Alessio'});
+   assert.equal(await phone.locator('#phone-seat option').count(),2);
+   await phone.locator('#join').click();
+   if(confirm)await hit(tablet,'Conferma Alessio');
+   await phone.locator('#surface').waitFor();
+   await wait(async()=> (await tablet.locator('#demo-connection').textContent()).includes('Due compagni collegati'),'automatic virtual admissions');
+  };
+  await connect(true);
+  const peers=()=>tablet.frames().filter(f=>new URL(f.url()).searchParams.has('virtual'));
+  async function identities(){
+   const frames=peers();assert.equal(frames.length,2);
+   return Promise.all([tablet,phone,...frames].map(p=>p.evaluate(()=>post12proof.uid)));
+  }
+  const first=await identities();assert.equal(new Set(first).size,4);
+  const key=new URL(link).hash.slice(8);
+  const registered=async()=>await tablet.evaluate(async key=>{
+   const t=post12proof,{room}=await t.readServer('campaignInvites/'+key+'/entry');
+   return {room,hosts:t.uid,phones:await t.readServer('rooms/'+room+'/players')};
+  },key);
+  const reg=await registered();assert.deepEqual(Object.values(reg.phones).sort(),first.slice(1).sort());
+  await tablet.locator('#begin-managed').click();
+  const ready=async p=>await p.locator('#surface').getAttribute('data-ready')==='true';
+  const save=async()=>tablet.evaluate(async()=>{
+   const db=await new Promise((ok,fail)=>{const r=indexedDB.open('utr-post12b-demo-campaigns',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+   try{
+    const rows=await new Promise((ok,fail)=>{const r=db.transaction('authority').objectStore('authority').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+    return JSON.parse(rows[0].proof);
+   }finally{db.close();}
+  });
+  const control=async n=>tablet.getByText('Comanda Compagno '+n,{exact:true}).click();
+  const playTurn=async n=>{
+   await hit(tablet,n===1?'Inizia il primo turno':'Apri il turno seguente');
+   await hit(tablet,'Vai all’ammutinamento');await hit(tablet,'Apri la consultazione');
+   const no='Non chiedere ammutinamento';
+   await wait(async()=> (await Promise.all(peers().map(f=>f.getByRole('button',{name:no,exact:true,includeHidden:true}).isEnabled()))).every(Boolean),'both virtual votes ready');
+   if(n===1){await control(1);await hit(peers()[0],no);await control(1);}
+   const remaining=n===1?[peers()[1]]:peers();
+   await wait(async()=> (await Promise.all(remaining.map(ready))).every(Boolean),'remaining voters aligned');
+   await hit(tablet,'Rispondi con i compagni');
+   await hit(tablet,'Consolida esito');await hit(tablet,'Prosegui: Procedure di bordo');
+   const before=await save(),g=before.domain.snapshot.galaxy;
+   const dest=Object.keys(g.locations).find(c=>g.locations[c]==='merchant'&&!g.visited.includes(c));
+   assert.match(dest,/^[1-9]{3}$/);
+   await wait(async()=>await ready(phone)&&await phone.getByLabel('Coordinata',{exact:true}).isVisible(),'real phone ready');
+   const field=phone.getByLabel('Coordinata',{exact:true});
+   await wait(async()=>{if(await field.inputValue()===dest)return true;await field.fill(dest,{timeout:1000});return false;},'destination field');
+   await hit(phone,'Proponi rotta');
+   const merchant=tablet.getByRole('button',{name:'Vai alle attività di bordo',exact:true});
+   await wait(async()=>await merchant.isEnabled().catch(()=>false)&&await merchant.count()>0,'route applied');
+   for(const action of ['Vai alle attività di bordo','Termina attività di bordo','Intercetta trasmissione','Vai al rientro','Prosegui: Rientro'])await hit(tablet,action);
+   await hit(phone,'Conferma fine turno');
+   for(const action of ['Prosegui: Penalità dello specchio','Prosegui: Debito alieno','Prosegui: Recupero del carburante','Verifica condizioni finali','Prosegui: Scadenze','Consolida il turno'])await hit(tablet,action);
+   await wait(async()=> (await save()).generation===n,'demo local checkpoint');
+   const after=await save();assert.equal(after.domain.snapshot.campaign.ship.fuel,before.domain.snapshot.campaign.ship.fuel-1);
+  };
+  await playTurn(1);
+  const checkpoint=await save();
+  tablet.on('dialog',d=>d.accept());await tablet.locator('.options summary').click();await tablet.locator('#terminate-managed').click();
+  await wait(async()=> (await tablet.locator('#campaign-status').textContent())==='Partita chiusa.','normal close');
+  assert.equal(peers().length,0);
+  await tablet.reload();await tablet.locator('#choose-resume').click();
+  await tablet.getByRole('radio',{name:/Demo banco/}).check();await tablet.locator('#open-campaign').click();
+  assert.equal(await invitation(),link);assert.deepEqual(await save(),checkpoint);
+  await connect(false);assert.deepEqual(await identities(),first);
+  assert.notEqual((await registered()).room,reg.room);
+  await tablet.locator('#begin-managed').click();await playTurn(2);
+  assert.equal((await save()).generation,2);
+  console.log('Verified four identities, two turns, real SDK receipts and resumed save.');
+  const normal=tablet;
+  const response=await normal.goto(origin+'/game-tablet.html');
+  assert.equal(response?.status(),200);
+  assert.equal(await normal.locator('#choose-resume').count(),1);
+  await normal.locator('#choose-resume').click();await wait(async()=>/Non ho trovato campagne/.test(await normal.locator('#catalog-status').textContent()),'ordinary catalog has no demo');
+  assert.equal(await normal.locator('#campaign-list input').count(),0);
+  assert.equal(await normal.locator('#demo-companions').isHidden(),true);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{
+  await Promise.all([tabletBrowser?.close(),phoneBrowser?.close()]);
+  await new Promise(ok=>server.close(ok));
+ }
+});

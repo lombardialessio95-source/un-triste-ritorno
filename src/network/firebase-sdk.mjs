@@ -31,13 +31,13 @@ export async function readServerDeadline(path,getToken,request,active=()=>true,t
 }
 
 // Deliberately emulator-only. No production project or external host can be selected.
-export async function openEmulator(role, active = () => true, durableIdentity=false) {
+export async function openEmulator(role, active = () => true, durableIdentity=false, identity=role) {
   const ensureActive = () => { if (!active()) throw new Error('Page closed'); };
   ensureActive();
   if (!['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) throw new Error('Local browser required');
   if (role !== undefined && role !== 'tablet' && role !== 'phone') throw new Error('Invalid role');
   const projectId = 'demo-un-triste-ritorno';
-  const app = initializeApp({ projectId, apiKey: 'demo-key', databaseURL: `https://${projectId}-default-rtdb.firebaseio.com` }, role ? 'f0b-'+role : crypto.randomUUID());
+  const app = initializeApp({ projectId, apiKey: 'demo-key', databaseURL: `https://${projectId}-default-rtdb.firebaseio.com` }, role ? 'f0b-'+identity : crypto.randomUUID());
   let closing,db;
   const reads=new AbortController();
   const close = () => {reads.abort();if(db)goOffline(db);return closing ??= deleteApp(app);};
@@ -71,15 +71,18 @@ export async function openEmulator(role, active = () => true, durableIdentity=fa
 
 // Physical-device transport, disabled by default. No operational Firebase
 // request is made unless the owner supplies an explicit deployment config.
-export async function openGame(role, active=()=>true) {
-  if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(role,active,true);
+export async function openGame(role, active=()=>true, demo) {
+  const valid=demo===undefined||(role==='tablet'?demo==='host':['player','wing-1','wing-2'].includes(demo));
+  if(!valid)throw Error('Invalid demo identity');
+  const identity=demo===undefined?role:'post12-'+demo;
+  if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(role,active,true,identity);
   if(!globalThis.isSecureContext||!active()||!['tablet','phone'].includes(role))throw Error('Secure gameplay origin required');
   const {config}=await import(new URL('../game-firebase-config.mjs',import.meta.url).href);
   const projectId='un-triste-ritorno-c18a8';
   const databaseURL='https://un-triste-ritorno-c18a8-default-rtdb.europe-west1.firebasedatabase.app';
   if(!active()||config?.enabled!==true||config.projectId!==projectId||config.databaseURL!==databaseURL||
      config.authDomain!==projectId+'.firebaseapp.com'||typeof config.apiKey!=='string'||!config.apiKey)throw Error('Firebase operativo non abilitato');
-  const app=initializeApp({projectId,databaseURL,apiKey:config.apiKey,authDomain:config.authDomain,appId:config.appId},'utr-game-'+role);
+  const app=initializeApp({projectId,databaseURL,apiKey:config.apiKey,authDomain:config.authDomain,appId:config.appId},'utr-game-'+identity);
   const reads=new AbortController();let closing,db;
   const ensure=()=>{if(!active()||reads.signal.aborted)throw Error('Page closed');};
   const close=()=>{reads.abort();if(db)goOffline(db);return closing??=deleteApp(app);};

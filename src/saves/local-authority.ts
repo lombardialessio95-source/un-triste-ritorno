@@ -83,9 +83,10 @@ async function inspect(m:Meta,campaign:string,choice?:FallbackChoice):Promise<{c
   // Only after explicit confirmation: retain the valid copy, discard the invalid one.
   return {checkpoint:previous,proof:a.previous!,archive:{schema:1,previous:null,kind:a.previousKind,previousKind:null,boundaryEpoch:a.previousBoundaryEpoch,previousBoundaryEpoch:null},status:'fallback'};
 }
-function openDB():Promise<IDBDatabase>{
+export type SaveSpace = 'ordinary'|'demo';
+function openDB(space:SaveSpace):Promise<IDBDatabase>{
   return new Promise((ok,fail)=>{
-    const r=indexedDB.open(LOCAL_DB,1);let abandoned=false;
+    const r=indexedDB.open(space==='demo'?'utr-post12b-demo-campaigns':LOCAL_DB,1);let abandoned=false;
     r.onupgradeneeded=()=>{if(abandoned){r.transaction?.abort();return;}r.result.createObjectStore(STORE,{keyPath:'campaignId'});};
     r.onblocked=()=>{abandoned=true;fail(invalid());};
     r.onerror=()=>fail(r.error??invalid());
@@ -105,8 +106,8 @@ function transact<T>(db:IDBDatabase,campaign:string,track:Set<IDBTransaction>,fn
 }
 export type SavedCampaign=Readonly<{id:string;name?:string;createdAt?:number;turn?:number;older:boolean}>;
 /** Read-only local catalog. No lock, epoch, repair, or secret leaves this reader. */
-export async function savedCampaigns(version:string):Promise<SavedCampaign[]>{
-  const db=await openDB();
+export async function savedCampaigns(version:string,space:SaveSpace='ordinary'):Promise<SavedCampaign[]>{
+  const db=await openDB(space);
   try{
     const rows=await new Promise<unknown[]>((ok,fail)=>{
       const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();
@@ -128,9 +129,9 @@ export async function savedCampaigns(version:string):Promise<SavedCampaign[]>{
     return out.sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)||a.id.localeCompare(b.id));
   }finally{db.close();}
 }
-export async function hasSavedCampaign(id:string):Promise<boolean>{
+export async function hasSavedCampaign(id:string,space:SaveSpace='ordinary'):Promise<boolean>{
   if(!token(id))return false;
-  const db=await openDB();
+  const db=await openDB(space);
   try{return await new Promise<boolean>((ok,fail)=>{
     const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getKey(id);
     tx.oncomplete=()=>ok(r.result!==undefined);tx.onabort=()=>fail(tx.error??invalid());
@@ -154,7 +155,7 @@ export class LocalAuthority{
   }
   // A seed is an explicitly prepared initial/migration checkpoint from the trusted
   // coordinator after creation is complete. Never use it to replace an existing archive.
-  static async open(campaign:string,seed?:Durable,fallback?:FallbackChoice,restore?:ImportChoice):Promise<LocalAuthority>{
+  static async open(campaign:string,seed?:Durable,fallback?:FallbackChoice,restore?:ImportChoice,space:SaveSpace='ordinary'):Promise<LocalAuthority>{
     if(!token(campaign)||!globalThis.isSecureContext||!navigator.locks?.request||!globalThis.indexedDB||!globalThis.crypto?.subtle||!crypto.randomUUID)throw invalid();
     const epoch=crypto.randomUUID();
     const verifiedSeed=seed?await parseDurable(JSON.stringify(seed)):undefined;
@@ -169,7 +170,7 @@ export class LocalAuthority{
         let db:IDBDatabase|undefined,usable=true;const track=new Set<IDBTransaction>();
         const invalidate=()=>{usable=false;for(const tx of track){try{tx.abort();}catch{/* completed */}}db?.close();};
         try{
-          db=await openDB();db.onversionchange=invalidate;db.onclose=invalidate;
+          db=await openDB(space);db.onversionchange=invalidate;db.onclose=invalidate;
           const old=await transact(db,campaign,track,x=>x===undefined?undefined:meta(x));
           if(!usable||old&&verifiedSeed&&!importing||!old&&(!verifiedSeed||choice)||old&&importing&&!importing.replace)throw invalid();
           const empty:Copies={schema:1,previous:null,kind:null,previousKind:null,boundaryEpoch:null,previousBoundaryEpoch:null};

@@ -6,6 +6,7 @@ import {isRoomCode} from '../network/rooms.js';
 export function gameInviteUrl(code:string,pageHref:string):URL {
  if(!isRoomCode(code)&&!isInvite(code))throw new Error('Codice stanza non valido');
  const url=new URL('./game-phone.html',pageHref);
+ if(new URL(pageHref).searchParams.get('demo')==='1')url.searchParams.set('demo','1');
  url.username='';
  url.password='';
  url.hash=(isInvite(code)?'invito=':'stanza=')+code;

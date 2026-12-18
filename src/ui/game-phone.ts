@@ -15,6 +15,18 @@ const say=(s:string)=>{status.textContent=s;};
 const seat=el<HTMLSelectElement>('phone-seat'),seatBox=el('phone-seats');
 const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry'),lookup=el<HTMLButtonElement>('lookup-invite');
 const invited=campaignInviteKey(location.hash);
+const demoParams=new URLSearchParams(location.search),demo=demoParams.get('demo')==='1';
+let virtual:1|2|undefined;
+try{
+ if(demo&&window!==parent&&parent.location.origin===location.origin&&
+   new URL(parent.location.href).searchParams.get('demo')==='1'){
+  const n=demoParams.get('virtual');
+  if(n==='1'||n==='2')virtual=Number(n) as 1|2;
+ }
+}catch{/* This is not a trusted same-origin tablet frame. */}
+const virtualSeat=virtual?demoParams.get('seat'):null;
+const wingNames=new Set(['Compagno 1','Compagno 2']);
+let companionAction:Json|undefined;
 let entry:InviteEntry|undefined;
 let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
@@ -25,6 +37,7 @@ const enabled=()=>active&&member&&!closed&&!!pub&&!!priv&&pub.stamp===priv.stamp
 const draft=new Map<string,string|boolean>();let draftScope='';
 function draw(){
  surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
+ companionAction=undefined;
  extra.replaceChildren();
  surface.hidden=!member;
  retry.hidden=!member;
@@ -36,6 +49,15 @@ function draw(){
  const nextScope=pub.epoch+':'+data.public.phase;
  if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
  if(!p){mounted.update({view:'pause',session:{state:'paused',detail:'Nessun personaggio disponibile'}},{});return;}
+ if(virtual){
+  const contextActions=p.choices.flatMap(c=>c.actions.filter(a=>!a.disabled).map(a=>({id:a.id,slot:c.slot})));
+  contextActions.push(...p.general.filter(a=>!a.disabled).map(a=>({id:a.id,slot:''})));
+  const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^defend$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/,/^eventConsult:/];
+  for(const pattern of rank){
+   const option=contextActions.find(x=>pattern.test(x.id));
+   if(option){companionAction={kind:'choice',id:option.id,...(option.slot?{slot:option.slot}:{})};break;}
+  }
+ }
  const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
  selected=slot?.id;
  const choices=p.choices.find(c=>c.slot===selected)?.actions??p.general;
@@ -100,7 +122,7 @@ async function refresh(){
 function showEntry(){
  if(member&&admission?.status==='accepted'){say('Sei entrato. Attendi che la partita inizi sul tablet.');start();return;}
  if(admission?.status==='rejected'){say('La richiesta non è stata accettata sul tablet.');return;}
- if(admission?.status==='accepted'&&memberKnown&&!member){say('Questo telefono non è più collegato alla partita.');return;}
+ if(admission?.status==='accepted'&&memberKnown&&!member){say(demo?'La demo è stata chiusa o riaperta. Quando è pronta sul tablet, riapri l’invito.':'Questo telefono non è più collegato alla partita.');if(demo){retry.hidden=false;retry.textContent='Riapri l’invito';}return;}
  say('Richiesta inviata. Attendi la conferma sul tablet.');
 }
 function rememberSeat(id:string){try{localStorage.setItem('utr-seat:'+invited,id);}catch{/* selection still works */}}
@@ -109,9 +131,10 @@ function renderEntry(e:InviteEntry){
  entry=e;
  const prev=seat.value||savedSeat();
  seat.replaceChildren(new Option('Scegli il tuo nome',''));
- const entries=Object.entries(e.seats).sort(([a],[b])=>a.localeCompare(b));
+ const entries=Object.entries(e.seats).filter(([id,name])=>!demo||
+  (virtual?id===virtualSeat&&name==='Compagno '+virtual:!wingNames.has(name))).sort(([a],[b])=>a.localeCompare(b));
  for(const [i,[id,name]] of entries.entries())seat.add(new Option(name+(entries.filter(([,v])=>v===name).length>1?' · giocatore '+(i+1):''),id));
- seat.value=e.seats[prev]?prev:'';
+ seat.value=entries.length===1&&demo?entries[0]![0]:entries.some(([id])=>id===prev)?prev:'';
  seatBox.hidden=false;join.hidden=false;lookup.hidden=true;
  el('invite-hint').textContent='Scegli il tuo nome e premi Entra.';say('');
 }
@@ -119,10 +142,11 @@ async function loadEntry(){
  if(!invited||joining||joined||closed)return;
  joining=true;lookup.hidden=true;say('Cerco la partita…');
  try{
-  t??=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'phone');
+  t??=await scope.open(async()=>({openEmulator:async (role,active)=>(await import('../network/firebase-sdk.mjs')).openGame(role,active,demo?(virtual?'wing-'+virtual:'player'):undefined)}),'phone');
   renderEntry(await resolveInvite(t,invited));
+  if(virtual&&seat.value)parent.postMessage({type:'utr-demo-identity',uid:t.uid,key:invited},location.origin);
  }catch{if(!closed){seatBox.hidden=true;join.hidden=true;lookup.hidden=false;say('La partita non è disponibile. Chiedi a chi usa il tablet di aprirla e riprova.');}}
- finally{joining=false;}
+ finally{joining=false;if(virtual&&seat.value&&!joined&&!seatBox.hidden&&!closed)form.requestSubmit();}
 }
 lookup.onclick=()=>void loadEntry();
 form.onsubmit=event=>{
@@ -134,7 +158,7 @@ form.onsubmit=event=>{
  void (async()=>{
   try{
    const fresh=await resolveInvite(tr,invited);
-   if(!fresh.seats[id]){renderEntry(fresh);say('Scegli il tuo nome dall’elenco aggiornato.');return;}
+   if(!fresh.seats[id]||(demo&&(virtual?(id!==virtualSeat||fresh.seats[id]!=='Compagno '+virtual):wingNames.has(fresh.seats[id]!)))){renderEntry(fresh);say('Scegli il tuo nome dall’elenco aggiornato.');return;}
    root=roomRoot(fresh.room);
    await requestJoin(tr,fresh.room,fresh.seats[id]!,id,invited);
    rememberSeat(id);joined=true;form.hidden=true;showEntry();
@@ -149,5 +173,10 @@ if(invited)void loadEntry();
 retry.onclick=()=>{if(!member||!readiness){location.reload();return;}readiness.availability(true);void refresh();};
 document.addEventListener('visibilitychange',()=>readiness?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>readiness?.availability(false));
-window.addEventListener('pagehide',()=>{closed=true;clear();void scope.close();});
+function closePhone(){if(closed)return;closed=true;clear();void scope.close();}
+window.addEventListener('pagehide',closePhone);
+if(virtual){
+ document.addEventListener('demo-close',closePhone);
+ document.addEventListener('demo-help',()=>{if(companionAction)void send(companionAction);});
+}
 draw();

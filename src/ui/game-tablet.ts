@@ -11,15 +11,62 @@ import {campaignLabel,genesisDomain,parseDurable} from '../saves/persistent.js';
 import type {GameplayBridge} from '../network/gameplay-port.js';
 import {playerName} from '../network/rooms.js';
 import {setupTabletDevice} from './game-tablet-device.js';
-import {showGameInvite,inviteQr} from './game-invite.js';
+import {showGameInvite,inviteQr,gameInviteUrl} from './game-invite.js';
 import {newInvite,publishInvite,readInviteState,saveInviteState,type InviteState,type InviteEntry} from '../network/campaign-invite.js';
 import {openingMessage,RoomOpeningError} from '../network/room-opening.js';
 import type {Transport,JoinRequest} from '../network/rooms.js';
 const scope=new PageLifetime();
+const demo=new URLSearchParams(location.search).get('demo')==='1'&&window===window.top;
+const saveSpace=demo?'demo':'ordinary';
+const companionNames=['Compagno 1','Compagno 2'] as const;
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const button=(id:string)=>el<HTMLButtonElement>(id);
 const input=(id:string)=>el<HTMLInputElement>(id);
 const status=el<HTMLElement>('campaign-status');
+function demoPeers(){return Array.from(el('demo-frames').querySelectorAll('iframe'));}
+const virtualIds=new Map<string,string>();
+function clearDemoPeers(){
+ if(!demo)return;
+ for(const f of demoPeers()){
+  try{const child=f.contentDocument;if(child)child.dispatchEvent(new Event('demo-close'));}catch{/* child already gone */}
+ }
+ el('demo-frames').replaceChildren();el('demo-companions').hidden=true;virtualIds.clear();
+}
+function launchDemoPeers(){
+ if(!demo||!a||!inviteReady||!inviteState)return;
+ clearDemoPeers();
+ el('demo-companions').hidden=false;
+ for(const [i,p] of (a.consolidated.players??[]).slice(1).entries()){
+  const group=document.createElement('details'),summary=document.createElement('summary'),frame=document.createElement('iframe');
+  summary.textContent='Comanda '+p.name;frame.title=p.name;frame.dataset.seat=p.playerId;
+  frame.style.cssText='width:100%;height:34rem;border:1px solid #7a8991';
+  const url=gameInviteUrl(inviteState.key,location.href);
+  url.searchParams.set('virtual',String(i+1));url.searchParams.set('seat',p.playerId);
+  group.append(summary,frame);
+  frame.src=url.href;el('demo-frames').append(group);
+ }
+ draw();
+}
+if(demo){
+ const h=document.querySelector('h1');if(h)h.textContent='Un triste ritorno · Demo';
+ button('choose-import').hidden=true;
+ el('room-invite').querySelector('p')!.textContent='Scansiona il QR con il tuo telefono e conferma l’ingresso qui. I due compagni si collegano da soli.';
+ button('export-backup').hidden=true;
+ window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.data.type!=='utr-demo-identity'||e.data.key!==inviteState?.key)return;
+  const frame=demoPeers().find(f=>f.contentWindow===e.source);
+  const seat=frame?.dataset.seat,uid=e.data.uid;
+  if(!seat||typeof uid!=='string'||!uid||uid===t?.uid||[...virtualIds].some(([s,u])=>s!==seat&&u===uid))return;
+  virtualIds.set(seat,uid);rejectedAuto.delete(uid);draw();
+ });
+ button('demo-reconnect').onclick=launchDemoPeers;
+ button('demo-help').onclick=()=>{
+  const ready=demoPeers().filter(f=>f.contentDocument?.querySelector('#surface[data-ready="true"]'));
+  if(!ready.length)return;
+  // A single, finite batch. Each phone picks one current action and awaits its normal receipt.
+  for(const f of ready)f.contentDocument?.dispatchEvent(new Event('demo-help'));
+ };
+}
 let a:LocalAuthority|undefined,m:ManagedSession|undefined,t:Transport|undefined,busy=false,checkpointId:string|undefined;
 let off:()=>void=()=>{};
 let wire:GameplayWire|undefined,bridge:GameplayBridge|undefined,sector:SectorId=1;
@@ -114,7 +161,7 @@ function namesFields(){
  playerFields.replaceChildren();
  for(let i=0;i<Number(count.value);i++){
   const label=document.createElement('label');label.htmlFor='player-name-'+(i+1);label.textContent='Giocatore '+(i+1);
-  const field=document.createElement('input');field.id=label.htmlFor;field.maxLength=60;field.value=filledNames[i]!;field.autocomplete='off';
+  const field=document.createElement('input');field.id=label.htmlFor;field.maxLength=60;field.value=filledNames[i]!;field.autocomplete='off';if(demo&&i>0)field.readOnly=true;
   field.oninput=()=>{filledNames[i]=field.value;};
   const player=document.createElement('div');player.className='player-entry';player.append(label,field);playerFields.append(player);
  }
@@ -122,11 +169,11 @@ function namesFields(){
 function showStep(next:number){
  step=next;
  for(const [i,id] of ['step-name','step-count','step-players','step-review'].entries())el(id).hidden=next!==i;
- el('wizard-step').textContent='Passo '+(step+1)+' di 4';
+ el('wizard-step').textContent=demo?'Passo '+(step===0?1:step)+' di 3':'Passo '+(step+1)+' di 4';
  button('new-campaign').textContent=step===3?'Crea campagna':'Continua';
  if(step===2)namesFields();
  if(step===3){
-  el('review-title').textContent=input('campaign-name').value.trim()+' · '+count.value+' giocatori';
+  el('review-title').textContent=input('campaign-name').value.trim()+(demo?' · 1 telefono e 2 compagni virtuali':' · '+count.value+' giocatori');
   const list=el('review-list');list.replaceChildren();
   for(const name of filledNames.slice(0,Number(count.value))){const li=document.createElement('li');li.textContent=name;list.append(li);}
  }
@@ -151,7 +198,7 @@ function drawLobby(){
 }
 function pendingPhones(){
  const taken=new Set(Object.values(bindings??{}));
- return Object.entries(requests).filter(([uid,r])=>!taken.has(uid)&&r.invite===inviteState?.key&&a?.consolidated.players?.some(p=>p.playerId===r.seat&&p.name===r.name));
+ return Object.entries(requests).filter(([uid,r])=>!taken.has(uid)&&r.invite===inviteState?.key&&a?.consolidated.players?.some((p,i)=>p.playerId===r.seat&&p.name===r.name&&(!demo||i===0||virtualIds.get(p.playerId)===uid)));
 }
 async function confirmPhone(uid:string,id:string){
  const state=inviteState,session=m,authority=a,tr=t;
@@ -181,10 +228,10 @@ function drawRequests(){
  }
  panel.querySelectorAll('button').forEach(b=>b.disabled=busy||!!checkpointId||!!wire?.unresolved);
  if(visible&&!busy&&!activationQueued&&m?.session.phase==='waiting'){
-  const returning=pending.find(([uid,r])=>inviteState?.approved[r.seat!]===uid&&!bindings?.[r.seat!]&&!rejectedAuto.has(uid));
+  const returning=pending.find(([uid,r])=>(inviteState?.approved[r.seat!]===uid||virtualIds.get(r.seat!)===uid)&&!bindings?.[r.seat!]&&!rejectedAuto.has(uid));
   if(returning){
    activationQueued=true;
-   queueMicrotask(()=>{activationQueued=false;if(!busy&&scope.active&&m?.session.phase==='waiting'&&inviteState?.approved[returning[1].seat!]===returning[0]){
+   queueMicrotask(()=>{activationQueued=false;if(!busy&&scope.active&&m?.session.phase==='waiting'&&(inviteState?.approved[returning[1].seat!]===returning[0]||virtualIds.get(returning[1].seat!)===returning[0])){
     const [uid,r]=returning;
     run(async()=>{try{await confirmPhone(uid,r.seat!);}catch(e){rejectedAuto.add(uid);throw e;}},'Conferma il telefono sul tablet.');
    }});
@@ -194,7 +241,7 @@ function drawRequests(){
 function draw(){
  if(!scope.active)return;
  const active=!!a?.active,remote=!!m?.active,phase=m?.session.phase;
- el('session-title').textContent=remote&&phase==='waiting'?'Invita i giocatori':remote?'La partita':resuming?'Riprendi la partita':'La campagna è pronta';
+ el('session-title').textContent=remote&&phase==='waiting'?(demo?'Collega il tuo telefono':'Invita i giocatori'):remote?'La partita':resuming?'Riprendi la partita':'La campagna è pronta';
  el('session-name').textContent=campaignTitle;
  el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La partita non è ancora online.';
  document.querySelectorAll<HTMLButtonElement>('#home button,[data-home]').forEach(b=>b.disabled=busy);
@@ -207,12 +254,18 @@ function draw(){
  button('back-campaigns').disabled=busy;
  button('export-backup').disabled=busy||!active;
  el('room-invite').hidden=!remote||!inviteReady;
- button('rotate-invite').hidden=!remote||!inviteReady;
+ button('rotate-invite').hidden=demo||!remote||!inviteReady;
  button('rotate-invite').disabled=busy;
  el('lobby-roster').hidden=!remote||phase!=='waiting';
  button('share-invite').disabled=!remote||!inviteReady||busy;
  const canBegin=remote&&phase==='waiting'&&drawLobby();
  drawRequests();
+ if(demo){
+  const n=demoPeers().filter(f=>{const seat=f.dataset.seat;return seat&&bindings?.[seat]===virtualIds.get(seat)&&!!bindings?.[seat];}).length;
+  el('demo-connection').textContent=n===2?'Due compagni collegati.':'Compagni abbinati: '+n+' / 2. Se non arrivano, riprova.';
+  button('demo-help').disabled=phase!=='active'||!wire?.ready;
+  button('demo-reconnect').disabled=busy||!inviteReady||phase==='active';
+ }
  button('begin-managed').hidden=!remote||phase!=='waiting';
  button('begin-managed').textContent=resuming?'Riprendi partita':'Inizia partita';
  button('begin-managed').disabled=busy||!canBegin||!m?.presence.current;
@@ -248,8 +301,8 @@ async function catalog(preselect?:string){
  selected='';el('campaign-list').replaceChildren();el('catalog-status').textContent='Cerco le campagne salvate…';
  screen('resume','resume-title');draw();
  try{
-  const list=await savedCampaigns(DOMAIN_VERSION);if(!scope.active||serial!==catalogRun||view!=='resume')return;
-  el('catalog-status').textContent=list.length?'Scegli una campagna salvata su questo tablet.':'Non ho trovato campagne su questo tablet. Se hai salvato un file, usa “Carica una copia”.';
+  const list=await savedCampaigns(DOMAIN_VERSION,saveSpace);if(!scope.active||serial!==catalogRun||view!=='resume')return;
+  el('catalog-status').textContent=list.length?'Scegli una campagna salvata su questo tablet.':demo?'Non ci sono ancora demo salvate su questo tablet.':'Non ho trovato campagne su questo tablet. Se hai salvato un file, usa “Carica una copia”.';
   for(const [i,row] of list.entries()){
    const label=document.createElement('label'),radio=document.createElement('input'),li=document.createElement('li');
    const title=row.name??'Campagna senza nome';
@@ -261,13 +314,13 @@ async function catalog(preselect?:string){
    radio.onchange=()=>{selected=row.id;draw();};label.append(radio,document.createTextNode(desc));li.append(label);el('campaign-list').append(li);
   }
   draw();
- }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent='Non riesco a leggere le campagne. Riprova o carica una copia.';}
+ }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
-button('wizard-back').onclick=()=>{message('');if(step>0)showStep(step-1);else screen('home','choose-new');};
+button('wizard-back').onclick=()=>{message('');if(step>0)showStep(demo&&step===2?0:step-1);else screen('home','choose-new');};
 el<HTMLFormElement>('wizard-form').onsubmit=e=>{
  e.preventDefault();if(busy)return;
  message('');
@@ -278,23 +331,25 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
   catch{message('Scrivi un nome valido per ogni giocatore.');return;}
 
  }
+ if(demo&&step===0){showStep(2);return;}
+ if(demo&&step===2&&companionNames.some(n=>n.toLowerCase()===filledNames[0]?.toLowerCase())){message('Scegli un nome diverso da quello dei compagni.');return;}
  if(step<3){showStep(step+1);return;}
  run(async()=>{
   const n=Number(count.value),p=await prepareGame(filledNames.slice(0,n));
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);
-  scope.ensure();adopt(await LocalAuthority.open(checkpoint.campaignId,checkpoint));
+  scope.ensure();adopt(await LocalAuthority.open(checkpoint.campaignId,checkpoint,undefined,undefined,saveSpace));
   playerFields.replaceChildren();el('review-list').replaceChildren();
   resuming=false;await invitePlayers();
  },'Non riesco a salvare la nuova campagna. Riprova da questo tablet.');
 };
 async function loadCampaign(id:string){
- try{return await LocalAuthority.open(id);}
+ try{return await LocalAuthority.open(id,undefined,undefined,undefined,saveSpace);}
  catch(e){
   if(e instanceof FallbackRequired){
    if(!confirm('L’ultimo salvataggio è danneggiato. Vuoi usare la copia precedente?'))return;
-   return LocalAuthority.open(id,undefined,e.choice);
+   return LocalAuthority.open(id,undefined,e.choice,undefined,saveSpace);
   }
   throw e;
  }
@@ -305,6 +360,7 @@ button('open-campaign').onclick=()=>run(async()=>{
  adopt(next);resuming=true;await invitePlayers();
 },'Non riesco ad aprire questa campagna. Chiudi eventuali altre schede del gioco oppure carica una copia.');
 button('import-backup').onclick=()=>run(async()=>{
+ if(demo)return;
  const file=input('backup-file').files?.[0];if(!file){message('Scegli il file della campagna.');return;}
  const json=await file.text();scope.ensure();const preview=await previewBackup(json);const verified=await parseDurable(json);scope.ensure();
  if(verified.schema!==4||verified.domain?.version!==DOMAIN_VERSION)throw Error('Backup non compatibile');
@@ -315,16 +371,17 @@ button('import-backup').onclick=()=>run(async()=>{
  adopt(await importBackup(json,preview,replace));input('backup-file').value='';resuming=true;await invitePlayers();
 },'Non riesco a caricare il file. Controlla che sia una copia valida di questo gioco. La copia che avevi non è stata cancellata.');
 button('export-backup').onclick=()=>run(async()=>{
- if(!a?.active)return;await downloadBackup(a);message('Controlla i file scaricati. Conserva la copia in privato.');
+ if(demo||!a?.active)return;await downloadBackup(a);message('Controlla i file scaricati. Conserva la copia in privato.');
 },'Non riesco a scaricare la copia della campagna.');
 function resetRoom(){
+ clearDemoPeers();
  off();off=()=>{};bindings=undefined;requests={};lastRequests='';lastLobby='';
  input('invite-link').hidden=true;input('invite-link').value='';el('invite-status').textContent='';
  inviteState=undefined;inviteReady=false;rejectedAuto.clear();el('invite-qr').replaceChildren();el('phone-requests').replaceChildren();
 }
 async function openRoom(){
  if(!a?.active)return;
- if(!t)try{t=await scope.open(async()=>({openEmulator:(await import('../network/firebase-sdk.mjs')).openGame}),'tablet');}catch(e){throw new RoomOpeningError(isSecureContext?'auth':'browser',e);}
+ if(!t)try{t=await scope.open(async()=>({openEmulator:async (role,active)=>(await import('../network/firebase-sdk.mjs')).openGame(role,active,demo?'host':undefined)}),'tablet');}catch(e){throw new RoomOpeningError(isSecureContext?'auth':'browser',e);}
  scope.ensure();if(a.consolidated.schema!==4)throw Error('Not a campaign');
  const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});
  if(!scope.active){await next.close();return;}
@@ -366,12 +423,12 @@ async function prepareInvite(rotation=false){
  await publishInvite(t,next.key,id,entry,pendingKey?current.key:undefined);
  await m.confirmGameplayAuthority();
  saveInviteState(id,owner,next);
- inviteState=next;inviteReady=true;inviteQr(next.key,el('invite-qr'));draw();
+ inviteState=next;inviteReady=true;inviteQr(next.key,el('invite-qr'));if(demo)launchDemoPeers();draw();
 }
 button('start-room').onclick=()=>run(invitePlayers);
 button('share-invite').onclick=()=>{if(m?.active&&inviteReady&&inviteState)void showGameInvite(inviteState.key,input('invite-link'),el('invite-status'));};
 button('rotate-invite').onclick=()=>run(async()=>{
- if(!confirm('Rigenerare l’invito? Il vecchio link smetterà di funzionare.'))return;
+ if(demo||!confirm('Rigenerare l’invito? Il vecchio link smetterà di funzionare.'))return;
  inviteReady=false;draw();
  try{await prepareInvite(true);}catch(e){message(openingMessage(new RoomOpeningError('invite',e)));}
 });
@@ -397,6 +454,6 @@ button('terminate-managed').onclick=()=>run(async()=>{
 document.addEventListener('visibilitychange',()=>m?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>m?.availability(false));
 document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
-function close(){tabletVoice?.close();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function close(){clearDemoPeers();tabletVoice?.close();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 draw();
