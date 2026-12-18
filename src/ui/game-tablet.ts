@@ -1,4 +1,4 @@
-import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign} from '../saves/local-authority.js';
+import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign,deleteSavedCampaign,downloadCatalogBackup,type SavedCampaign} from '../saves/local-authority.js';
 import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
 import {GameplayWire} from '../network/gameplay-wire.js';
 import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
@@ -95,7 +95,7 @@ function drawVoice(){
 document.addEventListener('visibilitychange',drawVoice);
 document.addEventListener('freeze',()=>tabletVoice?.update(undefined,true));
 document.addEventListener('resume',drawVoice);
-type BoardData={turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[]};
+type BoardData={turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
 function drawAdmin(){
@@ -138,7 +138,7 @@ function drawGame(){
  if(!wire||!playing)return;
  const p=wire.view as unknown as BoardData;
  board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[]},messages:p.messages,choices:p.choices},{onSector:n=>{sector=n;drawGame();},onChoice:id=>run(async()=>{const r=await wire!.host(id);message(playResult(r.status));})});
- dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon},{});
+ dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths},{});
 }
 let timer:ReturnType<typeof setTimeout>|undefined;
 const phaseLabels:Record<string,string>={waiting:'In attesa dei giocatori',aligning:'Sto collegando i telefoni…',active:'Partita in corso',suspended:'Partita in pausa. Aspetta che tornino i giocatori.',terminated:'Partita chiusa'};
@@ -296,6 +296,38 @@ function adopt(next:LocalAuthority,fallbackTitle='Campagna senza nome'){
  a=next;campaignTitle=campaignLabel(a.consolidated)?.name??fallbackTitle;
  void requestPersistentStorage();
 }
+function campaignDeletion(row:SavedCampaign,title:string){
+ const info=document.createElement('details'),menu=document.createElement('summary');menu.textContent='Opzioni per '+title;info.append(menu);
+ const trigger=document.createElement('button');trigger.type='button';trigger.textContent='Elimina da questo tablet';info.append(trigger);
+ trigger.onclick=()=>{
+  if(busy||a?.active||view!=='resume')return;
+  const dlg=document.createElement('dialog'),heading=document.createElement('h2'),note=document.createElement('p');
+  heading.textContent='Eliminare “'+title+'”'+(row.turn?' (turno '+row.turn+')':'')+' da questo tablet?';
+  heading.id='delete-campaign-heading';dlg.setAttribute('aria-labelledby',heading.id);
+  note.textContent='Il salvataggio locale e la sua eventuale copia precedente saranno eliminati. Le altre partite e i dati online non cambieranno.';
+  const cancel=document.createElement('button'),remove=document.createElement('button');
+  cancel.type=remove.type='button';cancel.textContent='Annulla';remove.textContent='Elimina salvataggio locale';
+  dlg.append(heading,note,cancel);
+  if(!demo){
+   const backup=document.createElement('button');backup.type='button';backup.textContent='Scarica una copia prima';
+   backup.onclick=()=>downloadCatalogBackup(row,saveSpace);dlg.append(backup);
+  }
+  dlg.append(remove);el('resume').append(dlg);
+  dlg.addEventListener('close',()=>{dlg.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+  cancel.onclick=()=>dlg.close();
+  remove.onclick=()=>{
+   dlg.close();if(busy||a?.active||view!=='resume'||!trigger.isConnected)return;
+   run(async()=>{
+    let removed=false;
+    try{await deleteSavedCampaign(row,saveSpace);removed=true;}catch{/* Active or changed: refresh before another attempt. */}
+    await catalog(removed?undefined:row.id);
+    message(removed?'Salvataggio eliminato da questo tablet.':'Non ho eliminato il salvataggio: è in uso o è cambiato. Controlla l’elenco e riprova.');
+   });
+  };
+  dlg.showModal();cancel.focus();
+ };
+ return info;
+}
 async function catalog(preselect?:string){
  const serial=++catalogRun;
  selected='';el('campaign-list').replaceChildren();el('catalog-status').textContent='Cerco le campagne salvate…';
@@ -311,7 +343,7 @@ async function catalog(preselect?:string){
    const desc=[title,date,row.turn?'Turno '+row.turn:null,duplicate||!row.name?'N. '+(i+1):null,row.older?'Copia precedente disponibile':null].filter(Boolean).join(' · ');
    radio.type='radio';radio.name='saved-campaign';radio.dataset.label=title;
    if(row.id===preselect){radio.checked=true;selected=row.id;}
-   radio.onchange=()=>{selected=row.id;draw();};label.append(radio,document.createTextNode(desc));li.append(label);el('campaign-list').append(li);
+   radio.onchange=()=>{selected=row.id;draw();};label.append(radio,document.createTextNode(desc));li.append(label,campaignDeletion(row,title));el('campaign-list').append(li);
   }
   draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}

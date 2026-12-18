@@ -95,6 +95,7 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
    crypto.getRandomValues=xs=>xs instanceof Uint32Array&&xs.length===1?(xs[0]=9,xs):real(xs);
  });
  await page.goto(origin+'/index.html');
+ await page.getByText('Altre modalità',{exact:true}).click();
  await page.getByRole('link',{name:'Partita singola',exact:true}).click();
  await page.locator('#offline-state').getByText(/Disponibile senza connessione/).waitFor();
  const hit=label=>page.getByRole('button',{name:label,exact:true}).click({timeout:4000});

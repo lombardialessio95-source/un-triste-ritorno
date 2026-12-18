@@ -38,6 +38,7 @@ test('POST-06: menu practice mode, one device, real planetary turn and event wit
  await page.goto(origin+'/index.html');
  const stores=()=>page.evaluate(async()=>JSON.stringify({idb:(await indexedDB.databases()).map(x=>x.name).sort(),local:Object.fromEntries(Object.entries(localStorage)),session:Object.fromEntries(Object.entries(sessionStorage))}));
  const before=await stores();
+ await page.getByText('Altre modalità',{exact:true}).click();
  await page.getByRole('link',{name:'Modalità prova',exact:true}).click();
  assert.match(page.url(),/\/local-game\/index\.html$/);
  const hit=label=>page.getByRole('button',{name:label,exact:true}).click({timeout:3500});
@@ -64,9 +65,9 @@ test('POST-06: menu practice mode, one device, real planetary turn and event wit
  await hit('Prepara spedizione');
  await surface('p0');await page.getByRole('checkbox',{name:'Ingegnere',exact:true}).check();await hit('Invia squadra scelta');
  const engineerPlayer='p2';await surface(engineerPlayer);
- assert.ok(await page.getByRole('button',{name:'Ingegnere · Ingegnere'}).count());
- await page.getByRole('button',{name:'Ingegnere · Ingegnere'}).click();
- assert.match(await page.locator('.f5-portrait img').getAttribute('src'),/\/assets\/portrait-3\.svg$/);
+ assert.ok(await page.getByRole('button',{name:'Ingegnere',exact:true}).count());
+ await page.getByRole('button',{name:'Ingegnere',exact:true}).click();
+ assert.match(await page.locator('.f5-portrait img').getAttribute('src'),/\/assets\/crew-3-uomo\.webp$/);
  assert.equal(await page.getByRole('button',{name:'Rientra sulla nave'}).count(),1);
  await hit('Pausa');
  assert.equal(await page.getByRole('button',{name:'Rientra sulla nave'}).isDisabled(),true);

@@ -30,3 +30,15 @@
 .plancia .player-entry { margin-block:.7rem; padding:.65rem; border:1px solid #536172; border-radius:.4rem; }
 .plancia #tablet-voice input[type=checkbox] { width:auto; margin:0 .35rem 0 0; }
 .plancia #voice-text:empty { display:none; }
+
+.plancia { max-width:78rem; }
+.plancia .card,.plancia dialog { background:#10191d; color:#f3efe4; border-color:#43595d; }
+.plancia .primary { background:#94dfd2; border-color:#94dfd2; color:#071514; }
+.plancia :focus-visible { outline-color:#ffc369; }
+.plancia #home { background:radial-gradient(ellipse at 98% 0%,#351e22 0%,transparent 66%),#10191d; }
+.plancia #room-invite { display:grid; justify-items:start; gap:.3rem; }
+.plancia #invite-qr:not(:empty) { display:inline-flex; background:#fff; padding:.3rem; border-radius:.4rem; }
+.plancia #game-sync-alert:not(:empty),.plancia #room-diagnostic:not([hidden]) { color:#ffb6ae; }
+.plancia #campaign-list li { margin:.5rem 0; border:1px solid #43595d; border-radius:.55rem; padding:.3rem .6rem; }
+.plancia #campaign-list label { margin:0; border:0; min-height:48px; overflow-wrap:anywhere; }
+.plancia iframe { box-sizing:border-box; }

@@ -5,22 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Un triste ritorno</title>
 <link rel="stylesheet" href="./style.css">
-<style>
-.menu a { display:block; border:1px solid #7a8991; border-radius:.45rem; padding:.85rem 1rem; color:#f2f7fa; text-decoration:none; }
-.menu a strong,.menu small { display:block; }
-.menu small { margin-top:.25rem; color:#d2dce2; font-size:.95rem; }
-.menu .trial { border-color:#9de3ff; }
-.menu a:focus-visible { outline:3px solid #9de3ff; outline-offset:3px; }
-</style>
+<link rel="stylesheet" href="./menu.css">
 </head>
-<body><main>
-<h1>Un triste ritorno</h1>
+<body class="command-menu"><main class="command-hero">
+<div class="command-content">
+<p class="command-eyebrow"><span aria-hidden="true"></span> Plancia di comando</p>
+<h1><img src="./art/logo.webp" alt="Un triste ritorno" width="960" height="321" fetchpriority="high"></h1>
+<p class="command-tagline">Una nave alla deriva. Un equipaggio. Una rotta verso casa.</p>
 <nav class="menu" aria-label="Scegli come giocare">
-<p><a href="./game-tablet.html" aria-label="Gioca con gli amici sul tablet"><strong>Gioca con gli amici · Tablet</strong><small>Crea o riprendi una campagna.</small></a></p>
-<p><a href="./game-phone.html" aria-label="Entra nella partita dal telefono"><strong>Entra nella partita · Telefono</strong><small>Usa il link di invito o il codice della stanza.</small></a></p>
-<p><a href="./game-tablet.html?demo=1" class="trial"><strong>Demo con tablet e telefono</strong><small>Gioca con il tuo telefono e due compagni controllabili dal tablet.</small></a></p>
-<p><a href="./local-game/single.html" aria-label="Partita singola"><strong>Partita singola</strong><small>Gioca con un personaggio e riprendi la campagna su questo dispositivo.</small></a></p>
-<p><a href="./local-game/index.html" class="trial" aria-label="Modalità prova"><strong>Modalità prova</strong><small>Gioca da solo e passa da un giocatore all’altro. Non servono telefoni o codici.</small></a></p>
+<a href="./game-tablet.html" class="menu-primary" aria-label="Gioca con gli amici sul tablet"><strong>Gioca sul tablet</strong><small>Crea o riprendi una campagna con gli amici.</small><span aria-hidden="true">→</span></a>
+<a href="./game-phone.html" aria-label="Entra nella partita dal telefono"><strong>Entra dal telefono</strong><small>Apri l’invito o inquadra il QR del tablet.</small><span aria-hidden="true">→</span></a>
+<a href="./game-tablet.html?demo=1"><strong>Demo con tablet e telefono</strong><small>Prova la partita con due compagni virtuali.</small><span aria-hidden="true">→</span></a>
+<details><summary>Altre modalità</summary>
+<a href="./local-game/single.html" aria-label="Partita singola"><strong>Partita singola</strong><small>Gioca con un personaggio su questo dispositivo.</small></a>
+<a href="./local-game/index.html" aria-label="Modalità prova"><strong>Modalità prova</strong><small>Prova più personaggi senza collegare telefoni.</small></a>
+</details>
 </nav>
-</main></body>
+</div></main></body>
 </html>
