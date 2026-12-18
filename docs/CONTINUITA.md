@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 2.92 | 18 dicembre 2026 | POST-12-B pubblicata per prova reale.
+Revisione 2.93 | 18 dicembre 2026 | Raccolta richieste di rifinitura.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1649,3 +1649,9 @@ Se fattibile completare direttamente POST-12 secondo revisione 2.90. Simulare de
 
 ## Revisione 2.92 — CONTROLLO TR — POST-12-B
 Proprietario favorevole alla pubblicazione. Backup verificato backup/pre-POST-12-B-2026-12-18 da 50d58da14970c8c26dc976ad181f549adcbe3e53. PR 19 integra 0380fc7b54af18ad43580c7640bce130cecd2617 in 6421654a87debd21579850e397438c05b447ced6. GitHub Pages run 50390051536 concluso con successo. Rules RTDB invariate. Menu Demo con tablet e telefono (game-tablet.html?demo=1). DOT riferisce due gruppi superati su emulatori, quattro identità, due turni e ripresa. Risposta rapida parziale con controllo manuale dei due compagni. Conservati entrambi gli accessi precedenti fino alla verifica fisica del proprietario. Da provare QR, collegamento, turno e ripresa su tablet e telefono reali.
+
+## Revisione 2.93 — CONTROLLO TR — Richieste del proprietario, senza avvio lavori
+1. POST-13. Inventare un logo originale e migliorare la schermata iniziale di selezione delle modalità sul tablet, giudicata troppo spoglia. Mantenere leggibilità e pulsanti grandi.
+2. POST-14. Consentire eliminazione di una singola campagna dal tablet. Proposta da valutare: indicare nome e ambito locale, confermare esplicitamente, offrire esportazione se disponibile, proteggere campagne attive e separazione demo. Nessuna cancellazione remota implicita.
+3. POST-13. Ritratti dei personaggi in stile fotorealistico come richiesto dal proprietario, coerenti tra tablet e telefono.
+4. POST-13. Valutare se a complessità contenuta si può scegliere uomo o donna per il personaggio. Ipotesi estetica con ritratti alternativi, testi coerenti, stessa identità di gioco, ruolo e abilità. Verificare persistenza, sincronizzazione e compatibilità salvataggi prima di confermare. Nessun mandato esecutivo o modifica al gioco.
