@@ -53,17 +53,17 @@ test('POST-06: menu practice mode, one device, real planetary turn and event wit
  assert.equal(await page.getByRole('slider',{name:'Volume'}).count(),1);
  assert.equal(await page.getByRole('slider',{name:'Velocità'}).count(),1);
  await hit('Inizia il primo turno');
- await hit('Vai all’ammutinamento');
- await hit('Apri la consultazione');
+
+
  await surface('p1');await hit('Non chiedere ammutinamento');
  await surface('p2');await hit('Non chiedere ammutinamento');
- await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
+ await surface('tablet');
  await page.getByRole('button',{name:planet+' · candidata',exact:true}).click();
  await surface('p0');await hit('Proponi '+planet);
  await surface('tablet');
  assert.equal(await page.getByRole('group',{name:'Settori galattici'}).count(),0);
- await hit('Prepara spedizione');
- await surface('p0');await page.getByRole('checkbox',{name:'Ingegnere',exact:true}).check();await hit('Invia squadra scelta');
+
+ await surface('p0');await page.getByRole('button',{name:'Ingegnere',exact:true}).first().click();await hit('Invia e sbarca');
  const engineerPlayer='p2';await surface(engineerPlayer);
  assert.ok(await page.getByRole('button',{name:'Ingegnere',exact:true}).count());
  await page.getByRole('button',{name:'Ingegnere',exact:true}).click();
@@ -72,20 +72,20 @@ test('POST-06: menu practice mode, one device, real planetary turn and event wit
  await hit('Pausa');
  assert.equal(await page.getByRole('button',{name:'Rientra sulla nave'}).isDisabled(),true);
  await hit('Riprendi');await hit('Rientra sulla nave');
- await surface('tablet');await hit('Concludi incontro');await hit('Termina attività di bordo');await hit('Intercetta trasmissione');
- await hit('Vai al rientro');await hit('Prosegui: Rientro');
+ await surface('tablet');await hit('Termina attività di bordo');await hit('Intercetta trasmissione');
+ await hit('Vai al rientro');
  await surface('p0');await hit('Conferma fine turno');
- await surface('tablet');await hit('Prosegui: Penalità dello specchio');
- await hit('Prosegui: Debito alieno');await hit('Prosegui: Recupero del carburante');
- await hit('Verifica condizioni finali');await hit('Prosegui: Scadenze');await hit('Consolida il turno');
- assert.equal(await page.getByRole('button',{name:'Apri il turno seguente'}).count(),1);
- await hit('Apri il turno seguente');await hit('Avanza passaggi automatici');await hit('Apri la consultazione');
+ await surface('tablet');
+
+
+ await page.getByRole('button',{name:'Apri il turno seguente',exact:true}).waitFor();
+ await hit('Apri il turno seguente');
  await surface('p1');await hit('Non chiedere ammutinamento');
  await surface('p2');await hit('Non chiedere ammutinamento');
- await surface('tablet');await hit('Consolida esito');await hit('Prosegui: Procedure di bordo');
+ await surface('tablet');
  await page.getByRole('button',{name:event+' · candidata',exact:true}).click();await surface('p0');await hit('Proponi '+event);
- await surface('tablet');await hit('Estrai evento');
- assert.equal(await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).count(),1);
+ await surface('tablet');
+ await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).waitFor();
  assert.match(await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).getAttribute('src'),/event-[pdns]\d\d\.svg$/);
  assert.equal(await page.getByRole('button',{name:'Estrai evento'}).count(),0);
  assert.doesNotMatch(await page.locator('#app').innerText(),/Obiettivo riservato|Carta riservata/);

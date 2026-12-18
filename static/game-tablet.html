@@ -38,6 +38,12 @@
  <label for="backup-file">File della campagna</label><input type="file" id="backup-file" accept=".json,application/json">
  <div class="actions"><button class="primary" id="import-backup">Controlla e carica</button><button data-home>Indietro</button></div>
 </section>
+<div id="post16-main-area">
+<p id="post16-next" role="status" hidden></p>
+<section id="game-board" hidden></section><section id="game-dungeon" hidden></section>
+</div>
+<aside id="post16-roles" aria-label="Gestione partita">
+<section id="game-admin" hidden></section>
 <section id="session-panel" class="card" hidden>
  <h2 id="session-title" tabindex="-1">Invita i giocatori</h2>
  <p id="session-name"></p><p id="managed-phase" role="status"></p>
@@ -69,12 +75,12 @@
  <div class="actions"><button id="demo-help" type="button" disabled>Rispondi con i compagni</button><button id="demo-reconnect" type="button">Ricollega i compagni</button></div>
  <div id="demo-frames"></div>
 </section>
-<section id="game-board" hidden></section><section id="game-admin" hidden></section><section id="game-dungeon" hidden></section>
 <details id="tablet-voice" class="card">
  <summary>Voce e narrazione</summary>
  <p>La narrazione legge solo ciò che tutti possono vedere sulla plancia.</p>
  <div class="actions">
   <button type="button" id="voice-test" disabled>Prova voce</button>
+  <button type="button" id="voice-repeat" disabled>Riascolta</button>
   <button type="button" id="voice-toggle" aria-pressed="false" disabled>Attiva narrazione</button>
  </div>
  <label for="voice-online"><input type="checkbox" id="voice-online" disabled> Consenti voci italiane online del browser</label>
@@ -82,9 +88,12 @@
  <p id="voice-status" role="status">Voce non ancora disponibile.</p>
  <p id="voice-text" aria-live="polite"></p>
 </details>
+</aside>
+<footer id="post16-footer">
 <p id="campaign-status" role="status"></p>
 <small id="room-diagnostic" hidden></small>
 <a href="./index.html">Menu del gioco</a>
+</footer>
 </main>
 <script defer src="./vendor/qrcode-generator.js"></script>
 <script type="module" src="./ui/game-tablet.js"></script>

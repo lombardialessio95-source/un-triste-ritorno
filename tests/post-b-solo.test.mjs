@@ -110,17 +110,19 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
    if(before.length!==1||before[0].name!=='utr-post11-partita-singola')throw Error('Storage crossed modes');
  });
  assert.equal(await page.getByLabel('Gioca come').count(),0);
- await hit('Inizia il primo turno');await hit('Avanza passaggi automatici');
+ await hit('Inizia il primo turno');
  await hit('111 · candidata');await hit('Proponi 111');
- await hit('Prepara spedizione');
- await hit('Invia squadra scelta');
+
+ await hit('Invia e sbarca');
+ await page.getByText('Mappa esplorata',{exact:true}).waitFor();
+ if(process.env.POST16_SCREENSHOT)await page.screenshot({path:process.env.POST16_SCREENSHOT,fullPage:true});
  await hit('Entra in d1_r1');await hit('Entra in d1_r2');await hit('Raccogli fuel');await hit('Entra in d1_r3');
- await hit('Attacca d1_r3_foe0 · 30 PV');await hit('Risolvi i round pronti');
- await hit('Attacca d1_r3_foe0 · 5 PV');await hit('Risolvi i round pronti');
+ await hit('Attacca d1_r3_foe0 · 30 PV');
+ await hit('Attacca d1_r3_foe0 · 5 PV');
  await hit('Entra in d1_r2');await hit('Entra in d1_r1');await hit('Entra in d1_r0');await hit('Rientra sulla nave');
- await hit('Concludi incontro');await hit('Termina attività di bordo');await hit('Intercetta trasmissione');
- await hit('Vai al rientro');await hit('Prosegui: Rientro');
- await hit('Conferma fine turno');await hit('Avanza passaggi automatici');
+ await hit('Termina attività di bordo');await hit('Intercetta trasmissione');
+ await hit('Vai al rientro');
+ await hit('Conferma fine turno');
  await page.getByText('Turno salvato.',{exact:true}).waitFor();
  // Force only the application-level expected revision check using the existing
  // storage module through a second client; never alter the successful game.
@@ -146,17 +148,17 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  });
  const checkpoint1=await savedTurn();assert.equal(checkpoint1[0],1);
  async function eventTurn(coordinate, title) {
-   await hit('Avanza passaggi automatici');
+
    await hit(coordinate+' · candidata');await hit('Proponi '+coordinate);
-   await hit('Estrai evento');
+
    await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).waitFor();
    await page.getByText(title,{exact:true}).first().waitFor();
  }
  async function finishTurn(){
-   await hit('Concludi evento verificato');
+
    await hit('Termina attività di bordo');
-   await hit('Intercetta trasmissione');await hit('Vai al rientro');await hit('Prosegui: Rientro');
-   await hit('Conferma fine turno');await hit('Avanza passaggi automatici');
+   await hit('Intercetta trasmissione');await hit('Vai al rientro');
+   await hit('Conferma fine turno');
    await page.getByText('Turno salvato.',{exact:true}).waitFor();
  }
  await eventTurn('119','Il debito alieno');

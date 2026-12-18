@@ -10,7 +10,7 @@ const legend = {
   candidate: ['◇', 'candidata']
 } as const;
 
-function galaxy(ui: Elements, model: Galaxy, intents: TabletIntents, active: boolean) {
+export function galaxy(ui: Elements, model: Galaxy, intents: TabletIntents, active: boolean) {
   const { node, wrap, button, panel } = ui;
   const list = wrap('div', 'f5-row f5-sectors');
   list.setAttribute('role', 'group');

@@ -9,3 +9,5 @@ button:not(:disabled):hover { border-color:#94dfd2; }
 :focus-visible { outline:2px solid #ffc369; outline-offset:3px; }
 button:disabled { color:#b5c7c9; }
 pre { white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid #5d7478; padding:.8rem; }
+.expedition-launch{max-width:100%;min-width:0;box-sizing:border-box;border:1px solid #536e72;border-radius:.65rem;background:#10191d;color:#f3efe4;padding:.75rem}
+.expedition-launch button[aria-pressed=true]{border-color:#94dfd2;outline:2px solid #94dfd2;background:#203d40}

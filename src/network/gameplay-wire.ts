@@ -34,6 +34,7 @@ export class GameplayWire{
  }
  get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.boundaryId&&this.managed.session.phase==='active'&&!!this.current;}
  get view(){return this.bridge.tabletView();}
+ get revision(){return this.current?.revision;}
  // This is the read-back-confirmed public payload, not the speculative motor.
  private voicePhoto:Photo|undefined;
  private voiceView:Readonly<{epoch:string;view:Json}>|undefined;

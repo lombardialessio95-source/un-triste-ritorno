@@ -1,5 +1,6 @@
 import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
+import { navigator } from '../f2/route.js';
 import { createDungeon } from '../f3/expedition-dungeon.js';
 import { expeditionAction, expeditionPersonal, expeditionPublic, prepareExpedition, reconcileExpedition } from '../f3/expedition.js';
 import type { Expedition, ExpeditionCommand } from '../f3/expedition.js';
@@ -288,8 +289,6 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      if(route&&a!==player){q('approve:'+route,'Approva '+route);q('reject:'+route,'Respingi '+route);}
    }
    if(p==='encounter'&&m.exp&&a===player&&['prepared','active'].includes(m.exp.status)){
-     for(const s of w.campaign.slots.filter(x=>x.life==='active'&&x.location==='ship'&&!x.unavailable))
-       q('dispatch:'+s.id,'Invia '+s.label+' (senza scorte aggiuntive)');
      if(m.exp.status==='prepared')q('decline','Non scendere sul pianeta');
      else if(m.exp.dungeon.connected)q('retreat','Ordina ritirata generale');
    }
@@ -444,6 +443,26 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    return reason('riprendere dal passaggio mostrato');
  }
+ // The UI can request one ordinary action at a time; it must never choose
+ // among alternatives or bypass the authoritative command/receipt pipeline.
+ function automaticStep():string|undefined {
+   const w=now(),m=mod(),p=w.campaign.phase;
+   const options=boardChoices().filter(x=>!x.disabled);
+   if(options.length!==1)return;
+   const id=options[0]!.id;
+   if(p==='mutiny'){
+     if(w.campaign.localSolo&&id==='step'||id==='mutiny-open'||id==='mutiny-apply')return id;
+     return;
+   }
+   if(p==='encounter'&&id==='event'&&m.events.pending)return;
+   if(p==='encounter'&&['planet','event','round','step'].includes(id))return id;
+   if(p==='commanderConfirm'&&id==='unstaffed')return id;
+   if(p==='return'&&id==='step')return id;
+   if(!automatic.has(p)||!['step','survival','journal'].includes(id))return;
+   if(p==='emergency'&&(curseDue(w,m)||w.campaign.players.some(player=>
+     phoneChoices(player.id,undefined).some(x=>/^(service|serviceAdvice|curse|curseAdvice):/.test(x.id)))))return;
+   return id;
+ }
  // Only explicitly stable simultaneous decisions can survive a new
  // projection. These fingerprints stay in the tablet's RAM.
  function parallelChoices(player:ID):ReadonlyMap<string,string>{
@@ -509,18 +528,29 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
    phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,
+   canPropose:(p:ID)=>{
+     const w=now(),b=w.ballot.turn===w.campaign.turn?w.ballot:null;
+     if(w.campaign.phase!=='navigation'||w.campaign.ship.fuel<1)return false;
+     const a=navigator(w.campaign,b??{turn:w.campaign.turn,proposal:null,votes:[],substitute:null,proposer:null},w.effects);
+     return !!a&&a.commander===p&&!(b?.proposal&&b.proposer===p&&a.needsSecond);
+   },
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
    answer:(p:ID,clue:ID,answer:unknown)=>submit(p,{kind:'answer',clue,answer}),
    setSoloPuzzle:(kind:PuzzleKind)=>{if(now().campaign.localSolo&&['memory','number','symbols','logic'].includes(kind))puzzle=kind;},
    narration:()=>{const ev=publicEvent(),e=ev.pending??(ev.result?.turn===now().campaign.turn?ev.result:null);return e?{scope:'public',confirmed:true,epoch,occurrence:'turn-'+now().campaign.turn,
      key:e.id,line:0,phase:'intro',args:{}}:null;},
-   dispatchOptions:(p:ID)=>{const w=now(),m=mod();return w.campaign.phase==='encounter'&&commander(w.campaign)===p&&
-     m.exp&&['prepared','active'].includes(m.exp.status)?{medical:w.campaign.ship.medical,
-       slots:w.campaign.slots.filter(s=>s.location==='ship'&&s.life==='active'&&!s.unavailable).map(({id,label})=>({id,label}))}:null;},
+   dispatchOptions:(p:ID)=>{const w=now(),m=mod(),exp=m.exp;
+     if(w.campaign.phase!=='encounter'||commander(w.campaign)!==p||!exp||exp.retreat||
+       (exp.status!=='prepared'&&(exp.status!=='active'||!exp.dungeon.connected)))return null;
+     const capacity=4-w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship').length;
+     const portraits={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7};
+     const slots=w.campaign.slots.filter(s=>s.location==='ship'&&operational(w.campaign,s)).map(({id,label,role})=>({id,label,portrait:portraits[role]}));
+     return capacity>0&&slots.length?{medical:w.campaign.ship.medical,slots,capacity}:null;
+   },
    dispatch:(p:ID,slots:readonly ID[],medical:number)=>expedition(p,{kind:'dispatch',slots,medical}),
    continueAutomatic,
-   autoAvailable:()=>automatic.has(now().campaign.phase),
+   automaticStep,autoAvailable:()=>automatic.has(now().campaign.phase),
    dungeonTheme:()=>{const m=mod(),w=now();return m.exp?expeditionPublic(w.campaign,m.exp,ctx(w,m)).theme:null;},
    terminalView:()=>{
      const w=now(), m=mod();if(!w.campaign.outcome)return null;

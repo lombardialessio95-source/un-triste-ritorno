@@ -28,23 +28,32 @@ export class SessionMotor implements GameplayPort{
  private readonly motor:Motor;
  private readonly seen=new Map<string,{intent:string;receipt:GameReceipt}>();
  private paused=true;
- constructor(snapshot:unknown,private readonly epoch:string){this.motor=restoreLocal(snapshot,epoch);this.motor.setPaused(true);}
+ constructor(snapshot:unknown,private readonly epoch:string,private readonly demoCaptain?:string){this.motor=restoreLocal(snapshot,epoch);this.motor.setPaused(true);}
  revision(){return this.motor.revision();}
  livePlayerCount(){return this.motor.livePlayerCount();}
  expectedPlayers(){return this.motor.expectedPlayers();}
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
  parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
- hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable()};}
+ hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep()};}
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
    sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
+ private loyal(player:string,id:string){
+  if(!this.demoCaptain||player===this.demoCaptain)return true;
+  return !/^(?:request:yes$|nominate$|vote:|reject:|crewVote:[0-9]+:reject$)/.test(id);
+ }
  personalView(player:string){
   const m=this.motor,p=m.personalView(player);if(!p)return null;
-  return {name:m.playerName(player),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
-   choices:p.slots.map(s=>({slot:s.id,actions:m.phoneChoices(player,s.id)})),general:m.phoneChoices(player,undefined),
+  const loyalty=(slot:string|undefined)=>m.phoneChoices(player,slot).filter(c=>this.loyal(player,c.id));
+  const parallel=this.demoCaptain&&player!==this.demoCaptain?m.parallelChoices(player):null;
+  const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>loyalty(slot).filter(c=>!c.disabled&&
+    (!/^(?:attack:|defend$)/.test(c.id)||parallel.has(JSON.stringify([slot??null,c.id]))))
+    .map(c=>({id:c.id,slot:slot??''}))):null;
+  return {name:m.playerName(player),canPropose:m.canPropose(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:names[s.role],portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life}],equipment:s.equipment})),
+   choices:p.slots.map(s=>({slot:s.id,actions:loyalty(s.id)})),general:loyalty(undefined),
    messages:m.personalMessages(player),challenges:p.challenges,dispatch:m.dispatchOptions(player)};
  }
  private run(actor:string|null,q:GameRequest,apply:()=>string|undefined):GameReceipt{
@@ -64,11 +73,11 @@ export class SessionMotor implements GameplayPort{
    const slot=string(a.slot)&&p.slots.some(s=>s.id===a.slot)?a.slot:undefined;
    if(a.slot!==undefined&&!slot)return 'slot';
    switch(a.kind){
-    case 'choice':if(!string(a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';return m.phoneAction(player,slot,a.id);
+    case 'choice':if(!string(a.id)||!this.loyal(player,a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';return m.phoneAction(player,slot,a.id);
     case 'propose':return isCoordinate(a.coordinate)?m.propose(player,a.coordinate):'coordinate';
     case 'dispatch':{
      const d=m.dispatchOptions(player);
-     if(!d||!Array.isArray(a.slots)||a.slots.length<1||a.slots.length>4||new Set(a.slots).size!==a.slots.length||!a.slots.every(id=>d.slots.some(s=>s.id===id))||typeof a.medical!=='number'||!Number.isSafeInteger(a.medical)||a.medical<0||a.medical>d.medical)return 'dispatch';
+     if(!d||!Array.isArray(a.slots)||a.slots.length<1||a.slots.length>d.capacity||new Set(a.slots).size!==a.slots.length||!a.slots.every(id=>d.slots.some(s=>s.id===id))||typeof a.medical!=='number'||!Number.isSafeInteger(a.medical)||a.medical<0||a.medical>d.medical)return 'dispatch';
      return m.dispatch(player,a.slots as string[],a.medical);
     }
     case 'hide':return string(a.clue)&&p.challenges.some(c=>c.clue===a.clue&&c.stage==='reveal')?m.hide(a.clue):'challenge';

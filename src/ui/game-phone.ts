@@ -1,4 +1,8 @@
+import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
+import {galaxy} from './f5/tablet.js';
+import {elements} from './f5/elements.js';
+import type {Galaxy, SectorId} from './f5/models.js';
 import {campaignInviteKey} from './game-invite.js';
 import {resolveInvite,type InviteEntry} from '../network/campaign-invite.js';
 import {setupFullscreen} from './game-tablet-device.js';
@@ -27,36 +31,54 @@ try{
 const virtualSeat=virtual?demoParams.get('seat'):null;
 const wingNames=new Set(['Compagno 1','Compagno 2']);
 let companionAction:Json|undefined;
+let companionManual=false,companionQueued=false,companionStamp='',companionKey='';
+function scheduleCompanion(){
+ if(!virtual||companionManual||companionQueued||!companionAction||!enabled()||!pub)return;
+ companionQueued=true;
+ queueMicrotask(()=>{
+  companionQueued=false;
+  if(companionManual||!companionAction||!enabled()||!pub)return;
+  const {stamp}=pub,key=canonical(companionAction);
+  if(stamp===companionStamp&&key===companionKey)return;
+  companionStamp=stamp;companionKey=key;void send(companionAction);
+ });
+}
 let entry:InviteEntry|undefined;
 let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
-type Personal={name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:{title:string;text:string}[];challenges:{clue:string;stage:string;remainingMs?:number;puzzle:{kind:string;sequence?:string[];prefix?:number[];before?:string[][]}}[];dispatch:{medical:number;slots:{id:string;label:string}[]}|null};
+type Personal={demoAssists?:{id:string;slot:string}[];name:string;canPropose?:boolean;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:{title:string;text:string}[];challenges:{clue:string;stage:string;remainingMs?:number;puzzle:{kind:string;sequence?:string[];prefix?:number[];before?:string[][]}}[];dispatch:ExpeditionSheet|null};
 const enabled=()=>active&&member&&!closed&&!!pub&&!!priv&&pub.stamp===priv.stamp&&acked===pub.stamp&&pub.generation===readiness?.generation&&!working&&!pending;
-const draft=new Map<string,string|boolean>();let draftScope='';
+const draft=new Map<string,string|boolean>();let draftScope='';let routeSector:SectorId=1,routeTarget:string|undefined,routeScroll=0,routeLife=new AbortController();
 function draw(){
  surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
  companionAction=undefined;
+ routeLife.abort();routeLife=new AbortController();
  extra.replaceChildren();
  surface.hidden=!member;
  retry.hidden=!member;
  if(!member)return;
  if(!active||!pub||!priv||pub.stamp!==priv.stamp||pub.generation!==readiness?.generation){mounted.update({view:'pause',session:{state:'aligning',detail:'Attendi che la partita sia pronta sul tablet.'}},{});return;}
- let data:{public:{phase:string};personal:Personal|null};
+ let data:{public:{phase:string;turn?:number;sectors?:readonly {sector:string;cells:Galaxy['cells']}[]};personal:Personal|null};
  try{data=unpack(priv) as unknown as typeof data;}catch{say('Non riesco a caricare la partita. Riprova a collegarti.');return;}
  const p=data.personal;
- const nextScope=pub.epoch+':'+data.public.phase;
- if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
+ const nextScope=pub.epoch+':'+data.public.phase+':'+data.public.turn;
+ if(draftScope!==nextScope){draft.clear();draftScope=nextScope;routeTarget=undefined;routeSector=1;routeScroll=0;}
  if(!p){mounted.update({view:'pause',session:{state:'paused',detail:'Nessun personaggio disponibile'}},{});return;}
  if(virtual){
-  const contextActions=p.choices.flatMap(c=>c.actions.filter(a=>!a.disabled).map(a=>({id:a.id,slot:c.slot})));
-  contextActions.push(...p.general.filter(a=>!a.disabled).map(a=>({id:a.id,slot:''})));
-  const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^defend$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/,/^eventConsult:/];
+  const contextActions=p.demoAssists??[];
+  const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^attack:/,/^defend$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/];
   for(const pattern of rank){
    const option=contextActions.find(x=>pattern.test(x.id));
    if(option){companionAction={kind:'choice',id:option.id,...(option.slot?{slot:option.slot}:{})};break;}
   }
+ }
+ if(virtual){
+  const auto=document.createElement('button');auto.type='button';
+  auto.textContent=companionManual?'Attiva pilota automatico':'Prendi controllo manuale';
+  auto.onclick=()=>{companionManual=!companionManual;draw();};extra.append(auto);
+  scheduleCompanion();
  }
  const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
  selected=slot?.id;
@@ -64,8 +86,21 @@ function draw(){
  mounted.update({view:'terminal',session:{state:enabled()?'active':'aligning'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
  const field=(label:string,type='text',key=label)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type=type;const saved=draft.get(key);if(type==='checkbox')x.checked=saved===true;else if(typeof saved==='string')x.value=saved;x.addEventListener('input',()=>draft.set(key,type==='checkbox'?x.checked:x.value));l.append(x);extra.append(l);return x;};
  const button=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!enabled();b.onclick=fn;extra.append(b);};
- if(data.public.phase==='navigation'){const x=field('Coordinata');x.maxLength=3;button('Proponi rotta',()=>void send({kind:'propose',coordinate:x.value}));}
- if(p.dispatch){const inputs=p.dispatch.slots.map(s=>{const x=field(s.label,'checkbox');x.value=s.id;return x;});const med=field('Scorte mediche','number');if(med.value==='')med.value='0';button('Invia squadra',()=>void send({kind:'dispatch',slots:inputs.filter(x=>x.checked).map(x=>x.value),medical:med.valueAsNumber}));}
+ if(data.public.phase==='navigation'&&p.canPropose&&data.public.sectors){
+  const cells=data.public.sectors.find(x=>Number(x.sector)===routeSector)?.cells??[];
+  const valid=cells.some(c=>c.id===routeTarget&&c.selectable);
+  const ui=elements(document,routeLife.signal);
+  const panel=galaxy(ui,{sector:routeSector,cells,selected:routeTarget},{
+   onSector:id=>{if(routeSector===id)return;routeSector=id;routeTarget=undefined;routeScroll=0;draw();},
+   onCoordinate:id=>{routeTarget=id;draw();}
+  },enabled());
+  const scroll=panel.querySelector<HTMLElement>('.f5-scroll');
+  if(scroll)scroll.addEventListener('scroll',()=>{routeScroll=scroll.scrollLeft;},{signal:routeLife.signal});
+  panel.append(ui.node('p',undefined,valid?'Destinazione selezionata: '+routeTarget:'Scegli una destinazione sulla mappa.'));
+  panel.append(ui.button('Conferma rotta',enabled()&&valid?()=>void send({kind:'propose',coordinate:routeTarget!}):undefined));
+  extra.append(ui.wrap('div','utr-f5',panel));if(scroll)scroll.scrollLeft=routeScroll;
+ }
+ if(p.dispatch)extra.prepend(expeditionForm(p.dispatch,enabled(),draft,(slots,medical)=>void send({kind:'dispatch',slots,medical})));
  for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle)+(ch.remainingMs===undefined?'':' · Tempo utile residuo: '+Math.ceil(ch.remainingMs/1000)+' s');extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta','text','answer:'+ch.clue);button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
  if(pending){const b=document.createElement('button');b.textContent='Controlla se la scelta è arrivata';b.onclick=()=>void reconcile();extra.append(b);}
 }
