@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.04 | 19 dicembre 2026 | POST-18 — Equipaggi ridotti e dungeon.
+Revisione 3.05 | 19 dicembre 2026 | POST-17 e POST-18 pubblicati.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1727,3 +1727,6 @@ Conservare il 2.5D procedurale di POST-17. Alla prima apertura adattare zoom e c
 
 ### A05 — Collaudo e consegna
 Testare tutte le combinazioni iniziali 3/4/5, regressione 6 e 12, vecchio salvataggio ridotto e nuovo, rientro e cambio telefono. Verificare cure, abilità combinate, azioni, doppio comando, ammutinamento, successione, due morti e assenze. Percorso UI demo e ordinario da rotta a sbarco, combattimento, raccolta, ritorno e ripresa. Preservare la conferma personale del comandante in multiplayer e dal tablet nella demo, narrazione, schermo intero, icone, guida e linguaggio semplice. Verificare tablet verticale e orizzontale, zoom, ritagli e leggibilità. Correggere regressioni pertinenti. Un solo rapporto in docs/POST-18/RAPPORTO.md con commit, confronto immagini, esiti, limiti e prove fisiche distinte dalle simulate. Nessun costo, modifica Rules o Firebase operativo, merge in main, rilascio o modifica autonoma della memoria.
+
+## Revisione 3.05 — CONTROLLO TR — Rilascio congiunto
+Su autorizzazione del proprietario, backup/pre-POST-17-18-2026-12-19 verificato da e16bea3b4602e7f1141769df6bf2812133bd2ca1. PR 22 integra 0208ee97cf74e38c055c5ec5544635efc4b96425 comprensiva di POST-17 in 2f97b3d7c8aba928e2cb01ba76efd8ae02a38863. Nessuna differenza di file rispetto alla candidata. GitHub Pages run 50410266409 concluso con successo. Rules RTDB invariate. Nuove campagne da 3 a 5 con ruoli accorpati, precedenti conservate nel formato di origine. Dungeon isometrici, plancia per fasi e navigazione da tablet in demo. DOT documenta 81 verifiche superate, vedi docs/POST-18/RAPPORTO.md per limiti e prove. Restano da verificare prestazioni e audio su hardware del proprietario.
