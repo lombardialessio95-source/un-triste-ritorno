@@ -4,14 +4,20 @@ import type { Coordinate, Digit, PuzzleKind } from '../f2/index.js';
 import type { ID, Specialty } from '../f1/index.js';
 import { roles } from '../f1/index.js';
 import { setup, specialties, suggest, names, localSettings } from './local-config.js';
-import { startLocal, restoreSolo } from './local-session.js';
+import { startLocal, restoreSolo, restoreLocal } from './local-session.js';
 import { readSoloSave, writeSoloSave } from './solo-save.js';
 import type { SoloSave } from './solo-save.js';
 
+import * as demoSave from './demo-save.js';
+import {mountDemoLink} from './demo-host.js';
+
+const isDemo=document.body.dataset.mode==='demo';
 const app=document.querySelector<HTMLElement>('#app')!;
 const isSingle=document.body.dataset.mode==='single';
 const soloId='p0';
 let soloSlot:SoloSave|null=null,soloBusy=false,soloBlocked=false;
+let demoPlayer='p0';
+const demoLink=isDemo?mountDemoLink(document.querySelector<HTMLElement>('#demo-link')!,()=>{if(local)render();},demoCommand):null;
 let lastSavedRevision:number|null=null;
 const status=document.querySelector<HTMLElement>('#status')!;
 type Local=ReturnType<typeof startLocal>;
@@ -52,6 +58,25 @@ function adopt(next:Local){
  local=next;sessionIndex++;narrator?.changeEpoch('local-'+sessionIndex);
  publicText='';screen='tablet';sector='1';selection=undefined;selected=undefined;
 }
+async function demoMenu(){
+ clear();
+ try{soloSlot=await demoSave.readSoloSave();}catch{say('Impossibile leggere il salvataggio Demo. Non verrà sovrascritto.');return;}
+ const panel=box('local-card',txt('h1','Demo completa'),txt('p','Un solo giocatore reale. I compagni sono simulati: puoi fare le loro scelte sul tablet. Il telefono controlla il posto assegnato.'));
+ if(soloSlot)panel.append(txt('p','Demo salvata · turno '+soloSlot.snapshot.campaign.turn),button('Riprendi la Demo',()=>{
+   try{adopt(restoreLocal(soloSlot!.snapshot,'demo-'+crypto.randomUUID()));lastSavedRevision=local!.revision();soloBlocked=false;render();}
+   catch{say('Impossibile riprendere la Demo. Il salvataggio non è stato modificato.');}
+ }));
+ panel.append(button('Inizia una nuova Demo',()=>{
+  if(soloSlot&&!window.confirm('Sostituire soltanto il salvataggio Demo?'))return;
+  try{
+   const cfg=setup(3,['Tu','Compagno A','Compagno B'],suggest(3),[]);
+   adopt(startLocal({...cfg,id:'demo-'+crypto.randomUUID()},'memory',{epoch:'demo-'+crypto.randomUUID(),
+    seed:crypto.getRandomValues(new Uint32Array(1))[0]||1}));
+   lastSavedRevision=null;soloBlocked=false;demoPlayer='p0';void saveSoloBoundary();
+  }catch{say('Impossibile avviare la Demo.');}
+ }));
+ app.append(panel);
+}
 async function soloMenu(){
   clear();
   const panel=box('local-card',txt('h1','Partita singola'),txt('p','Carico il salvataggio su questo dispositivo…'));
@@ -85,12 +110,13 @@ async function saveSoloBoundary(){
  if(!game||!cp||lastSavedRevision===game.revision()||soloBusy)return;
  soloBusy=true;app.inert=true;say('Salvataggio in corso…');
  try{
-   soloSlot=await writeSoloSave(cp.snapshot,soloSlot?.revision??null);
+   soloSlot=await (isDemo?demoSave.writeSoloSave:writeSoloSave)(cp.snapshot,soloSlot?.revision??null);
    lastSavedRevision=game.revision();soloBlocked=false;say(cp.kind==='turn-end'?'Turno salvato.':'Partita salvata.');
  }catch(e){soloBlocked=true;say('Salvataggio non riuscito. '+(e instanceof Error?e.message:''));}
  finally{soloBusy=false;app.inert=false;render();}
 }
 function menu(n=3) {
+  if(isDemo){void demoMenu();return;}
   if(isSingle){void soloMenu();return;}
   clear();
   const people=options(Array.from({length:10},(_,i)=>[String(i+3),String(i+3)] as const));
@@ -122,10 +148,10 @@ function menu(n=3) {
 }
 
 function run(work:()=>string|void) {
-  if(isSingle&&(soloBusy||soloBlocked))return;
+  if((isSingle||isDemo)&&(soloBusy||soloBlocked))return;
   try { const result=work();say(result??''); }
   catch(e){say('Operazione non eseguita: '+(e instanceof Error?e.message:'dato non valido'));}
-  if(isSingle&&local?.checkpoint()&&lastSavedRevision!==local.revision()){void saveSoloBoundary();return;}
+  if((isSingle||isDemo)&&local?.checkpoint()&&lastSavedRevision!==local.revision()){void saveSoloBoundary();return;}
   render();
 }
 const session=():Session=>({state:local?.isPaused()?'paused':'active'});
@@ -154,7 +180,7 @@ function render() {
   if(!local)return menu();
   const game=local;
   clear();
-  if(isSingle&&soloBlocked){
+  if((isSingle||isDemo)&&soloBlocked){
     app.append(box('local-card',txt('h2','Partita non salvata'),
       txt('p','Puoi riprovare senza perdere questo turno, oppure tornare all’ultimo salvataggio.'),
       button('Riprova il salvataggio',()=>void saveSoloBoundary()),button('Torna al salvataggio precedente',()=>{
@@ -171,10 +197,10 @@ function render() {
     button(game.isPaused()?'Riprendi':'Pausa',()=>run(()=>{
       if(game.isPaused()){game.setPaused(false);narrator?.release();}
       else {game.setPaused(true);narrator?.suspend();}
-    })),button(isSingle?'Torna al menu della partita singola':'Ricomincia la prova',()=>{
-      if(isSingle?!game.checkpoint()&&!window.confirm('Tornare al menu? Ripartirai dall’ultimo turno salvato.'):
+    })),button(isDemo?'Torna al menu Demo':isSingle?'Torna al menu della partita singola':'Ricomincia la prova',()=>{
+      if((isSingle||isDemo)?!game.checkpoint()&&!window.confirm('Tornare al menu? Ripartirai dall’ultimo turno salvato.'):
         !window.confirm('Chiudere questa prova e ricominciare? I progressi della prova andranno persi.'))return;
-      narrator?.cancel();local=undefined;publicText='';say('');menu();
+      narrator?.cancel();local=undefined;demoLink?.send({closed:true});publicText='';say('');menu();
     }));
   if(isTablet)toolbar.append(button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
     button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator),
@@ -182,6 +208,26 @@ function render() {
   const surface=box('local-panes');
   const controls=box('local-panes');
   app.append(toolbar,surface,controls);
+  if(isDemo){
+    const player=options(game.roster().map(x=>[x.id,x.name] as const));player.value=demoPlayer;
+    player.onchange=()=>{demoPlayer=player.value;render();};
+    toolbar.append(field('Giocatore sul telefono',player));
+    const moves=game.roster().filter(x=>x.id!==demoPlayer).flatMap(x=>{
+     const slots=game.personalView(x.id)?.slots??[];
+     const contexts=[undefined,...slots.map(y=>y.id)];
+     return contexts.flatMap(slot=>game.phoneChoices(x.id,slot).filter(c=>!c.disabled&&
+       (c.id==='request:no'||c.id==='defend'||c.id.startsWith('crewVote:')&&c.id.endsWith(':approve')))
+       .map(c=>({player:x.id,slot,id:c.id})));
+    });
+    if(moves.length&&!game.isPaused())toolbar.append(button('Simula scelte mancanti',()=>run(()=>{
+      for(const m of moves){
+       if(game.phoneChoices(m.player,m.slot).some(x=>x.id===m.id&&!x.disabled))game.phoneAction(m.player,m.slot,m.id);
+      }
+    })));
+    if(game.puzzleClockActive()&&!game.isPaused())
+      toolbar.append(button('Fai avanzare il timer di 1 secondo',()=>run(()=>game.advancePuzzleClock(1000))));
+    projectDemo(game,pub.phase);
+  }
   if(isTablet) {
     toolbar.after(audioConfig());
     const final=game.terminalView();
@@ -318,6 +364,39 @@ function render() {
     }
   }
   if(game.isPaused())controls.prepend(notice('In pausa: nessuna risoluzione avanza.'));
+}
+function projectDemo(game:Local,phase:string){
+ if(!demoLink?.connected)return;
+ const data=game.personalView(demoPlayer),slots=data?.slots??[];
+ const units=slots.map(x=>({id:x.id,name:x.label,role:names[x.role],portrait:portrait[x.role],
+  stats:[{label:'PV',value:x.hp+' / '+x.maxHp},{label:'Stato',value:x.life}],equipment:x.equipment}));
+ demoLink.send({view:{revision:game.revision(),phase,paused:game.isPaused(),player:demoPlayer,name:game.playerName(demoPlayer),
+  coordinate:selection,units,choices:Object.fromEntries([undefined,...slots.map(x=>x.id)].map(x=>[x??'',game.phoneChoices(demoPlayer,x,selection)])),
+  messages:game.personalMessages(demoPlayer),dispatch:game.dispatchOptions(demoPlayer),challenges:data?.challenges??[]}});
+}
+function demoCommand(value:unknown){
+ const game=local;
+ if(!game||!value||typeof value!=='object'||soloBusy||soloBlocked)return;
+ const x=value as {kind?:string;player?:string;id?:string;slot?:string;revision?:number;slots?:string[];medical?:number;value?:unknown};
+ const player=demoPlayer, personal=game.personalView(player);
+ if(x.player!==player||x.revision!==game.revision()||game.isPaused()||
+    x.slot!==undefined&&!personal?.slots.some(s=>s.id===x.slot)){
+   demoLink?.send({info:'La scelta è cambiata. Controlla il telefono e riprova.'});render();return;
+ }
+ switch(x.kind){
+  case 'choice':if(typeof x.id==='string'&&game.phoneChoices(player,x.slot,selection).some(c=>c.id===x.id&&!c.disabled))
+    run(()=>game.phoneAction(player,x.slot,x.id!,selection));break;
+  case 'route':if(typeof x.id==='string'&&/^[1-9]{3}$/.test(x.id))run(()=>game.propose(player,x.id!));break;
+  case 'dispatch':{
+   const d=game.dispatchOptions(player),slots=x.slots,m=x.medical;
+   if(d&&Array.isArray(slots)&&slots.length>0&&slots.length<=4&&new Set(slots).size===slots.length&&
+      slots.every(s=>d.slots.some(y=>y.id===s))&&typeof m==='number'&&Number.isSafeInteger(m)&&m>=0&&m<=d.medical)
+      run(()=>game.dispatch(player,slots,m));break;
+  }
+  case 'hide':if(personal?.challenges.some(c=>c.clue===x.id&&c.stage==='reveal'))run(()=>game.hide(x.id!));break;
+  case 'answer':if(personal?.challenges.some(c=>c.clue===x.id&&c.stage==='answer'))run(()=>game.answer(player,x.id!,x.value));break;
+ }
+ demoLink?.send({info:status.textContent||'Scelta ricevuta.'});
 }
 interface AudioModule {
   Narrator:new(o:{device:'tablet';epoch:string;port:unknown;render:(s:string)=>void;status:(s:string)=>void})=>NonNullable<typeof narrator>;
