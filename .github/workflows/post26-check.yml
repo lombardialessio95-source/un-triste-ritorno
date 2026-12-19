@@ -38,7 +38,7 @@ jobs:
             test -z "$(ip -6 route show default)"
             cd "$1"; shift
             exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" \
-              PLAYWRIGHT_BROWSERS_PATH="$4/utr-browsers" CI=true POST18_SHOTS="$4/post26-shots" POST26_WEBKIT=1 POST26_MINIATURE_SHOT="$4/post26-shots/uniformi.png" \
+              PLAYWRIGHT_BROWSERS_PATH="$4/utr-browsers" CI=true POST18_SHOTS="$4/post26-shots" POST26_WEBKIT=1 POST26_IOS_SHOT="$4/post26-shots/iphone.png" POST26_MINIATURE_SHOT="$4/post26-shots/uniformi.png" \
               node --test --test-concurrency=1 tests/post-b-solo.test.mjs tests/post-b-voice.test.mjs tests/phone-fullscreen.test.mjs tests/post18-isometric.test.mjs tests/post19-dungeon-ui.test.mjs tests/post19-authority.test.mjs tests/post26*.test.mjs
           ' -- "$PWD" "$(id -un)" "$PATH" "$clean_home" "$RUNNER_TEMP"
       - name: Demo e multiplayer con Auth e RTDB emulati

@@ -50,7 +50,7 @@ export function setupFullscreen({
         await doc.webkitExitFullscreen();
       } else if (doc.fullscreenEnabled && typeof fullTarget.requestFullscreen === 'function') {
         await fullTarget.requestFullscreen();
-      } else if (doc.webkitFullscreenEnabled !== false && typeof fullTarget.webkitRequestFullscreen === 'function') {
+      } else if (typeof doc.fullscreenEnabled === 'undefined' && doc.webkitFullscreenEnabled !== false && typeof fullTarget.webkitRequestFullscreen === 'function') {
         await fullTarget.webkitRequestFullscreen();
       } else {
         say(fullscreenMessage, fullscreenHint);

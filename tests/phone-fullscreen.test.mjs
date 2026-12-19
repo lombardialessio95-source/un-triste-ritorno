@@ -6,7 +6,7 @@ import {extname,resolve,sep} from 'node:path';
 import {chromium,devices,webkit} from 'playwright';
 
 async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions={}){
- const root=resolve('dist'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+ const root=resolve('dist'),types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
  const server=createServer(async(req,res)=>{
   try{
    const f=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);
@@ -22,6 +22,7 @@ async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions
   for(const mode of modes){
    const c=await browser.newContext({viewport:{width:390,height:844},...contextOptions,serviceWorkers:'block'});
    const blocked=[];
+   console.log(`Fullscreen scenario: ${mode}`);
    await c.route('**/*',r=>{
     const u=new URL(r.request().url());
     if(u.origin===origin&&!u.pathname.endsWith('/firebase-sdk.mjs'))return r.continue();
@@ -33,7 +34,7 @@ async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions
     if(['unsupported','iphone','iphone-standalone'].includes(mode))Object.defineProperty(document,'fullscreenEnabled',{value:false});
     if(mode==='iphone-denied')Object.defineProperty(Element.prototype,'requestFullscreen',{value:()=>Promise.reject(new Error('unsupported'))});
    },mode);
-   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   const p=await c.newPage(),errors=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
    await p.goto(origin+'/game-phone.html');
    if(mode==='iphone-standalone'){
     const active=p.getByRole('button',{name:'Modalità app attiva',exact:true});
@@ -54,6 +55,7 @@ async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions
     await p.locator('#phone-fullscreen-message').waitFor({state:'visible'});
     assert.match(await p.locator('#phone-fullscreen-message').textContent(),/Puoi giocare lo stesso/);
     if(mode.startsWith('iphone'))assert.match(await p.locator('#phone-fullscreen-message').textContent(),/Aggiungi alla schermata Home.*link d’invito/);
+    if(engine===webkit&&mode==='iphone'&&process.env.POST26_IOS_SHOT)await p.screenshot({path:process.env.POST26_IOS_SHOT});
    }
    assert.match(await p.locator('#invite-hint').textContent(),/Apri il link/);
    assert.equal(await p.locator('#join').isVisible(),false);

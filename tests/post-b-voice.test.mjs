@@ -179,8 +179,11 @@ test('POST-16: public phase guidance speaks on activation and only once per turn
  controller.update(phase(1,'navigation'),false);
  assert.equal(synthesis.spoken.length,1);
  controller.update(phase(1,'operations'),false);
+ assert.equal(synthesis.spoken.length,1);
+ assert.match(nodes.text.textContent,/Attività di bordo/);
+ controller.update(phase(2,'navigation'),false);
  assert.equal(synthesis.spoken.length,2);
- assert.match(synthesis.spoken[1].text,/Attività di bordo/);
+ assert.match(synthesis.spoken[1].text,/mappa/);
  controller.close();
 });
 
