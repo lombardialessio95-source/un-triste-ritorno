@@ -135,7 +135,7 @@ function exactDamage(at:number,de:number,atQ:number,deQ:number,damageQ:number,re
 const maxInto=(m:Map<ID,number>,id:ID,n:number)=>m.set(id,Math.max(m.get(id)??0,n));
 const minInto=(m:Map<ID,number>,id:ID,n:number)=>m.set(id,Math.min(m.get(id)??4,n));
 function deduct(hp:Map<ID,number>,id:ID,amount:number) { hp.set(id,Math.max(0,(hp.get(id)??0)-amount)); }
-const idsFor=(pool:readonly Fighter[])=>pool.map(x=>x.id).join('/');
+
 function pool(e:Enemy,fighters:readonly Fighter[],hp:ReadonlyMap<ID,number>,at:ReadonlyMap<ID,number>) {
   const alive=fighters.filter(f=>(hp.get(f.id)??0)>0);
   if(alive.length<2||e.behavior==='instinctive')return alive;
@@ -256,28 +256,17 @@ function resolveOne<S>(r:BattleRequest,care:readonly Care[],port:RandomPort<S>,i
   }
   const remaining=party.filter(f=>!fleeing.has(f.id));
   const ordinary=enemiesAble.filter(e=>e.id!==extra?.id);
-  const strikes:{enemy:Enemy;target:ID;n:number;eligible:string}[]=[];
+  const strikes:{target:ID;n:number}[]=[];
   let rng=initial;
   for(const e of ordinary) {
     const candidates=pool(e,remaining,hp,boost);
     if(!candidates.length)continue;
     let target=candidates[0]!;
     if(candidates.length>1) {const roll=sample(port,rng,0,candidates.length-1);rng=roll.state;target=candidates[roll.value]!;}
-    strikes.push({enemy:e,target:target.id,n:exactDamage(e.attack,target.defense,enemyAttack.get(e.id)??4,
-      defense.get(target.id)??4,4,shield.get(target.id)??4),eligible:idsFor(candidates)});
+    strikes.push({target:target.id,n:exactDamage(e.attack,target.defense,enemyAttack.get(e.id)??4,
+      defense.get(target.id)??4,4,shield.get(target.id)??4)});
   }
-  // Compare admissible pools after subsets of the other prepared strikes. If an
-  // unresolved choice between snapshot and sequential targeting changes an actual
-  // alternative, do not choose an order or advance RNG/scopes.
-  for(const strike of strikes) {
-    const others=strikes.filter(x=>x!==strike);
-    for(let mask=1;mask<1<<others.length;mask++) {
-      const observed=new Map(hp);
-      others.forEach((x,i)=>{if(mask&(1<<i))deduct(observed,x.target,x.n);});
-      const possible=pool(strike.enemy,remaining,observed,boost);
-      if(possible.length&&idsFor(possible)!==strike.eligible)return fail('CB-B03','blocked');
-    }
-  }
+  // Simultaneous attacks use the same pre-damage target pool.
   for(const hit of strikes)deduct(hp,hit.target,hit.n);
   const dead=party.filter(p=>hp.get(p.id)===0).map(p=>p.id);
   const escaped=party.flatMap(p=>{

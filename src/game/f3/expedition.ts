@@ -83,6 +83,12 @@ export function reconcileExpedition(c:Campaign,e:Expedition,ctx?:ExpeditionConte
   }
   return settled;
 }
+// Retreat may cross a guarded room only by entering normal combat.
+function retreatSteps(e:Expedition,room:ID){
+  const open=(p:Parameters<typeof isOpen>[1])=>isOpen(e,p);
+  const depth=reachable(e.dungeon,e.dungeon.entry,open,id=>e.visited.includes(id));
+  return neighbors(e.dungeon,room,open).filter(id=>(depth.get(id)??Infinity) < (depth.get(room)??0));
+}
 function returning(c:Campaign,e:Expedition,ids:readonly ID[],ctx:ExpeditionContext,automatic:boolean) {
   const local=onSurface(c,e);
   const safe=automatic?reachable(e.dungeon,e.dungeon.entry,p=>isOpen(e,p),id=>{
@@ -164,7 +170,7 @@ export function expeditionAction(c:Campaign,e:Expedition,player:ID,op:Expedition
     const out=returning(c,e,[s.id],ctx,e.retreat);
     return typeof out==='string'?out:result(out.campaign,out.expedition);
   }
-  if(e.retreat)return 'retreat';
+  if(e.retreat&&!(op.kind==='move'&&retreatSteps(e,room.id).includes(op.room)))return 'retreat';
   if(op.kind==='move'){
     if((returnStep&&!e.visited.includes(op.room))||!neighbors(e.dungeon,room.id,p=>isOpen(e,p)).includes(op.room))return 'path';
     const moved=put(c,e,s.id,op.room);
@@ -260,7 +266,7 @@ export function expeditionPersonal(c:Campaign,e:Expedition,player:ID,ctx:Expedit
       if(!r)return [];
       const event=r.event&&r.event.type!=='merchant'&&!e.resolved.includes(r.event.id)?r.event.type:null;
       return [{slot:s.id,room:r.id,canReturn:r.id===e.dungeon.entry&&!blocked(r,ctx),
-        destinations:blocked(r,ctx)||e.retreat?[]:neighbors(e.dungeon,r.id,p=>isOpen(e,p)).filter(id=>!returnOnly||e.visited.includes(id)),
+        destinations:blocked(r,ctx)?[]:e.retreat?retreatSteps(e,r.id):neighbors(e.dungeon,r.id,p=>isOpen(e,p)).filter(id=>!returnOnly||e.visited.includes(id)),
         deposits:r.deposits.filter(d=>!e.collected.includes(d.id)&&(!d.gate||e.resolved.includes(d.gate))).map(d=>({id:d.id,resource:d.resource})),
         combat:blocked(r,ctx),event,shop:e.markets[r.id]?.stock??null,
         drops:c.drops.filter(d=>d.room===r.id).map(d=>d.item)}];

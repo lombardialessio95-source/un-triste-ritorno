@@ -272,7 +272,7 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
     let next=result.state;
     if(a.kind==='complete'&&a.step==='return') {
       // Once obligations and return are resolved, a confirmation with no eligible
-      // person is skipped only in the exact first-death sole-survivor case.
+      // person is skipped only for verified unavailability or pending replacements.
       const unstaffed=applyHostEffect(next,{kind:'continueUnstaffed'},baseHp);
       if(!unstaffed.reason)next=unstaffed.state;
     }

@@ -7,11 +7,25 @@ interface TabletDeviceControls extends FullscreenControls {
 }
 
 /** Shared by the tablet and phone. Does not change game state. */
+export function isStandaloneDisplay(){
+  const nav=navigator as Navigator & { standalone?: boolean };
+  return nav.standalone===true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
 export function setupFullscreen({
   fullscreenButton, fullscreenMessage,
 }: FullscreenControls) {
-  const fullTarget = document.documentElement;
-  const fullscreenHint = 'Lo schermo intero non è disponibile qui. Puoi giocare lo stesso.';
+  const fullTarget = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  const doc = document as Document & {
+    webkitFullscreenElement?: Element | null; webkitFullscreenEnabled?: boolean;
+    webkitExitFullscreen?: () => void;
+  };
+  const onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const fullscreenHint = onIOS
+    ? 'Puoi giocare lo stesso. Per usare più spazio, apri il gioco in Safari: Condividi → Aggiungi alla schermata Home → Apri come app web (se presente). Poi apri l’icona dalla Home. Per collegarti alla partita, copia il link d’invito e incollalo in Entra dal telefono.'
+    : 'Lo schermo intero non è disponibile qui. Puoi giocare lo stesso.';
+  const nativeActive = () => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
 
   function say(element: HTMLElement, message = '') {
     element.textContent = message;
@@ -19,9 +33,11 @@ export function setupFullscreen({
   }
 
   function refreshFullscreen() {
-    const active = Boolean(document.fullscreenElement);
-    fullscreenButton.textContent = active ? 'Esci dallo schermo intero' : 'Schermo intero';
-    fullscreenButton.setAttribute('aria-pressed', String(active));
+    const active = nativeActive();
+    const installed = !active && isStandaloneDisplay();
+    fullscreenButton.disabled = installed;
+    fullscreenButton.textContent = active ? 'Esci dallo schermo intero' : installed ? 'Modalità app attiva' : 'Schermo intero';
+    fullscreenButton.setAttribute('aria-pressed', String(active || installed));
     say(fullscreenMessage);
   }
 
@@ -31,10 +47,14 @@ export function setupFullscreen({
     fullscreenPending = true;
     say(fullscreenMessage);
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (document.fullscreenEnabled && typeof fullTarget.requestFullscreen === 'function') {
+      if (doc.fullscreenElement) {
+        await doc.exitFullscreen();
+      } else if (doc.webkitFullscreenElement && doc.webkitExitFullscreen) {
+        await doc.webkitExitFullscreen();
+      } else if (doc.fullscreenEnabled && typeof fullTarget.requestFullscreen === 'function') {
         await fullTarget.requestFullscreen();
+      } else if (typeof doc.fullscreenEnabled === 'undefined' && doc.webkitFullscreenEnabled !== false && typeof fullTarget.webkitRequestFullscreen === 'function') {
+        await fullTarget.webkitRequestFullscreen();
       } else {
         say(fullscreenMessage, fullscreenHint);
       }
@@ -45,6 +65,7 @@ export function setupFullscreen({
     }
   });
   document.addEventListener('fullscreenchange', refreshFullscreen);
+  document.addEventListener('webkitfullscreenchange', refreshFullscreen);
   refreshFullscreen();
 }
 

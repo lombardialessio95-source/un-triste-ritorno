@@ -204,7 +204,7 @@ export function applyMutiny(s:Campaign,candidate:ID):Decision {
   if(s.phase!=='mutiny')return reject(s,'phase');
   const old=s.slots.find(p=>commandingSheet(p)&&p.life!=='eliminated');
   const promoted=getSlot(s,candidate);
-  if(!old||!promoted||old.id===promoted.id||!operational(s,promoted)||!operational(s,old))
+  if(!old||!promoted||old.id===promoted.id||!operational(s,promoted)||!(operational(s,old)||old.life==='active'&&old.unavailable&&commandAuthority(s).kind==='temporary'))
     return reject(s,'command-context');
   if(s.slots.some(p=>p.life!=='eliminated'&&p.assigned!==p.controller)||
       s.players.some(p=>p.absent))return reject(s,'Q04');

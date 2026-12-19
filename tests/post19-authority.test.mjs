@@ -60,10 +60,16 @@ test('POST-19: landing, map actions, generic resource, privacy and duplicate rec
  const u=()=>h.table().units.find(x=>x.slot==='s0');
  const first=u().actions.find(x=>x.id.startsWith('move:'));
  assert.ok(first&&first.room);
- assert.equal(h.choose('p0',first.id,'s0').status,'rejected');
+ assert.ok(h.actions('p0').some(c=>c.id===first.id));
+ assert.equal(h.choose('p1',first.id,'s0').status,'rejected');
  assert.equal(h.host({kind:'public-action',actor:'p1',slot:'s0',id:first.id}).status,'rejected');
  const move=id=>({kind:'public-action',actor:'p0',slot:'s0',id});
- assert.equal(h.host(move(first.id)).status,'accepted');
+ const staleTablet=h.request(move(first.id));
+ const phone=h.request({kind:'choice',id:first.id,slot:'s0'});
+ assert.equal(h.motor.submit('p0',phone).status,'accepted');
+ assert.equal(h.motor.submit('p0',phone).status,'replay');
+ assert.equal(u().room,first.room);
+ assert.equal(h.motor.host(staleTablet).status,'stale');
  assert.equal(h.host(move(first.id)).status,'rejected');
  const second=u().actions.find(x=>x.id.startsWith('move:')&&x.room.endsWith('_r2'));
  assert.ok(second);

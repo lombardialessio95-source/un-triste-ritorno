@@ -1,0 +1,14 @@
+# POST-26 · Esperienza di gioco
+
+Candidata per CONTROLLO: `d2d4a54b8db3a703d0e06375984ac6799589dc73` (tree `a264142ad24f6fb5ce76c7c7da1e39c25d9968c5`), a partire da `ea7f429e62e04b675fcc819487896ed0f4f0215e`.
+
+- **Dungeon.** Dal telefono si possono muovere, far fuggire o rientrare i personaggi che si controllano, soltanto quando il motore offre l'azione. La plancia mostra subito la posizione confermata e conserva i comandi già disponibili. Le azioni non pertinenti, i personaggi altrui e le informazioni non scoperte non vengono esposti.
+- **Narrazione.** Ritmo e intonazione diversi per introduzione, annuncio, pericolo ed esito. Meno annunci ripetitivi: le istruzioni operative restano leggibili ma non vengono tutte lette automaticamente. “Disattiva narrazione” interrompe voce e coda. Restano ripetizione, testo e consenso separato per eventuali voci online del browser. Nessun servizio a pagamento. La singola autonoma, che non aveva la narrazione della plancia, resta invariata.
+- **Miniature.** Sette professioni con silhouette, uniformi e accessori distinti, senza affidarsi soltanto al colore. Le stanze non esplorate restano prive di pedine e dettagli riservati.
+- **iPhone.** Il pulsante usa la modalità nativa dove il browser la consente. Se Safari la nega, propone [Aggiungi alla schermata Home](https://support.apple.com/guide/iphone/iphea86e5236/ios). Nell'app installata: **Entra dal telefono → Link d'invito**, incolla il collegamento ricevuto dal tablet. Il campo accetta solo un invito valido dello stesso gioco. Non può nascondere le barre di Safari dentro una scheda e non sostituisce la conferma da parte del tablet.
+
+## Collaudo
+
+[GitHub Actions 50496762572](https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/50496762572): **20/20 verifiche, zero salti**. 17 tra singola, grafica e riservatezza, narrazione, autorità e schermo intero; 3 percorsi demo, multiplayer e sincronizzazione in Chromium con Auth/RTDB Emulator su rete isolata. Verificati lo spostamento dal telefono reale simulato, l'aggiornamento della pedina sulla plancia, l'assenza del comando su un telefono non autorizzato, i duplicati, la ripresa locale e le regressioni di sincronizzazione. La prima esecuzione ha evidenziato problemi nel comportamento di ripiego, nel server di prova per WebKit e nell'aggiornamento del testo quando la voce resta in silenzio: le prove interessate sono passate dopo la correzione.
+
+Immagini del browser: [telefono](immagini/demo-telefono.png), [plancia](immagini/demo-plancia.png), [sette uniformi in scena controllata](immagini/uniformi.png), [ripiego iPhone in WebKit](immagini/iphone.png). WebKit desktop con profilo iPhone, non iPhone fisico; sintesi vocale simulata, non valutazione di una voce specifica su un dispositivo. Bilanciamento, Firebase operativo e Rules invariati. Nessun costo, merge o pubblicazione.

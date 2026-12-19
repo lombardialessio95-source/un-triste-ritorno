@@ -155,7 +155,13 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
     const at=i=>wait(async()=>await tablet.locator('#game-dungeon svg title').filter({hasText:new RegExp('^Stanza '+i+' · Equipaggio: Comandante')}).count()===1,'demo stanza '+i);
     await hit(tablet,'Scegli Comandante / Medico dall’equipaggio');
-    await hit(tablet,'Entra nella stanza 2');await at(2);await hit(tablet,'Entra nella stanza 3');await at(3);await hit(tablet,'Raccogli risorsa');
+    const phoneMove=phone.getByRole('button',{name:'Entra nella stanza 2',exact:true});
+    await phoneMove.waitFor();
+    for(const peer of peers())assert.equal(await peer.getByRole('button',{name:'Entra nella stanza 2',exact:true}).count(),0);
+    if(process.env.POST26_PHONE_MOVE_SHOT)await phone.screenshot({path:process.env.POST26_PHONE_MOVE_SHOT});
+    await hit(phone,'Entra nella stanza 2');await at(2);
+    if(process.env.POST26_TABLET_MOVE_SHOT)await tablet.screenshot({path:process.env.POST26_TABLET_MOVE_SHOT});
+    await hit(tablet,'Entra nella stanza 3');await at(3);await hit(tablet,'Raccogli risorsa');
     await hit(tablet,'Entra nella stanza 4');await at(4);
     if(process.env.POST16_DEMO_SHOT){await tablet.getByRole('button',{name:'Attacca il nemico 1',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
     const attack=tablet.getByRole('button',{name:'Attacca il nemico 1',exact:true});

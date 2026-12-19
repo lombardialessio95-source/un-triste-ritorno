@@ -1,0 +1,86 @@
+name: POST-26 · collaudo isolato
+on:
+  push:
+    branches: ['dot/POST-26']
+    paths: ['src/**','static/**','tests/**','.github/workflows/post26-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Prepara browser ed emulatori
+        run: |
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/utr-browsers" node_modules/.bin/playwright install --with-deps chromium webkit
+          mkdir -p "$RUNNER_TEMP/utr-emulators"
+          jar="$RUNNER_TEMP/utr-emulators/firebase-database-emulator-v4.11.2.jar"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar -o "$jar"
+          echo "b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f  $jar" | sha256sum --check
+          rm -f dist/game-firebase-config.mjs
+      - name: Singola, grafica, voce, schermo intero
+        run: |
+          clean_home="$(mktemp -d)"
+          mkdir -p "$RUNNER_TEMP/post26-shots"
+          sudo unshare --net --fork /bin/bash -euc '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip -4 route)"
+            test -z "$(ip -6 route show default)"
+            cd "$1"; shift
+            exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" \
+              PLAYWRIGHT_BROWSERS_PATH="$4/utr-browsers" CI=true POST18_SHOTS="$4/post26-shots" POST26_WEBKIT=1 POST26_IOS_SHOT="$4/post26-shots/iphone.png" POST26_MINIATURE_SHOT="$4/post26-shots/uniformi.png" \
+              node --test --test-concurrency=1 tests/post-b-solo.test.mjs tests/post-b-voice.test.mjs tests/phone-fullscreen.test.mjs tests/post18-isometric.test.mjs tests/post19-dungeon-ui.test.mjs tests/post19-authority.test.mjs tests/post26*.test.mjs
+          ' -- "$PWD" "$(id -un)" "$PATH" "$clean_home" "$RUNNER_TEMP"
+      - name: Demo e multiplayer con Auth e RTDB emulati
+        if: always()
+        run: |
+          clean_home="$(mktemp -d)"
+          mkdir -p "$RUNNER_TEMP/post26-shots"
+          sudo unshare --net --fork /bin/bash -euc '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip -4 route)"
+            test -z "$(ip -6 route show default)"
+            cd "$1"; shift
+            exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" JAVA_HOME="$3" HOME="$4" XDG_CONFIG_HOME="$4/.config" \
+              PLAYWRIGHT_BROWSERS_PATH="$5/utr-browsers" FIREBASE_EMULATORS_PATH="$5/utr-emulators" CI=true \
+              POST26_PHONE_MOVE_SHOT="$5/post26-shots/demo-telefono.png" POST26_TABLET_MOVE_SHOT="$5/post26-shots/demo-plancia.png" POST26_ORDINARY_MOVES=1 \
+              node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database \
+                "node --test --test-concurrency=1 tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-demo-long.ui.test.mjs tests/post20c-sync.ui.test.mjs"
+          ' -- "$PWD" "$(id -un)" "$PATH" "$JAVA_HOME" "$clean_home" "$RUNNER_TEMP"
+      - name: Conserva immagini
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: post26-immagini
+          path: ${{ runner.temp }}/post26-shots/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Evidenze compatte
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for f in "$RUNNER_TEMP/post26-shots/"*.png; do
+            name="$(basename "$f" .png)"
+            if command -v convert >/dev/null; then
+              convert "$f" -resize '960x960>' -strip -quality 83 "$RUNNER_TEMP/post26-$name.jpg"
+              f="$RUNNER_TEMP/post26-$name.jpg"
+              name="$name.jpg"
+            else
+              name="$name.png"
+            fi
+            printf 'POST26_IMAGE %s %s\n' "$name" "$(sha256sum "$f" | cut -d' ' -f1)"
+            base64 -w 1900 "$f" | sed 's/^/POST26_BASE64 /'
+            printf 'POST26_END %s\n' "$name"
+          done

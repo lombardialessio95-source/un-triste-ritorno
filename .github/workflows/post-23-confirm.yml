@@ -1,0 +1,56 @@
+name: POST-23 · affinamento e conferma indipendente
+on:
+  push:
+    branches: [dot/POST-23]
+    paths: ['docs/POST-23/confirm-cells.json','docs/POST-23/refine-cells.json','.github/workflows/post-23-confirm.yml']
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Build unchanged engine
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:core
+          rm -f dist/game-firebase-config.mjs
+      - name: Simulate seed batches without external network
+        shell: bash
+        env:
+          POST23_SHARD: ${{ matrix.shard }}
+        run: |
+          dir="$(mktemp -d)"
+          dump() {
+            for phase in refine confirm; do
+              data="$dir/$phase.ndjson"
+              if [[ -s "$data" ]]; then
+                echo "POST23_ROWS $phase $(wc -l < "$data")"
+                sha256sum "$data" | awk -v p="$phase" '{print "POST23_SHA256",p,$1}'
+                gzip -n -c "$data" | base64 -w 1900 | sed "s/^/POST23_GZ $phase /"
+              fi
+            done
+          }
+          trap dump EXIT
+          sudo unshare --net --fork /bin/bash -euc '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip -4 route)"
+            test -z "$(ip -6 route show default)"
+            cd "$1"; shift
+            /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" CI=true               node --test tests/post23*.test.mjs
+            /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" CI=true \
+              node scripts/post23/run.mjs --phase refine --cells docs/POST-23/refine-cells.json --repeats 32 --shard "$4" --shards 16 --out "$3/refine.ndjson" --driver-stamp "$5"
+            exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" CI=true \
+              node scripts/post23/run.mjs --phase confirm --cells docs/POST-23/confirm-cells.json --repeats 385 --shard "$4" --shards 16 --out "$3/confirm.ndjson" --driver-stamp "$5"
+          ' -- "$PWD" "$(id -un)" "$PATH" "$dir" "$POST23_SHARD" "$GITHUB_SHA"
