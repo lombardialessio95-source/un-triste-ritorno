@@ -124,7 +124,7 @@ export function enforcePeopleCustody(c:Campaign,p:People):Campaign {
 function settleMutiny(c:Campaign,p:People,m:Mutiny):PeopleResult {
   if(m.stage==='elected') {
     if(!m.winner)return 'mutiny-winner';
-    if(commandAuthority(c).kind!=='ordinary')return 'mutiny-provisional-incumbent-unresolved';
+    if(!['ordinary','temporary'].includes(commandAuthority(c).kind))return 'mutiny-provisional-incumbent-unresolved';
     const switched=applyMutiny(c,m.winner);
     if(switched.reason)return switched.reason;
     return {campaign:switched.state,people:observePeople(c,switched.state,{...p,mutiny:null},'mutiny')};
