@@ -1,0 +1,20 @@
+# POST-27 · Miglioramenti e collaudi
+
+Candidata verificata `351f4dbffb1f88572a30d1f710a2fb7782f495a4` (tree `aed114f5e50e0a6501b511d5a4e7f22ae2a40f84`), da main POST-26 `2f0664c2b921c4d62aa64ce94e69fd46a32e4e48`. Nessun merge, pubblicazione, costo, modifica al bilanciamento, a Firebase operativo o alle Rules.
+
+1. **Compagni demo.** Seguono il giocatore lungo i passaggi visitati e legalmente percorribili; attaccano, si difendono, fuggono o rientrano secondo le opzioni disponibili. Il controllo manuale resta accessibile e l’automatismo è esclusivo della demo. Verificato un compagno sbarcato che segue e rientra senza input, il passaggio a manuale, e la ripresa della campagna.
+2. **Combattimenti.** Rimosse dalle scelte le cure senza scorte sufficienti e quelle a PV pieni. Verificati risoluzione e bersagli simultanei, arrotondamenti e abilità, bonus degli equipaggiamenti, riserva medica, morte, ritirata, rinforzi e round. Nessun criterio inventato per le parità sulle cure concorrenti ancora non specificate.
+3. **Stanze chiuse.** Il simbolo compare soltanto per meccanismi visibili nella mappa conosciuta. Non rivela i collegamenti segreti non scoperti. Verificati specializzazione, azioni legalmente disponibili, passaggi alternativi, rientro e ricompense non ripetibili.
+4. **Eventi automatici.** Banner rosso con allerta, verde con tono favorevole e viola con tono misterioso. Restano descrizione e conseguenze effettive, risorse prima/dopo, durata se applicabile e numero dei personaggi coinvolti. Nomi e PV riservati non sono divulgati. Si prosegue con **OK**, suoni disattivabili, animazione rispettosa di “movimento ridotto”. Le prove della conferma hanno utilizzato veri esiti del motore; le immagini dei tre colori includono fixture controllate.
+5. **Narratore.** Annunci brevi e spiegazioni contestuali distinte. In plancia e singola: **Salta spiegazione**, **Ripeti spiegazione**, **Non spiegare più questo evento**, **Mostra regole**. Le preferenze valgono per la campagna su quel dispositivo; nessuna sincronizzazione tra dispositivi o esportazione. I suoni del banner e il parlato non si sovrappongono intenzionalmente.
+6. **Plancia.** Azioni e testi più leggibili, più spazio al dungeon in orizzontale, zoom e trascinamento mantenuti, pannelli richiudibili. Verificati orientamenti verticale e orizzontale con renderer effettivo, non mockup disegnati.
+7. **Radio planetaria.** Verde se attiva, rossa con testo e allerta se interrotta, neutra senza spedizione. Visibile sulla plancia e sui telefoni; distinta da connessione tecnica e pausa. L'interruzione dura una visita: niente richiami o ritirata generale a distanza, rientro individuale, nessun abbandono dei superstiti. Soglie invariate: 10% ordinari, 25% speciali, verificate con tutte le 100 estrazioni controllate per profilo. Nessun avviso sul tipo di pianeta prima dello sbarco.
+
+## Risultati
+
+- [Collaudo finale in Actions](https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/50511301726): **51/51**, zero salti. 45 test di motore, singola, grafica, narrazione e compatibilità; 6 browser con Auth e RTDB emulati e rete isolata, tra cui demo e multiplayer ordinario da dieci turni fino all’esito, eventi, pause, ripresa e sei telefoni simulati. Verificato il valore della radio sul telefono e sulla plancia nella stessa spedizione.
+- 89 test locali aggiuntivi su F1/F2/F4, catalogo dei 45 casi (S03 resta disattivato), proiezioni e regressioni storiche. Verifiche distinte da quelle CI, con possibili sovrapposizioni di copertura, non da sommare come scenari distinti.
+- Correzioni dopo la prima prova: lettura tardiva del narratore dopo la chiusura dell’autorità locale; indicatore perso nella proiezione ridotta del telefono; script di verifica dei combattimenti ora attende il round confermato prima di ripetere un attacco. Nessuna asserzione rimossa.
+- Nessun tablet/iPhone fisico o timbro vocale reale certificato. Browser, emulatori e sintesi simulata; le schermate grafiche sono catture del browser.
+
+[Immagini e controlli d’integrità](immagini/).
