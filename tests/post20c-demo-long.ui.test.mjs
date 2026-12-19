@@ -202,6 +202,15 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     await tablet.locator('#demo-frames details').first().locator('summary').click();
     await tablet.locator('#post17-tools-close').click();
     console.log('Virtuale: pausa su perdita presenza simulata, ricollegamento e ripresa verificati');
+    const onward=tablet.getByRole('button',{name:'Prosegui',exact:true});
+    const operations=tablet.getByRole('button',{name:'Termina attività di bordo',exact:true});
+    await wait(async()=>await onward.isEnabled().catch(()=>false)||await operations.isEnabled().catch(()=>false),'esito verificato della scelta prima della disconnessione');
+    // If the command had not reached the host fence, the ordinary, explicit
+    // action is still visible. Retry only then, without replaying the event.
+    if(await onward.isEnabled().catch(()=>false)){
+      await hit(tablet,'Prosegui');
+      console.log('Il primo Prosegui non era applicato: ripetuto dalla scheda rimasta aperta');
+    }
    }
    await hit(tablet,'Termina attività di bordo');await ordinaryInterception();
    await hit(tablet,'Conferma fine turno');

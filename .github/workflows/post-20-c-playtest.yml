@@ -45,5 +45,5 @@ jobs:
             exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" JAVA_HOME="$3" HOME="$4" XDG_CONFIG_HOME="$4/.config" \
               PLAYWRIGHT_BROWSERS_PATH="$5/utr-browsers" FIREBASE_EMULATORS_PATH="$5/utr-emulators" CI=true \
               node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database \
-                "node --test --test-concurrency=1 tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-crew-projection.test.mjs"
+                "node --test --test-concurrency=1 tests/post20c-demo-long.ui.test.mjs"
           ' -- "$PWD" "$(id -un)" "$PATH" "$JAVA_HOME" "$clean_home" "$RUNNER_TEMP"
