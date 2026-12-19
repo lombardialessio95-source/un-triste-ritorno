@@ -174,10 +174,12 @@ async function nextAction(tablet,phones,memory){
   }
  }
  for(const phone of phones){
+  const attempts=(memory.optionalAttempts??=new WeakMap());
+  if(attempts.get(phone)===turn)continue;
   const urgent=await priorities(phone,[/^Approva [1-9]{3}$/,/^Sostituzione /,/^Successione militare: /,/^Nomina come sostituto: /,
    /^Suggerisci: Ripara lo scafo$/,/^Suggerisci: Cura l’equipaggio$/,/^Riparazione straordinaria: Ripara lo scafo$/,
    /^Ripara lo scafo$/,/^Cura (?!il nemico).+$/,/^Equipaggia (?:Arma|Armatura|Accessorio) \(/], 'azione utile sul terminale');
-  if(urgent)return urgent;
+  if(urgent)return {...urgent,optionalPhone:phone,optionalTurn:turn};
  }
  if(fuel!==null&&fuel>=8&&!memory.marketDone){
   for(const phone of phones){
@@ -196,6 +198,6 @@ export async function playAvailable({tablet,phones,click,trace,memory}){
  const pick=await nextAction(tablet,phones,memory);if(!pick)return false;
  if(pick.evidence){trace?.({type:'private-objective-rendered',category:'dossier personale visibile'});return false;}
  const done=pick.value===undefined?await click(pick.locator):await pick.locator.fill(pick.value).then(()=>true);
- if(done!==false){if(pick.eventPhone)(memory.eventAttempts??=new WeakMap()).set(pick.eventPhone,pick.decisionScope);if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
+ if(done!==false){if(pick.optionalPhone)memory.optionalAttempts.set(pick.optionalPhone,pick.optionalTurn);if(pick.eventPhone)(memory.eventAttempts??=new WeakMap()).set(pick.eventPhone,pick.decisionScope);if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
  return false;
 }

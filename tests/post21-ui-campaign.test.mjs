@@ -35,9 +35,10 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
  const click=(p,label)=>button(p,label).click({timeout:15000});
  const timeoutAt=begin+timeout;
  const tryClick=async(locator,category)=>{
-  if(!locator||!await locator.isVisible()||!await locator.isEnabled())return false;
+  const available=async()=>!!locator&&await locator.isVisible().catch(()=>false)&&await locator.isEnabled({timeout:200}).catch(()=>false);
+  if(!await available())return false;
   try { await locator.click({timeout:2000}); }
-  catch(e) {if(!await locator.isVisible()||!await locator.isEnabled())return false;throw e;}
+  catch(e) {if(!await available())return false;throw e;}
   if(typeof category==='string')trace({type:'action',category});
   return true;
  };
@@ -63,7 +64,9 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
    p.on('dialog',d=>{
     const launch=p===tablet&&d.message()==='Inviare la squadra selezionata sul pianeta?';
     if(launch)trace({type:'dialog',category:'conferma invio spedizione'});
-    return launch||/ritir|rientr|confermi|conferma|proseguire/i.test(d.message())?d.accept():d.dismiss();
+    const close=p===tablet&&d.message()==='Chiudere la partita su tutti i telefoni? Quando tornerai ripartirai dall’ultimo salvataggio.';
+    if(close)trace({type:'dialog',category:'conferma chiusura per prova di ripresa'});
+    return launch||close||/ritir|rientr|confermi|conferma|proseguire/i.test(d.message())?d.accept():d.dismiss();
    });
    p.on('pageerror',e=>errors.push(e.name));
    return p;
