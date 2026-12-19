@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.14 | 19 dicembre 2026 | POST-19 invariato. Lista modifiche future.
+Revisione 3.15 | 19 dicembre 2026 | POST-26 pubblicata. POST-27 definita dal proprietario, in attesa di riscontro.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1775,3 +1775,35 @@ Il proprietario sceglie la seconda soluzione. Questa decisione sostituisce nella
 
 ## Revisione 3.14 — CONTROLLO TR — Lista modifiche future, fuori da POST-19
 - F01 — Ammutinamento. Il proprietario richiede di saltare la votazione di ammutinamento nel primo turno della campagna. Evitare anche la domanda preliminare di avvio della procedura in quel turno. Dal secondo turno applicare le regole ordinarie. Riferirsi al turno della campagna, non alla prima mano di ogni serata o alla riapertura di un salvataggio. Conservare le altre votazioni. Da trattare in un incarico successivo. Nessuna modifica al mandato POST-19 della 3.13.
+
+## Revisione 3.15 — 19 dicembre 2026 — Raccordo POST-19–26 e mandato POST-27
+
+Aggiornamento documentale richiesto dal proprietario. Per la prossima sessione di CONTROLLO, distinguere le pubblicazioni dalle prove di laboratorio. Le note precedenti restano storiche. Questa registrazione non cambia l'assegnazione dei ruoli.
+
+### Stato pubblicato
+
+- POST-19 ha introdotto la plancia condivisa e i terminali personali. Per gli eventi e i collaudi successivi consultare [POST-20-C](POST-20/COLLAUDO-20-C.md) e [POST-21](POST-21/RAPPORTO.md). Le tre campagne concluse in POST-21 sono finite per esaurimento del carburante.
+- POST-20–22 integrate e pubblicate con PR #24, main 3fdb59385eb8a96650bf125a38d3fae7ad77b6a7. F01 della 3.14 attuata per il primo turno della campagna. Dotazioni Standard, Agevolata, Abbondante e personalizzata alla creazione, senza ricalcolo dei salvataggi. [POST-22](POST-22/RAPPORTO.md), 65 verifiche superate.
+- POST-24, candidata ea7f429e62e04b675fcc819487896ed0f4f0215e, inclusa nella pubblicazione POST-26. Correzioni a conferma del comandante, ritirata, combattimento, ammutinamento e supplenza nelle procedure di bordo. Il proprietario ha approvato la scelta simultanea dei bersagli prima dei danni e l'attesa quando tutti i superstiti sono temporaneamente indisponibili, mantenendo penalità, debiti, scadenze e controlli di sopravvivenza.
+- [POST-24](POST-24/RAPPORTO.md). Riprodotti e superati i sette casi dopo la correzione di un seme del test. A parità di 400 campagne, interruzioni da 113 a 0 e vittorie da 23 a 25. Build e 128 verifiche mirate superate nel run 50479153112. Restano due verifiche storiche di core.test.mjs escluse dal run finale, relative alla dicitura F0-A e all'identificativo Firebase nel sorgente.
+- [POST-26](POST-26/RAPPORTO.md), candidata 07aebe5ad01f38142b16db778b8dce9dd35abfc3. PR #25 integrata su autorizzazione del proprietario. Ultimo checkpoint applicativo pubblicato 2f0664c2b921c4d62aa64ce94e69fd46a32e4e48. Build e deploy Pages riusciti nel [run 50497443873](https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/50497443873). Sito https://lombardialessio95-source.github.io/un-triste-ritorno/ . Accesso diretto al sito non verificato in questa sessione.
+- Nei dungeon il giocatore muove la propria pedina dal telefono e la plancia si aggiorna. Sette miniature distinte, voce disattivabile e meno frequente nei passaggi ordinari. Se Safari nega lo schermo intero, aggiungere alla schermata Home e incollare il link d'invito nell'app. 20/20 prove superate nel run 50496762572. WebKit con profilo iPhone e voce simulata. Restano da valutare iPhone fisico e resa vocale reale.
+
+### Bilanciamento in sospeso
+
+- [POST-23](POST-23/RAPPORTO.md), 002e4d09b4a75251b4c3c9ceac1f982479f0706d. Su 10.477 campagne, 2.656 incomplete. Questi stalli hanno motivato POST-24.
+- [POST-25](https://github.com/lombardialessio95-source/un-triste-ritorno/blob/a8822eeaef9b32a580074ba91bcf5689c3a25c1d/docs/POST-25/RAPPORTO.md), studio separato sul motore POST-24. 16.145 campagne senza blocchi. Migliore conferma con cinque giocatori prudenti, 100 carburante, 50 materiali e 50 scorte mediche, 85 vittorie su 385 (22,1%). Nelle conferme 3.419 sconfitte per equipaggio, 2.282 per carburante e 40 per debito. Nessuna dotazione minima affidabile per il 50%. Dati simulati, nessuna modifica dei preset. Il laboratorio sulle varianti di bilanciamento rimane una proposta senza numero assegnato.
+
+### POST-27 — Mandato predisposto per DOT/Pippo
+
+Il proprietario ha richiesto il prompt unico. Inoltro, avvio e consegna da verificare. Partire da main aggiornato con POST-26, consultare memoria e regolamento, ramo previsto dot/POST-27. Work e GitHub Actions entro le risorse gratuite.
+
+1. In demo i compagni automatici seguono il giocatore durante spostamenti, attacchi, difese, fughe e rientri, rispettando le azioni consentite. Conservare il controllo manuale.
+2. Collaudare i combattimenti rispetto al regolamento, inclusi danni, bersagli, abilità, equipaggiamento, cure, morti, ritirate, rinforzi e risoluzione dei round.
+3. Verificare generazione e accessibilità di stanze chiuse, requisiti di apertura, passaggi segreti, ricompense e rappresentazione sulla mappa.
+4. Per gli eventi automatici mostrare sulla plancia un banner animato con sfondo oscurato. Rosso e sirena breve per i negativi, verde e segnale positivo per i favorevoli, viola e suono misterioso per gli speciali. Titolo, spiegazione, effetti effettivi, valori prima e dopo, personaggi e durata. Attendere OK prima di avanzare. Suoni disattivabili e coordinati con la voce. Evitare duplicazioni alla ripresa e riconnessione.
+5. Il narratore annuncia fasi, turni, votazioni, arrivi, esplorazioni, combattimenti e decisioni. Spiega regole, opzioni e conseguenze quando servono, soprattutto negli eventi decisionali. Distinguere annunci brevi e spiegazioni. Comandi «Salta spiegazione», «Ripeti spiegazione», «Non spiegare più questo evento», «Mostra regole». Conservare le preferenze nella campagna e tutelare i segreti.
+6. Rendere la plancia leggibile e intuitiva, con testi e pulsanti più grandi e indicazioni sulle azioni richieste. In orizzontale sfruttare tutto lo spazio per il dungeon con adattamento automatico, zoom, trascinamento, vista completa e pannelli richiudibili.
+7. Comunicazioni planetarie. Il proprietario non ha visto un avviso chiaro e potrebbe non aver incontrato un pianeta senza segnale. Difetto da accertare. Verificare frequenza, interruzione, limitazioni informative e ripristino. Indicatore permanente verde «Comunicazioni attive» o rosso «Comunicazioni interrotte» su plancia e telefoni. Allerta con spiegazione delle limitazioni in caso di interruzione.
+
+Correggere i bug confermati. Collaudare demo, multiplayer e singola in entrambi gli orientamenti. Preservare regolamento, bilanciamento, dati riservati, sincronizzazione e salvataggi. Nessun costo, modifica Firebase o Rules, merge o pubblicazione autonoma. Consegnare candidata, rapporto sintetico, risultati e immagini. Il proprietario preferisce raccogliere le richieste progressivamente e ricevere al suo via un solo prompt breve copiabile da telefono.
