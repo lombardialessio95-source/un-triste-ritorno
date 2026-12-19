@@ -22,3 +22,7 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
  .post16-local-playing:not([data-mode="single"]){grid-template-rows:auto auto minmax(0,1fr) auto}
  .post16-local-playing #app{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
 }
+/* Feedback is passive. Empty status must not consume space or intercept taps
+   on the galaxy map (reproduced in portrait tablet mode). */
+.post16-local-playing #status{pointer-events:none}
+.post16-local-playing #status:empty{display:none}

@@ -99,6 +99,8 @@ export function applyHostEffect(s:Campaign,e:HostEffect,catalog:Setup['baseHp'])
         const authority=commandAuthority(s);
         if(authority.kind==='pending')return reject(s,authority.question);
         if(authority.kind==='unavailable')return reject(s,'command');
+        // F01: skip both the preliminary consultation and the vote on campaign turn one.
+        if(s.turn===1)return {state:{...s,phase:'emergency'}};
       }
       if(s.phase==='return'&&s.slots.some(x=>x.life==='active'&&x.location!=='ship'))return reject(s,'return-pending');
       return next(s);

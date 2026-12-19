@@ -1,3 +1,4 @@
+import {objectiveInstructions} from './ending-copy.js';
 import { validReducedState } from '../f1/reduced-crew.js';
 import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
@@ -12,9 +13,9 @@ import type { CombatCatalog } from '../f3/combat-expedition.js';
 import { admitBattles, chooseExpeditionBattle, resolveExpeditionBattles } from '../f3/combat-expedition.js';
 import { newPeople, observePeople, peoplePersonal, peoplePublic, reducePeople, enforcePeopleCustody } from '../f4/people-state.js';
 import type { People, PeopleAction, ResolutionCause } from '../f4/people-state.js';
-import { emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
+import { EVENTS, emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
 import { markAct, ordinarySignal, publicSignals } from './local-signals.js';
-import { commandAuthority, crewBallots, participantStatus, replacementOptions, resolveSuccession } from '../f1/crew.js';
+import { commandAuthority, crewBallots, participantStatus, replacementOptions, replaceCrew, resolveSuccession } from '../f1/crew.js';
 import { fullProfession, operational, positive, roles } from '../f1/model.js';
 import type { AdministrativeChange, Campaign, ID, Principal, Setup, Specialty } from '../f1/index.js';
 import type { Choice, PublicRoom } from '../../ui/f5/index.js';
@@ -156,8 +157,40 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  const eventWorld=()=>{const w=now();return {campaign:w.campaign,random:w.random,catalog:w.catalog,events:mod().events};};
  const publicEvent=()=>publicSpaceEvent(eventWorld());
  const privateEvent=(player:ID)=>privateSpaceEvent(eventWorld(),player);
- type EventView=NonNullable<ReturnType<typeof publicEvent>>;
- function isEventDone(e:EventView) {const w=now(),m=mod();return !e.pending&&!m.events.pending&&m.events.encounterTurn===w.campaign.turn;}
+ function isEventDone() {const w=now(),m=mod();return !m.events.pending&&m.events.encounterTurn===w.campaign.turn;}
+ const eventDescriptions:Readonly<Record<string,string>>={
+   D02:'Una proposta di scambio mette in gioco un equipaggiamento e le riserve di carburante.',
+   D03:'La contaminazione costringe l’equipaggio a scegliere a chi affidare la procedura.',
+   D05:'C’è un premio in palio. Il comandante deve decidere a chi assegnarlo o se rinunciare.',
+   D10:'L’equipaggio può offrire carburante per un equipaggiamento. Le offerte si inviano in privato.',
+   D15:'Un ordine può mettere in gioco l’equipaggiamento. Le risposte individuali restano sul telefono.',
+   S01:'Il comandante deve scegliere chi rendere temporaneamente indisponibile.',
+ };
+ const publicEventOptions:Readonly<Record<string,string>>={
+   accept:'Accettare',decline:'Rinunciare',item:'Scegliere l’equipaggiamento',materials:'Prendere i materiali',medical:'Ricevere scorte mediche',
+   pay:'Pagare 4 scorte mediche',detain:'Disporre la detenzione',fuel:'Prendere il carburante',supplies:'Prendere le scorte',
+   order:'Dare l’ordine',chase:'Inseguire i pirati',retreat:'Interrompere l’inseguimento',
+ };
+ function publicEncounter(){
+   const w=now(),m=mod();
+   if(w.destination!=='event'||!['encounter','terminal'].includes(w.campaign.phase)||m.events.encounterTurn!==w.campaign.turn)return null;
+   const e=publicEvent(),result=!m.events.pending&&e.result?.turn===w.campaign.turn?e.result:null;
+   const entry=e.pending??(result?EVENTS.find(row=>row.id===result.id):null);
+   return {
+     key:entry?.id??null,
+     title:entry?.title??(m.events.pending?'Una decisione è in corso':'Nessun evento da risolvere'),
+     intro:entry?.intro??(entry?eventDescriptions[entry.id]??null:null),
+     options:e.pending?.options.flatMap(option=>{
+       const label=publicEventOptions[option]??w.campaign.slots.find(s=>s.id===option)?.label;
+       return label?[label]:[];
+     })??[],
+     consequence:result?.summary??null,
+     instruction:m.events.pending?'Chi deve rispondere trova la scelta sul proprio telefono. Quando tutte le risposte necessarie sono arrivate, la plancia mostrerà l’esito.':null,
+   };
+ }
+ function replacementsDue(s:Campaign){
+   return s.phase==='opening'&&s.slots.some(x=>x.life==='awaitingReplacement'&&x.diedTurn!==null&&x.diedTurn<s.turn);
+ }
  function boardChoices():Choice[] {
    const w=now(), m=mod(), p=w.campaign.phase, vote=peoplePublic(w.campaign,m.people).mutiny;
    const pending=commandAuthority(w.campaign);
@@ -165,15 +198,17 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    switch(p) {
      case 'boundary':return w.campaign.crewDecisions?.administration?[c('resolveAdmin','Verifica la maggioranza amministrativa')]:
        [c('begin',w.campaign.initialBoundary?'Inizia il primo turno':'Apri il turno seguente')];
-     case 'opening':return [...(w.campaign.slots.some(x=>x.life==='awaitingReplacement')?[c('replacement','Applica le sostituzioni dovute')]:[]),c('step',w.campaign.localSolo?'Prosegui dopo l’apertura':'Vai all’ammutinamento')];
-     case 'mutiny':return w.campaign.localSolo?[c('step','Prosegui senza votazione')]:!vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
+     case 'opening':return replacementsDue(w.campaign)?
+       (replaceCrew(w.campaign,[],setup.baseHp).state===w.campaign?[]:[c('replacement','Applica le sostituzioni dovute')]):
+       [c('step',(w.campaign.localSolo||w.campaign.turn===1)?'Prosegui dopo l’apertura':'Vai all’ammutinamento')];
+     case 'mutiny':return (w.campaign.localSolo||w.campaign.turn===1)?[c('step','Prosegui senza votazione')]:!vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
        [c('mutiny-election','Chiudi le candidature dopo il confronto')]:['passed','retained','elected'].includes(vote.stage)?[c('mutiny-apply','Consolida esito')]:[];
      case 'navigation':case 'terminal':return [];
      case 'encounter':
        if(w.destination==='planet')return !m.exp?[c('planet','Prepara spedizione')]:
          ['closed','declined'].includes(m.exp.status)?[c('step','Concludi incontro')]:
          m.battles.some(b=>b.active.length&&b.active.length===b.choices.length)?[c('round','Risolvi i round pronti')]:[];
-       if(w.destination==='event')return m.events.encounterTurn===w.campaign.turn?[c('step','Concludi evento verificato')]:[c('event','Estrai evento')];
+       if(w.destination==='event')return m.events.encounterTurn!==w.campaign.turn?[c('event','Estrai evento')]:isEventDone()?[c('step','Prosegui')]:[];
        return [c('step','Vai alle attività di bordo')];
      case 'operations':return [c('finish','Termina attività di bordo')];
      case 'passiveIntercept':return w.passive.turn!==w.campaign.turn?[c('passive','Intercetta trasmissione')]:w.passive.waiting||w.challenges.length?[]:[c('step','Vai al rientro')];
@@ -206,7 +241,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        if(p==='encounter'&&w.destination==='planet'&&(!m.exp||!['closed','declined'].includes(m.exp.status)))
          return reason('spedizione non conclusa');
        if(p==='encounter'&&w.destination==='event') {
-         const e=publicEvent();if(!e||!isEventDone(e))return reason('procedura evento non conclusa');
+         if(!isEventDone())return reason('procedura evento non conclusa');
        }
        if(curseDue(w,m))return reason('serve la decisione sulla riparazione straordinaria');
        if(p==='hiddenFuel'&&m.people.hidden&&w.campaign.ship.fuel===0) {
@@ -222,7 +257,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          const advanced=events('advance',null,p);if(advanced)return advanced;
          if(now().campaign.phase==='terminal')return;
        }
-       if(p==='opening'||p==='mutiny'&&w.campaign.localSolo||p==='emergency'||p==='encounter'||p==='passiveIntercept'||p==='return'||
+       if(p==='opening'||p==='mutiny'&&(w.campaign.localSolo||w.campaign.turn===1)||p==='emergency'||p==='encounter'||p==='passiveIntercept'||p==='return'||
          p==='mirrorPenalty'||p==='alienDebt'||p==='hiddenFuel'||p==='expiry')return f1({kind:'complete',step:p});
        return reason('fase');
      }
@@ -238,7 +273,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    const itemLabel=(id:ID)=>{const item=w.catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' ('+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])+')'):'Equipaggiamento';};
    const resources={fuel:'carburante',medical:'scorte mediche',materials:'materiali'};
    const interactions={door:'Apri la porta',machine:'Esamina il macchinario',teleport:'Esamina il teletrasporto',terminal:'Esamina il terminale',signal:'Segui il segnale',contaminated:'Esamina la zona contaminata',trap:'Disinnesca la trappola',prisoner:'Libera il prigioniero',locker:'Apri l’armadietto',merchant:'Parla con il mercante'};
-   const options:Record<string,string>={decline:'Rinuncia',accept:'Accetta',cooperate:'Collabora',betray:'Tradisci',item:'Scegli l’equipaggiamento',materials:'Prendi i materiali',medical:'Usa le scorte mediche',pay:'Paga',detain:'Trattieni',fuel:'Prendi il carburante',supplies:'Prendi le scorte',order:'Dai l’ordine',obey:'Esegui l’ordine',disobey:'Disobbedisci',chase:'Insegui',retreat:'Ritirati',withdraw:'Ritira l’offerta',raise:'Alza l’offerta',repair:'Ripara lo scafo',heal:'Cura l’equipaggio'};
+   const options:Record<string,string>={share:'Condividi l’indizio',keep:'Conserva l’indizio in segreto',decline:'Rinuncia',accept:'Accetta',cooperate:'Collabora',betray:'Tradisci',item:'Scegli l’equipaggiamento',materials:'Prendi i materiali',medical:'Usa le scorte mediche',pay:'Paga',detain:'Trattieni',fuel:'Prendi il carburante',supplies:'Prendi le scorte',order:'Dai l’ordine',obey:'Esegui l’ordine',disobey:'Disobbedisci',chase:'Insegui',retreat:'Ritirati',withdraw:'Ritira l’offerta',raise:'Alza l’offerta',repair:'Ripara lo scafo',heal:'Cura l’equipaggio'};
    const optionLabel=(value:string)=>options[value]??(/^[0-3]$/.test(value)?'Offri '+value+' unità di carburante':name(value));
    const live=w.campaign.slots.find(x=>x.id===slot&&x.controller===player&&x.life==='active'&&!x.unavailable);
    const q=(id:string,label:string)=>all.push(c(id,label));
@@ -269,10 +304,13 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    if(p==='encounter'&&ev) {
      for(const id of ev.substitutes)q('eventAppoint:'+id,'Nomina come sostituto: '+name(id));
      for(const option of ev.consult)q('eventConsult:'+option,'Suggerisci: '+optionLabel(option));
-     for(const option of ev.choice) {
+     // An initial bid and a nomination can bind to a specific active personaggio.
+     // Do not show a general choice the engine would reject as character-required.
+     const needsCharacter=ev.ownSlots.length>1&&(ev.id==='D12'||ev.id==='D10'&&m.events.pending?.round===0);
+     for(const option of needsCharacter&&!ev.ownSlots.includes(slot??'')?[]:ev.choice) {
        if(ev.id==='D09'&&option==='detain') {
          for(const id of m.events.pending?.candidates??[])q('eventDetain:'+id,'Detieni '+name(id));
-       } else if(ev.id!=='D08'||option!=='item')q('eventChoose:'+option,optionLabel(option));
+       } else if(ev.id!=='D08'||option!=='item')q('eventChoose:'+option,ev.id==='D08'&&option==='medical'?'Ricevi le scorte mediche':ev.id==='D09'&&option==='pay'?'Paga 4 scorte mediche':optionLabel(option));
      }
      for(const target of ev.targets)q('eventTarget:'+target.slot+':'+target.item.id,'Scegli '+itemLabel(target.item.id)+' di '+name(target.slot));
    }
@@ -293,7 +331,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      if(player===a&&(advised||solitary))for(const opt of curse?['repair','decline']:['repair','heal'])
        q((curse?'curse:':'service:')+opt,(curse?'Riparazione straordinaria: ':'')+optionLabel(opt));
    }
-   if(p==='mutiny'){
+   if(p==='mutiny'&&w.campaign.turn>1){
      const b=peoplePersonal(w.campaign,m.people,player)?.ballots;
      if(b?.stage==='request'&&b.eligible&&b.request===null&&a!==player){q('request:yes','Chiedi ammutinamento');q('request:no','Non chiedere ammutinamento');}
      if(b?.stage==='nominations'&&b.eligible&&live&&!b.nomination)q('nominate','Candida '+live.label);
@@ -494,10 +532,10 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    if(options.length!==1)return;
    const id=options[0]!.id;
    if(p==='mutiny'){
-     if(w.campaign.localSolo&&id==='step'||id==='mutiny-open'||id==='mutiny-apply')return id;
+     if((w.campaign.localSolo||w.campaign.turn===1)&&id==='step'||id==='mutiny-open'||id==='mutiny-apply')return id;
      return;
    }
-   if(p==='encounter'&&id==='event'&&m.events.pending)return;
+   if(p==='encounter'&&w.destination==='event'&&(id==='step'||m.events.pending))return;
    if(p==='encounter'&&['planet','event','round','step'].includes(id))return id;
    if(p==='commanderConfirm'&&id==='unstaffed')return id;
    if(p==='return'&&id==='step')return id;
@@ -637,6 +675,42 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  function publicMessages() {
    const w=now(),m=mod(), lines:{title:string;text:string}[]=[];
    const e=publicEvent();
+   const campaign=w.campaign, decisions=campaign.crewDecisions;
+   const roster=(ids:readonly ID[],done:ReadonlySet<ID>)=>{
+     const entries=campaign.players.filter(player=>ids.includes(player.id));
+     lines.push({title:'Attesa plancia',text:'Risposte ricevute: '+entries.filter(player=>done.has(player.id)).length+'/'+entries.length});
+     for(const player of entries)lines.push({title:'Attesa plancia',text:(done.has(player.id)?'✓ ': '⌛ ')+player.name});
+   };
+   if(replacementsDue(campaign)){
+     const eligible=campaign.players.filter(player=>replacementOptions(campaign,player.id).length>0);
+     const done=new Set(eligible.filter(player=>replacementOptions(campaign,player.id).every(option=>
+       decisions?.replacements.some(entry=>entry.slot===option.slot&&entry.player===player.id))).map(player=>player.id));
+     lines.push({title:'Attesa plancia',text:boardChoices().some(choice=>choice.id==='replacement')?
+       'Sostituzioni obbligatorie: applicale dalla plancia.':'Sostituzioni obbligatorie: completa le scelte sul telefono.'});
+     if(eligible.some(player=>!done.has(player.id)))roster(eligible.map(player=>player.id),done);
+     else if(crewBallots(campaign).some(ballot=>ballot.id.startsWith('replacement:')))
+       lines.push({title:'Attesa plancia',text:'La votazione è in corso sui telefoni.'});
+   }
+   const mutiny=m.people.mutiny;
+   if(campaign.phase==='mutiny'&&mutiny?.turn===campaign.turn){
+     // No participant-level metadata for the secret election or preliminary
+     // request: a tally alone is sufficient and contains no vote values.
+     if(mutiny.stage==='request')lines.push({title:'Attesa plancia',text:'Consultazione: '+mutiny.requests.length+'/'+Math.max(0,mutiny.electorate.length-1)+' risposte.'});
+     if(mutiny.stage==='election')lines.push({title:'Attesa plancia',text:'Votazione: '+mutiny.ballots.length+'/'+mutiny.electorate.length+' risposte.'});
+     if(mutiny.stage==='nominations')lines.push({title:'Attesa plancia',text:'Candidature aperte sui telefoni.'});
+   }
+   if(e.pending){
+     const offer=m.events.pending;
+     // D12/D13 disclosure is deliberately aggregate. Other events may reveal
+     // a private role or decision via the identity or number of participants.
+     if(offer&&(offer.id==='D12'||offer.id==='D13')&&offer.candidates.length>=3)
+       lines.push({title:'Attesa plancia',text:'Risposte ricevute: '+Object.keys(offer.votes).length+'/'+offer.candidates.length});
+     else lines.push({title:'Attesa plancia',text:'Le risposte previste si danno sui telefoni.'});
+   }
+   if(campaign.phase==='commanderConfirm'){
+     const captain=commander(campaign);
+     if(captain)lines.push({title:'Attesa plancia',text:(campaign.players.find(player=>player.id===captain)?.name??'Comandante')+': conferma la fine del turno dal telefono.'});
+   }
    if(e.pending)lines.push({title:e.pending.title,text:'Procedura in corso. Consultare il terminale autorizzato.'});
    if(e.result?.turn===w.campaign.turn)lines.push({title:e.result.title,text:e.result.summary});
    const vote=peoplePublic(w.campaign,m.people).mutiny;
@@ -648,8 +722,11 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  function personalMessages(player:ID) {
    const w=now(),m=mod(),out=(game.personalView(player)?.messages??[]).map((text,index)=>({id:'journal:'+index,title:'Messaggio personale',text}));
    const p=peoplePersonal(w.campaign,m.people,player),e=privateEvent(player);
-   if(e)out.push({id:'event:'+w.campaign.turn+':'+e.id,title:'Evento · terminale',text:e.title});
-   if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:p.objective.objective+(p.objective.target?' · '+p.objective.target:'')});
+   if(e){
+     const intro=EVENTS.find(row=>row.id===e.id)?.intro;
+     out.push({id:'event:'+w.campaign.turn+':'+e.id,title:e.title,text:intro??'Controlla le scelte disponibili sul tuo telefono.'});
+   }
+   if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:objectiveInstructions(p.objective.objective,w.campaign.slots.find(slot=>slot.id===p.objective?.target)?.label)});
    if(p?.card)out.push({id:'card:'+w.campaign.turn,title:'Carta riservata',text:p.card.statement});
    if(personal(player)?.specialWarning)out.push({id:'dungeon:'+w.campaign.turn,title:'Avviso riservato al comandante',text:'Dungeon speciale.'});
    return out;
@@ -670,7 +747,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    equipmentLabel:(id:ID)=>{const item=now().catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' · '+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])):'Equipaggiamento';},
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
-   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,privateExpeditionBrief,
+   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,publicEncounter,personalMessages,publicDungeon,privateExpeditionBrief,
    canPropose,tableControls,tableAction,isTableChoice,publicSignals:()=>publicSignals(now()),
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),

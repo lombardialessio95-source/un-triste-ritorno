@@ -296,6 +296,13 @@ function render() {
       for(const decision of game.boardChoices())surface.append(button(decision.label,()=>run(()=>game.boardAction(decision.id)),game.isPaused()));
 
     }
+    const card=game.publicEncounter();
+    if(card){
+      controls.append(txt('h2',card.title));
+      if(card.intro)controls.append(txt('p',card.intro));
+      if(card.instruction&&!isSingle)controls.append(txt('p',card.instruction));
+      if(card.consequence)controls.append(txt('p',card.consequence));
+    }
     const sound=game.narration();
     if(sound){
       const img=document.createElement('img');img.className='local-art';img.alt='Illustrazione pubblica dell’evento';

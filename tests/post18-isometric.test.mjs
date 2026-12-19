@@ -27,9 +27,7 @@ try{
    const game=startLocal(setup(3,['Ada','Bruno','Carla'],suggest(3),[]),'memory',{seed});
    const location=Object.entries(game.checkpoint().snapshot.galaxy.locations).find(([_,x])=>x==='planet')?.[0];
    if(!location)continue;
-   for(const action of ['begin','step','mutiny-open'])game.boardAction(action);
-   for(const p of ['p1','p2'])game.phoneAction(p,undefined,'request:no');
-   game.boardAction('mutiny-apply');game.continueAutomatic();
+   game.boardAction('begin');game.continueAutomatic();
    if(game.propose('p0',location)||game.boardAction('planet')||game.dispatch('p0',['s0','s2','s3'],0))continue;
    for(const [p,s] of [['p0','s0'],['p1','s2'],['p2','s3']]){
     for(let i=0;i<3;i++){

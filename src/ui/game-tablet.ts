@@ -1,3 +1,6 @@
+import {initialResourcesForm} from './f5/initial-resources-form.js';
+import {endingNames,objectiveName} from '../game/f5/ending-copy.js';
+import type {Objective} from '../game/f4/people-state.js';
 import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
 import type {DungeonAction,DungeonUnit} from './f5/models.js';
 import type {DungeonCamera} from './f5/dungeon-iso.js';
@@ -113,7 +116,7 @@ type PublicControls={
 };
 type PublicSignals={pending:number;status?:'none'|'received'|'decoded'|'failed';operator?:string;
  journal:readonly string[];interception?:'received'|'none'};
-type BoardData={publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
+type BoardData={terminal?:{ending:keyof typeof endingNames;traitor?:{player:string;objective:Objective;achieved:boolean|null}|null}|null;encounter?:{key:string|null;title:string;intro:string|null;options?:readonly string[];consequence:string|null;instruction:string|null}|null;publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
 function drawAdmin(){
@@ -258,6 +261,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const history=el('post19-signals-history'),list=el('post19-signals-log');history.hidden=!signal.journal.length;
   list.replaceChildren(...signal.journal.map(note=>{const li=document.createElement('li');li.textContent=note;return li;}));
  }
+ const procedureStatus=document.createElement('section');
+ procedureStatus.hidden=true;
+ procedureStatus.setAttribute('role','status');
+ procedureStatus.setAttribute('aria-label','Scelte e procedure in attesa');
+ el('post16-next').after(procedureStatus);
+ let currentProcedureStatus='';
  let currentDungeonProjection='',currentBoardProjection='',gameOwner:GameplayWire|undefined;
  let lastControls:PublicControls|undefined,lastControlTurn=-1,lastControlPhase='';
  function drawGame(){
@@ -272,9 +281,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
   if(!el('game-admin').hidden)drawAdmin();
   const next=el('post16-next');next.hidden=!playing;
+  if(!playing)procedureStatus.hidden=true;
   const owner=wire;
   if(!owner||!playing){
-   el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
+   el('post20-event').hidden=true;el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
    el('post17-expedition-info').hidden=true;el('post17-expedition-actions').hidden=true;
    el('post19-launch').hidden=true;drawSignals(undefined,false);el('post17-recovery').hidden=true;
    gameOwner=undefined;delete document.body.dataset.scene;return;
@@ -311,12 +321,25 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const hub=el('post16-main-area');
   if(previousScene!==scene){hub.scrollTop=0;previousScene=scene;}
   document.body.dataset.scene=scene;
+  const encounter=scene==='event'||scene==='end'?p.encounter:null;
+  el('post20-event').hidden=!encounter;
+  const proceed=button('post20-event-continue');
+  const proceedChoice=encounter&&p.choices.find(x=>x.id==='step');
+  proceed.hidden=!proceedChoice;
+  proceed.disabled=!canPlay||!proceedChoice||!!proceedChoice.disabled;
+  proceed.onclick=()=>{if(proceedChoice&&canAct(owner))run(async()=>message(playResult((await owner.host(proceedChoice.id)).status)));};
   const illustration=el<HTMLImageElement>('post17-event-art');
-  const eventKey=p.narration?.key;
-  illustration.hidden=scene!=='event'||typeof eventKey!=='string'||!(/^[PNDS][0-9]{2}$/.test(eventKey));
-  if(!illustration.hidden&&typeof eventKey==='string'){
+  const eventKey=encounter?.key;
+  illustration.hidden=!eventKey||!(/^[PNDS][0-9]{2}$/.test(eventKey));
+  if(!illustration.hidden&&eventKey){
    const art='./local-game/assets/event-'+eventKey.toLowerCase()+'.svg';
    if(illustration.getAttribute('src')!==art)illustration.src=art;
+  }
+  for(const [suffix,content] of [['title',encounter?.title],['intro',encounter?.intro],['options',encounter?.options?.length?'Scelte: '+encounter.options.join(' · '):null],['instruction',encounter?.instruction],['result',encounter?.consequence]]){
+   const part=el('post20-event-'+suffix);
+   part.hidden=!content;
+   const value=content??'';
+   if(part.textContent!==value)part.textContent=value;
   }
   el('post17-scene-title').textContent=sceneTitle[scene];
   el('post17-turn').textContent='Turno '+p.turn;
@@ -324,7 +347,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const brief=el('post17-expedition-brief');
   if(landed){
    const summary='Scafo '+p.ship.hull+' · Carburante '+p.ship.fuel+' · Materiali '+p.ship.materials+' · Scorte mediche '+p.ship.medical;
-   const lines=[summary,...p.messages.slice(-12).map(x=>x.title+': '+x.text)].join('\n');
+   const lines=[summary,...p.messages.filter(message=>message.title!=='Attesa plancia').slice(-12).map(x=>x.title+': '+x.text)].join('\n');
    if(brief.textContent!==lines)brief.textContent=lines;
   }
   drawSignals(p.publicSignals,true);
@@ -335,20 +358,37 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    landed?'Scegli una pedina sulla plancia. Le decisioni riservate restano sui telefoni.':
    p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Attendi la consultazione o la conferma personale del secondo in comando.'):
    controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
+   scene==='event'&&encounter?.instruction?'Attendi le risposte previste.':
    p.phase==='encounter'&&!action?'Controlla sulla plancia la prossima scelta. Le decisioni riservate restano sui telefoni.':
    p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno.':
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
    p.phase==='operations'?'L’equipaggio può agire dai telefoni. Quando ha finito, prosegui dalla plancia.':
    p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
+  const procedureMessages=p.messages.filter(message=>message.title==='Attesa plancia');
+  const procedureKey=JSON.stringify(procedureMessages);
+  procedureStatus.hidden=synchronization==='paused'||!procedureMessages.length;
+  if(procedureKey!==currentProcedureStatus){
+   currentProcedureStatus=procedureKey;
+   const list=document.createElement('ul');
+   for(const message of procedureMessages){const line=document.createElement('li');line.textContent=message.text;list.append(line);}
+   procedureStatus.replaceChildren(list);
+  }
   if(next.textContent!==who)next.textContent=who;
   if(!landed){
+   const ending=p.phase==='terminal'?p.terminal:null;
+   const secret=ending?.traitor;
+   const endingMessages=ending?[{title:'Conclusione',text:endingNames[ending.ending]},
+    {title:'Esito personale',text:secret?
+      (a?.consolidated.players?.find(player=>player.playerId===secret.player)?.name??'Un giocatore')+' · '+objectiveName(secret.objective)+
+      (secret.achieved===true?' · Obiettivo raggiunto':secret.achieved===false?' · Obiettivo non raggiunto':' · Obiettivo non determinato'):
+      'Non c’era un traditore permanente.'}]:[];
    const boardModel={
-    view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,
+    view:'board',title:p.outcome==='victory'?'Esito: Vittoria':p.outcome==='defeat'?'Esito: Sconfitta':'Turno '+p.turn,phase:p.phaseLabel,
     session:{state:synchronization==='paused'?'paused':'active'},
     showGalaxy:['boundary','navigation'].includes(p.phase),
     resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
     galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
-    messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:p.choices,
+    messages:['event','summary','end','trade'].includes(scene)?[...endingMessages,...p.messages.filter(message=>message.title!=='Attesa plancia').slice(-12)]:[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
    } as const satisfies TabletScreen;
    const key=canonical([boardModel,!!route]);
    const host=el('game-board');
@@ -443,7 +483,9 @@ function namesFields(){
   const player=document.createElement('div');player.className='player-entry';player.append(label,field);playerFields.append(player);
  }
 }
+const startingResources=initialResourcesForm(el('initial-resources'));
 function showStep(next:number){
+ startingResources.active(next===3);
  step=next;
  for(const [i,id] of ['step-name','step-count','step-players','step-review'].entries())el(id).hidden=next!==i;
  el('wizard-step').textContent=demo?'Passo '+(step===0?1:step)+' di 3':'Passo '+(step+1)+' di 4';
@@ -633,7 +675,7 @@ async function catalog(preselect?:string){
   draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;el<HTMLSelectElement>('post19-puzzle').value='memory';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;startingResources.reset();el<HTMLSelectElement>('post19-puzzle').value='memory';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
@@ -651,10 +693,12 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
  if(demo&&step===0){showStep(2);return;}
  if(demo&&step===2&&companionNames.some(n=>n.toLowerCase()===filledNames[0]?.toLowerCase())){message('Scegli un nome diverso da quello dei compagni.');return;}
  if(step<3){showStep(step+1);return;}
+ let resources:ReturnType<typeof startingResources.read>;
+ try{resources=startingResources.read();}catch{message('Controlla i valori delle risorse iniziali.');return;}
  run(async()=>{
   const n=Number(count.value),selectedPuzzle=el<HTMLSelectElement>('post19-puzzle').value;
   const puzzle:PuzzleKind=selectedPuzzle==='number'||selectedPuzzle==='symbols'||selectedPuzzle==='logic'?selectedPuzzle:'memory';
-  const p=await prepareGame(filledNames.slice(0,n),undefined,undefined,puzzle,undefined,undefined,crewSelection);
+  const p=await prepareGame(filledNames.slice(0,n),undefined,undefined,puzzle,undefined,undefined,crewSelection,resources);
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);

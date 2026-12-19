@@ -1,3 +1,4 @@
+import { requireInitialResources } from './initial-resources.js';
 import { frozen, getPlayer, positive, roles, stable, validId } from './model.js';
 import type { Campaign, Setup, Slot, ID } from './model.js';
 import { pairs } from './reduced-crew.js';
@@ -48,7 +49,7 @@ function create(setup:Setup,solo:boolean):Campaign {
     check(n>=6 ? rest.every(x=>x===1) : rest.join()===allocation[n]?.join(),'player-distribution');
   }
   return frozen({schema:'utr-f1/1',...(solo?{localSolo:true as const}:{}),...(reduced?{crewFormat:reduced}:{}),id:setup.id,players,slots,turn:1,phase:'boundary',initialBoundary:true,
-    ship:{hull:100,fuel:10,materials:10,medical:10},armory:[],drops:[],personal:[],journal:[],outcome:null});
+    ship:{hull:100,...requireInitialResources(setup.initialResources)},armory:[],drops:[],personal:[],journal:[],outcome:null});
 }
 
 /** Only universally public fields. Tactical state and player secrets are not part of this API. */

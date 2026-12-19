@@ -184,6 +184,7 @@ function hiddenFuel(c:Campaign,p:People,debtNeedsFuel:boolean):PeopleResult {
 }
 export function reducePeople(c:Campaign,p:People,actor:ID|null,a:PeopleAction):PeopleResult {
   if(c.phase==='terminal')return 'terminal';
+  if(c.turn===1&&a.kind.startsWith('mutiny-'))return 'mutiny-context';
   const m=p.mutiny?.turn===c.turn?p.mutiny:null;
   if(c.phase==='mutiny'&&m&&a.kind.startsWith('mutiny-')&&!currentMutiny(c,m))return 'mutiny-roster-changed';
   switch(a.kind) {

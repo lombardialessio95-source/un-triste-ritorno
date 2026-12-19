@@ -1,0 +1,14 @@
+Loopback is the only available interface; no external routes.
+# {"turn":1,"coordinate":"111","status":"consolidato"}
+# {"turn":2,"coordinate":"119","status":"consolidato"}
+# {"turn":3,"coordinate":"141","status":"consolidato"}
+# {"turn":4,"coordinate":"145","status":"consolidato"}
+# {"turn":5,"coordinate":"213","status":"consolidato"}
+# {"turn":6,"coordinate":"215","status":"consolidato"}
+# {"turn":7,"coordinate":"228","status":"consolidato"}
+# {"turn":8,"coordinate":"241","status":"consolidato"}
+# {"turn":9,"coordinate":"281","status":"consolidato"}
+ok 1 - POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vittoria
+ok 2 - three, four and five players: every phone exposes only its merged profile; first-turn and normal voting differ
+ok 3 - a temporary delegate sees the merged character but never inherits the absent player’s secret
+ok 4 - loss of commander at second death preserves the deputy’s combined profession through military succession

@@ -1,3 +1,4 @@
+import type { InitialResources } from '../f1/initial-resources.js';
 import {startLocal,restoreLocal} from './local-session.js';
 import {setup,suggest,specialties,professionLabel,reducedSetup} from './local-config.js';
 import type {Digit,Coordinate,PuzzleKind,PuzzleTiming} from '../f2/index.js';
@@ -12,11 +13,11 @@ type Motor=ReturnType<typeof startLocal>;
 const digits=['1','2','3','4','5','6','7','8','9'] as const;
 const isCoordinate=(v:unknown):v is Coordinate=>typeof v==='string'&&/^[1-9]{3}$/.test(v);
 const string=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160;
-export async function prepareGame(names:readonly string[],holders:readonly string[]|undefined=undefined,focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming,chosenCodes?:readonly string[],crew?:Readonly<{pairs:readonly Pair[];holders?:readonly string[]}>){
+export async function prepareGame(names:readonly string[],holders:readonly string[]|undefined=undefined,focus:readonly Specialty[]=Array.from({length:Math.max(0,names.length-6)},(_,i)=>specialties[i%specialties.length]!),puzzle:PuzzleKind='memory',puzzleTiming?:PuzzleTiming,chosenCodes?:readonly string[],crew?:Readonly<{pairs:readonly Pair[];holders?:readonly string[]}>,initialResources?:InitialResources){
  const campaignId=crypto.randomUUID(),prepared=await prepareRoster(campaignId,names,chosenCodes);
  const roster=prepared.checkpoint.players!;
  const base=(!holders||crew)&&names.length<=5?reducedSetup(names,crew?.pairs,crew?.holders):setup(names.length,names,holders??suggest(names.length),focus);
- const mapped={...base,id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
+ const mapped={...base,...(initialResources===undefined?{}:{initialResources}),id:campaignId,players:roster.map(p=>({id:p.playerId,name:p.name})),
   assignments:base.assignments.map(a=>({...a,holder:roster[Number(a.holder.slice(1))]?.playerId??''}))};
  const motor=startLocal(mapped,puzzle,{epoch:crypto.randomUUID(),seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,...(puzzleTiming?{puzzleTiming}:{})});
  const initial=motor.checkpoint();if(!initial||initial.kind!=='initial')throw Error('Missing initial boundary');
@@ -41,7 +42,7 @@ export class SessionMotor implements GameplayPort{
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),encounter:m.publicEncounter(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  private loyal(player:string,id:string){
   if(!this.demoCaptain||player===this.demoCaptain)return true;

@@ -16,6 +16,7 @@ const hidden:readonly EventId[]=['D04','D08','S08','S09'];
 const council:readonly EventId[]=['D01','D02','D03','D05','D06','D09','D11','D14','S04','S05'];
 const ballots:readonly EventId[]=['D07','D10','D12','D13'];
 const binary=['accept','decline'];
+const itemType=(item:Item)=>({weapon:'un’arma',armor:'un’armatura',accessory:'un accessorio'}[item.slot]);
 const humans=(slots:ReturnType<typeof crew>)=>[...new Set(slots.map(s=>s.controller))].sort();
 const soleOperator=(c:Campaign,player:ID)=>
   leader(c)?.player===player&&humans(crew(c)).length===1;
@@ -162,9 +163,9 @@ function ballotChoice<S>(w:SpaceWorld<S>,o:Offer,player:ID,a:EventChoice):EventR
   if(o.id==='D10'){
     const max=o.round===0?Math.max(...values.map(Number)):o.maximum+1;
     const best=eligible.filter(x=>o.round===0?max>0&&Number(votes[x])===max:votes[x]==='raise');
-    const history=[...o.history,votes], summary=history.map(v=>Object.entries(v).map(([p,a])=>official(p)+': '+a).join(', ')).join(' / ');
+    const history=[...o.history,votes], summary=history.map(v=>Object.entries(v).map(([p,a])=>official(p)+': '+(a==='raise'?'rilancia':a==='withdraw'?'si ritira':a+' carburante')).join(', ')).join(' / ');
     if(!best.length||max>=c.ship.fuel)return finish(w,o.id,'Asta annullata. '+summary);
-    if(best.length===1)return finish(grant(change(w,{fuel:-max}),o.item!,associated[best[0]!]!),o.id,'Asta assegnata. '+summary);
+    if(best.length===1)return finish(grant(change(w,{fuel:-max}),o.item!,associated[best[0]!]!),o.id,'Asta assegnata a '+official(best[0]!)+': '+max+' unità di carburante spese. '+summary);
     return ok(pending(w,{...o,candidates:best,options:['withdraw','raise'],votes:{},actors:associated,history,maximum:max,round:o.round+1}));
   }
   if(o.id==='D12'){
@@ -172,7 +173,7 @@ function ballotChoice<S>(w:SpaceWorld<S>,o:Offer,player:ID,a:EventChoice):EventR
     const maximum=Math.max(...total.map(x=>x.n)), best=total.filter(x=>x.n===maximum);
     const target=best.length===1?getSlot(c,associated[best[0]!.p]!):null;
     const out=target?hp(change(w,{materials:4}),[target],-Math.floor(target.hp/4)):w;
-    return finish(out,o.id,total.map(x=>official(x.p)+': '+x.n).join(', '));
+    return finish(out,o.id,(target?'Designato: '+target.label+'. '+outcome(c,out.campaign):'Parità: nessuno è stato designato.')+' Voti: '+total.map(x=>official(x.p)+': '+x.n).join(', '));
   }
   const yes=values.filter(x=>x==='accept').length;
   return finish(yes===values.length?hp(change(w,{fuel:6}),crew(c),-10):w,o.id,
@@ -226,7 +227,7 @@ export function resolveSpaceEvent<S>(w:SpaceWorld<S>,player:ID,a:EventChoice,cx:
     case 'D03':{const who=o.candidates.find(s=>s!==opt)!;out=timed(w,o.id,2,who);
       summary='Isolato: '+getSlot(c,who)!.label+'.';break;}
     case 'D04':out=opt==='materials'?change(w,{materials:5}):grant(w,o.item!,leader(c)!.slot);
-      summary='Offerta: '+o.item!.id+' oppure cinque materiali. Scelta: '+(opt==='item'?'equipaggiamento.':'materiali.');break;
+      summary='Offerta: '+itemType(o.item!)+' oppure cinque materiali. Scelta: '+(opt==='item'?'equipaggiamento.':'materiali.');break;
     case 'D05':if(!declined){out=grant(w,o.item!,opt);summary='Premio a '+getSlot(c,opt)!.label+'.';}break;
     case 'D06':if(!declined){
       const q=d(1,100);
@@ -239,7 +240,7 @@ export function resolveSpaceEvent<S>(w:SpaceWorld<S>,player:ID,a:EventChoice,cx:
       else {const all=itemsOn(w,crew(c).filter(s=>s.controller!==player&&s.controller!==leader(c)?.player));
         const selected=all.find(x=>x.slot===a.slot&&x.item.id===a.item);if(!selected)return reject('item');
         out=grant(destroy(w,selected.slot,selected.item),o.item!,o.target);
-        summary=getSlot(c,selected.slot)!.label+' ha perso '+selected.item.id+'.';}
+        summary=getSlot(c,selected.slot)!.label+' ha perso '+itemType(selected.item)+'.';}
       break;
     case 'D09':if(opt==='pay'){if(c.ship.medical<4)return reject('medical');out=change(w,{medical:-4});}
       else {if(!a.slot||!o.candidates.includes(a.slot))return reject('character');out=timed(w,o.id,3,a.slot);
@@ -257,7 +258,8 @@ export function resolveSpaceEvent<S>(w:SpaceWorld<S>,player:ID,a:EventChoice,cx:
       break;
     case 'S01':out=timed(w,o.id,d(3,10)*(opt===leader(c)?.slot?2:1),opt);summary=getSlot(c,opt)!.label+' indisponibile.';break;
     case 'S04':return pirates(w,o,a,cx);
-    case 'S05':if(!declined)out=timed(change(w,{fuel:6}),o.id,5);break;
+    case 'S05':if(!declined)out=timed(change(w,{fuel:6}),o.id,5);
+      summary=declined?'Offerta rifiutata. Nessun debito contratto.':'Debito contratto: nove unità di carburante da restituire fra cinque turni.';break;
     case 'S08':if(opt==='share')signals.push({kind:'hint',decoded:true,shareFrom:player});
       else out=grant(w,o.item!,o.target);
       summary=opt==='share'?'Indizio condiviso.':'Un membro custodisce un indizio.';break;

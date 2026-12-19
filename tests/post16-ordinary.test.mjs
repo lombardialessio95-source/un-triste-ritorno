@@ -65,7 +65,7 @@ test('POST-19 · ordinaria: 3 telefoni, doppio comando personale, spedizione int
    await p.goto(link);await p.locator('#phone-seat').selectOption({label:names[i]});await p.locator('#join').click();await hit(tablet,'Conferma '+names[i]);
   }
   await tablet.locator('#begin-managed').click();await hit(tablet,'Inizia il primo turno');
-  for(const p of phones.slice(1)) await hit(p,'Non chiedere ammutinamento');
+
   const coord=await tablet.evaluate(async()=>{
    const db=await new Promise((ok,fail)=>{const r=indexedDB.open('utr-f0-e-a-local-v1',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
    try{
