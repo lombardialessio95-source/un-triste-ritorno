@@ -96,7 +96,7 @@ void import(new URL('../local-game/audio/tablet-voice.mjs',import.meta.url).href
  drawVoice();
 }).catch(()=>{el('voice-status').textContent='Voce non disponibile. Resta il testo della plancia.';});
 function drawVoice(){
- if(!tabletVoice)return;
+ if(!tabletVoice||!scope.active)return;
  const active=m?.active?wire:undefined;
  if(active!==voiceSession){
   if(voiceSession)tabletVoice.reset();
@@ -105,7 +105,7 @@ function drawVoice(){
  const confirmed=active?.confirmedVoice,phase=m?.session.phase;
  if(confirmed||phase==='active')voiceHadGameplay=!!active;
  tabletVoice.update(confirmed,document.visibilityState==='hidden'||!!active&&voiceHadGameplay&&
-  (phase!=='active'||active.failed),a?.ticket.campaignId);
+  (phase!=='active'||active.failed),a?.active?a.ticket.campaignId:undefined);
 }
 document.addEventListener('visibilitychange',drawVoice);
 document.addEventListener('freeze',()=>tabletVoice?.update(undefined,true));
@@ -830,6 +830,6 @@ button('terminate-managed').onclick=()=>run(async()=>{
 document.addEventListener('visibilitychange',()=>{m?.availability(document.visibilityState==='visible');scheduleTableStep();});
 document.addEventListener('freeze',()=>m?.availability(false));
 document.addEventListener('resume',()=>m?.availability(document.visibilityState==='visible'));
-function close(){clearDemoPeers();tabletVoice?.close();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function close(){const voice=tabletVoice;tabletVoice=undefined;voice?.close();clearDemoPeers();device.setKeepAwake(false);wire?.close();playerFields.replaceChildren();el('review-list').replaceChildren();off();if(timer!==undefined)clearTimeout(timer);void m?.close();void a?.close();void scope.close();document.querySelectorAll('button').forEach(b=>b.disabled=true);}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 draw();
