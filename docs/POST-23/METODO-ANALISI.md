@@ -1,0 +1,12 @@
+# Analisi POST-23
+
+Da radice repository: `python3 scripts/post23/analysis.py dati.ndjson --out risultati`. Il programma non esegue campagne e non accede a servizi. Accetta anche più file NDJSON; deduplica riprese identiche e rifiuta i duplicati discordanti. Lo strato preserva fase, equipaggio, politica, condizione, abilità e tutte e tre le risorse. Le metriche numeriche annidate sono appiattite; l'esposizione per turno non equivale a un esperimento causale.
+
+## Protocollo delle fasi
+
+1. Pilot: 20–50 campagne, confrontare simulatore e motore applicativo; profilare tempi, memoria, cap e quota di stati non conclusivi. Non mischiare il pilot con inferenze di calibrazione. Conservare errori e incompleti.
+2. Esplorazione: griglia iniziale di 15 dotazioni × 4 equipaggi × 5 strategie × 32 semi = 9.600 tentativi. Se il pilot consente, aggiungere combinazioni a un asse alla volta, soprattutto con 4–5 giocatori, vicino alle soglie. Riutilizzare coppie seme motore + seme politica tra dotazioni; il flusso RNG può divergere se cambiano le azioni, quindi non promettere eventi identici. Stratificare condizioni e abilità, non fonderle arbitrariamente.
+3. Affinamento: fissare le celle da confermare e i criteri prima di osservare il campione indipendente. Selezionare per ogni soglia celle vicine con evidenza esplorativa, non imporre il tasso. Consegnare più alternative non dominate quando nessuna è univocamente minima. Il minimo globale non può essere dimostrato da una griglia parziale. Le oscillazioni possono essere rumore o effetti reali; evitare di assumere monotonia.
+4. Conferma: almeno 385 esiti indipendenti per cella/equipaggio, usando semi disgiunti da esplorazione/pilot; 1.000 se sostenibile. Il tasso è vittorie/(vittorie+sconfitte), Wilson 95%. Intervallo identificativo senza ipotesi sulla censura: [vittorie/tentativi, 1−sconfitte/tentativi]. Selezione multipla ed esplorazione sono descrittive; gli IC marginali non sono simultanei. Con incertezza o censura sostanziale non certificare la soglia.
+
+Output: riepilogo, metriche e durate per esito, cause, differenze accoppiate per asse, celle Pareto non dominate sopra ogni soglia e SVG con IC. In grafico, la coppia tra parentesi mostra terminali/tentativi. Il fronte usa stime puntuali ed evidenzia separatamente conferma statistica e limite inferiore includendo gli incompleti. La soglia è un limite minimo, non una garanzia di vicinanza al target. Per calibrare, riportare anche la distanza dal bersaglio e la robustezza su 4 e 5 giocatori senza combinare i due strati.

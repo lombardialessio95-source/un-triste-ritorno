@@ -1,0 +1,18 @@
+# POST-23 — Protocollo registrato prima delle campagne
+
+## Obiettivi e disegno
+
+Confrontare le dotazioni iniziali usando il motore della pubblicazione, senza modificare il gioco, e stimare gli esiti ottenibili dal modello di comportamento. Una campagna, non il turno, è l'unità statistica. Analizzare separatamente equipaggi da 3, 4, 5 e 6; le raccomandazioni principali si riferiscono a 4 e 5 giocatori e alla politica adattiva, non a una media indistinta. Le difficoltà obiettivo sono 20%, 35%, 50%, 70% e 85%.
+
+1. **Pilot**: 40 campagne, due per ogni combinazione strategia/equipaggio, su dotazioni distribuite. Riportare esiti, tempi, memoria e ragioni di interruzione. Correggere il banco prima di valutare il bilanciamento se non esegue un passaggio legale o legge dati oltre la vista del ruolo. Il pilot non fa parte delle conclusioni.
+2. **Esplorazione**: 20 repliche per dotazione × 20 dotazioni × 5 politiche × 4 equipaggi = 8.000 campagne pianificate. Le prime 15 dotazioni sono le richieste; cinque contrasti aggiungono carburante, oppure variano materiali o medicina con le altre risorse fisse. I dati esplorativi non confermano le raccomandazioni. Conservare tutti i risultati, compresi quelli non conclusi.
+3. **Affinamento**: predefinire celle vicine ai bersagli osservabili, includere alternative non dominate e confrontare abilità differenti di decifrazione. Non presumere monotonia: una maggiore dotazione può incoraggiare manovre diverse.
+4. **Conferma**: congelare prima le celle selezionate e l'algoritmo, poi usare la fase conferma con namespace dei semi separato, mirando ad almeno 385 repliche indipendenti per cella e preferibilmente 1.000 quando l'esecuzione lo permette. Non ridefinire la politica guardando la conferma. Se nessuna cella esplorata è credibile per un obiettivo, confermare alcune delle migliori celle e descrivere l'evidenza negativa senza estenderla a tutte le dotazioni non campionate.
+
+Semi del motore e della politica sono distinti; entro fase/equipaggio/replica gli stessi due semi sono riutilizzati nei confronti tra configurazioni. Non trattare le celle accoppiate come repliche indipendenti. Le strategie non ricevono il seme del motore, lo stato grezzo, la destinazione vincente, le stanze non viste o le viste private altrui. Eventuali comunicazioni tra equipaggio passano soltanto per contenuti condivisi legittimamente. Tracciare anomalie di motore separatamente da lacune del simulatore e da vere sconfitte.
+
+## Interpretazione
+
+Tutte le tabelle distinguono vittorie, sconfitte, incomplete e errori. Oltre all'intervallo Wilson al 95% sugli esiti terminali, mostrare l'intervallo di identificazione sul totale dei tentativi: tutte le incomplete/errori perdenti oppure tutte vincenti. Con molte incomplete, una stima condizionale non può suggerire una difficoltà affidabile. Un massimo tecnico di turni/azioni è censura, non una regola di gioco. Per i contrasti accoppiati riportare quante coppie hanno due esiti terminali e la differenza di vittorie stimata su quelle coppie.
+
+Le minime dotazioni plausibili si presentano come frontiera di Pareto (nessun costo uguale presunto per carburante, materiali e scorte); una percentuale stimata vicina al bersaglio non dimostra l'uguaglianza. Per una raccomandazione pratica considerare ±5 punti come fascia orientativa, non come prova di equivalenza, e riportare in ogni caso intervallo e numerosità. Confronti per presenza di traditore, eventi, disponibilità delle professioni e incontri sono descrittivi se non manipolati con una configurazione autorizzata; non dare interpretazione causale senza confronto valido. Il modello non misura il tasso di vittoria di gruppi umani.
