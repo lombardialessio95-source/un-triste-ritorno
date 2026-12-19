@@ -31,7 +31,9 @@ if(!invited&&isStandaloneDisplay()){
    const target=new URL(location.href);
    target.search=url.searchParams.get('demo')==='1'?'?demo=1':'';
    target.hash=url.hash;
-   location.assign(target.href);
+   // A fragment-only navigation would not restart initial invitation loading.
+   history.replaceState(null,'',target.href);
+   location.reload();
   }catch{say('Incolla il link completo che ti ha inviato chi usa il tablet.');field.focus();}
  };
 }
