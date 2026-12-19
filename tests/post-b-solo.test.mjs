@@ -71,7 +71,7 @@ test('POST-11 model: an ordinary event supplies a clue; all four real puzzles ca
  }
 });
 
-test('POST-11 Chromium: complete three turns with combat and events; resume checkpoints offline',async t=>{
+test('POST-20 Chromium: partita singola completa: sbarco, combattimento, eventi, scali, ripresa offline e vittoria al turno 10',async t=>{
  const server=createServer(async(req,res)=>{
    try{
      const path=resolve(folder,'.'+new URL(req.url,'http://127.0.0.1').pathname);
@@ -155,7 +155,7 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
    await page.getByText(title,{exact:true}).first().waitFor();
  }
  async function finishTurn(){
-
+   await hit('Prosegui');
    await hit('Termina attività di bordo');
    await hit('Intercetta trasmissione');await hit('Vai al rientro');
    await hit('Conferma fine turno');
@@ -172,8 +172,56 @@ test('POST-11 Chromium: complete three turns with combat and events; resume chec
  const checkpoint3=await savedTurn();assert.equal(checkpoint3[0],3);assert.notEqual(checkpoint3[1],checkpoint2[1]);
  await page.reload();await hit('Riprendi partita singola');
  assert.deepEqual(await savedTurn(),checkpoint3);
+ for(const [i,coord] of ['121','141','145','213','215','228'].entries()){
+   const turn=4+i;
+   await hit('Apri il turno seguente');
+   await page.getByRole('heading',{name:'Turno '+turn,exact:true}).waitFor();
+   await hit('Settore '+coord[0]);await hit(coord+' · candidata');await hit('Conferma salto');
+   const approach=page.getByRole('button',{name:'Vai alle attività di bordo',exact:true});
+   const operations=page.getByRole('button',{name:'Termina attività di bordo',exact:true});
+   await approach.or(operations).first().waitFor();
+   if(await approach.isVisible())await approach.click();
+   for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro','Conferma fine turno'])await hit(action);
+   await page.getByText('Turno salvato.',{exact:true}).waitFor();
+   assert.equal((await savedTurn())[0],turn);
+   console.log('Turno '+turn+' consolidato dopo scalo a '+coord);
+ }
  await hit('Apri il turno seguente');
- await page.getByRole('heading',{name:'Turno 4',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Turno 10',exact:true}).waitFor();
+ // Coord. controllata dal seme: nessuna modifica al salvataggio, salto dalla plancia.
+ await hit('Settore 8');await hit('899 · candidata');await hit('Conferma salto');
+ await page.getByRole('heading',{name:'Vittoria · Ritorno alla Terra',exact:true}).waitFor();
+ assert.equal((await savedTurn())[0],10);
+ console.log('Vittoria al turno 10, salvataggio terminale confermato');
+ if(process.env.POST20_SOLO_SHOT)await page.screenshot({path:process.env.POST20_SOLO_SHOT,fullPage:true});
+ // Campagna distinta, profilo pulito: collauda anche una fine per esaurimento,
+ // senza cambiare carburante, navigazione o regole attraverso il test.
+ const lossProfile=await browser.newContext({viewport:{width:768,height:1024}});
+ const loss=await lossProfile.newPage();
+ loss.on('pageerror',e=>problems.push(e.message));
+ lossProfile.on('request',r=>traffic.push(r.url()));
+ await loss.addInitScript(()=>{
+   const real=crypto.getRandomValues.bind(crypto);
+   crypto.getRandomValues=xs=>xs instanceof Uint32Array&&xs.length===1?(xs[0]=9,xs):real(xs);
+ });
+ await loss.goto(origin+'/local-game/single.html');
+ await loss.getByLabel('Personaggio').selectOption('security');
+ const press=label=>loss.getByRole('button',{name:label,exact:true}).click({timeout:4000});
+ await press('Crea partita singola');
+ for(const [i,coord] of ['121','141','145','213','215','228','241','281','312','363'].entries()){
+   const turn=i+1;
+   await press(turn===1?'Inizia il primo turno':'Apri il turno seguente');
+   await press('Settore '+coord[0]);await press(coord+' · candidata');await press('Conferma salto');
+   const approach=loss.getByRole('button',{name:'Vai alle attività di bordo',exact:true});
+   const operations=loss.getByRole('button',{name:'Termina attività di bordo',exact:true});
+   await approach.or(operations).first().waitFor();
+   if(await approach.isVisible())await approach.click();
+   for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro','Conferma fine turno'])await press(action);
+   if(turn<10)await loss.getByText('Turno salvato.',{exact:true}).waitFor();
+ }
+ await loss.getByRole('heading',{name:'Sconfitta · Il viaggio finisce qui',exact:true}).waitFor();
+ console.log('Seconda partita: sconfitta al turno 10 senza rifornimento');
+ await lossProfile.close();
  assert.deepEqual(problems,[]);
  assert.deepEqual(traffic.filter(url=>!url.startsWith(origin)||url.includes('/network/')||url.includes('firebase')),[]);
 });

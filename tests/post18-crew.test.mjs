@@ -120,6 +120,7 @@ test('POST-18: snapshot nuovo e classico 3 posti leggibili senza migrazione',asy
 test('POST-18: consultazione obbligatoria senza primo ufficiale, sostituto distinto e nessun salto di fase',async()=>{
  const prepared=await prepareGame(people(3));
  const snap=structuredClone(prepared.checkpoint.domain.snapshot);
+ snap.campaign.initialBoundary=false; // checkpoint at the end of turn one: F01 no longer applies
  const commander=snap.campaign.slots.find(s=>s.role==='commander');
  const officer=snap.campaign.slots.find(s=>s.role==='firstOfficer');
  const replacement=snap.campaign.slots.find(s=>s.role==='engineer');

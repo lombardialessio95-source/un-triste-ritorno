@@ -1,3 +1,4 @@
+import {confirmGameAck} from '../network/phone-game-ack.js';
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
 import {phonePuzzle,type PhoneChallenge} from './f5/phone-puzzle.js';
 import type {PersonalMessage} from './f5/phone-diary.js';
@@ -170,7 +171,14 @@ async function acknowledge(){
  const p=pub,v=priv,transport=t;
  if(!transport||!active||!member||!p||!v||!samePhonePhoto(p,v,readiness?.generation)||acked===p.stamp||ackWriting===p.stamp)return;
  ackWriting=p.stamp;
- try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(active&&member&&t===transport&&samePhonePhoto(pub,p,readiness?.generation)&&samePhonePhoto(priv,v,readiness?.generation)){acked=p.stamp;draw();}}catch{if(pub===p)say('La partita non è ancora pronta sul telefono. Attendi o riprova a collegarti.');}finally{if(ackWriting===p.stamp)ackWriting='';}
+ const current=()=>active&&member&&!closed&&t===transport&&samePhonePhoto(pub,p,readiness?.generation)&&samePhonePhoto(priv,v,readiness?.generation);
+ try{
+  const path=root+'/gameAcks/'+transport.uid;
+  // The write and its retry only represent the same still-current stamp.
+  if(await confirmGameAck(p.stamp,current,()=>bounded(transport.write(path,p.stamp),5000),
+   ()=>readAuthoritative(transport,path,5000))&&current()){acked=p.stamp;draw();}
+ }catch{if(current())say('La partita non è ancora pronta sul telefono. Attendi o riprova a collegarti.');}
+ finally{if(ackWriting===p.stamp)ackWriting='';}
 }
 let receiptFlight:Promise<void>|undefined,receiptAgain=false;
 function reconcile(){

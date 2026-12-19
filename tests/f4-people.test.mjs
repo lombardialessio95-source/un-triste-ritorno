@@ -9,7 +9,7 @@ const campaign=createCampaign({id:'campaign',baseHp,
   players:Array.from({length:3},(_,i)=>({id:'p'+i,name:'User '+i})),
   assignments:roles.map((r,i)=>({id:'s'+i,label:r,role:r,holder:i===0?'p0':i<3?'p1':'p2'}))});
 const makeDraw=(n,min,max)=>({state:n+1,value:min+n%(max-min+1)});
-const host={...campaign,phase:'mutiny'};
+const host={...campaign,phase:'mutiny',turn:2};
 const empty=newPeople(campaign,{between:()=>({state:1,value:2})},0).people;
 test('votes by human, secret electoral ballots, actual definitive swap',()=>{
   const opened=reducePeople(host,empty,null,{kind:'mutiny-open',martial:false});

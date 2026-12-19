@@ -16,7 +16,7 @@ function bench(dual=false,demo=false){
  const choose=(player,id,slot)=>motor.submit(player,request({kind:'choice',id,...(slot?{slot}:{})}));
  const host=(action)=>motor.host(request(typeof action==='string'?{id:action}:action));
  const step=id=>assert.equal(host(id).status,'accepted',id);
- const advance=()=>{step('begin');step('step');step('mutiny-open');for(const p of ppl.slice(1))assert.equal(choose(p,'request:no').status,'accepted');step('mutiny-apply');step('step');};
+ const advance=()=>{step('begin');step('step');step('step');};
  const table=()=>motor.hostView().publicControls;
  const actions=p=>motor.personalView(p)?.choices.flatMap(s=>s.actions)??[];
  return {motor,request,host,choose,step,advance,table,actions};

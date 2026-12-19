@@ -91,9 +91,7 @@ test('POST-B-C: domain combat choices retain identity only within the same open 
  const g=startLocal(setup(3,['Uno','Due','Tre'],suggest(3),[]),'memory',{seed:9});
  const board=id=>assert.equal(g.boardAction(id),undefined,id);
  const action=(p,s,id)=>assert.equal(g.phoneAction(p,s,id),undefined,id);
- board('begin');board('step');board('mutiny-open');
- action('p1',undefined,'request:no');action('p2',undefined,'request:no');
- board('mutiny-apply');board('step');
+ board('begin');board('step');board('step');
  assert.equal(g.propose('p0','111'),undefined);
  board('planet');
  assert.equal(g.dispatch('p0',['s0','s2'],0),undefined);

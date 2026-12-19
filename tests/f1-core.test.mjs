@@ -25,7 +25,8 @@ function open(run,replace=false) {
   complete(run,'opening');
 }
 function arrive(run,{hull=80,fuel=9}={}) {
-  complete(run,'mutiny');complete(run,'emergency');
+  if(run.snapshot().phase==='mutiny')complete(run,'mutiny');
+  complete(run,'emergency');
   yes(host(run,{kind:'arrival',hull,fuel,result:'continuing'}));
   complete(run,'encounter');
 }
@@ -128,7 +129,7 @@ test('rules 122,127,170,175: simultaneous deaths, same stable slots, ordinary an
 });
 
 test('rules 120,128–129: mutiny dispatch atomically swaps roles and other controls, not personal data',()=>{
-  const r=newRun(setup(3),'epoch-a');open(r);
+  const r=newRun(setup(3),'epoch-a');open(r);arrive(r);close(r);open(r);
   yes(host(r,{kind:'privateMessage',recipient:'p2',text:'SEGRETO B'}));
   yes(host(r,{kind:'harm',targets:[{slot:'s3',damage:45,public:false}]}));
   yes(host(r,{kind:'mutinyResolved',candidate:'s3'}));
@@ -163,7 +164,7 @@ test('rules 154,156,164,167: explicit temporary transfer, return and private dat
 test('rules 163,172,174: turn order, victory before debt, all lost only on second death',()=>{
   const won=newRun(setup(),'epoch-a');
   assert.equal(host(won,{kind:'complete',step:'expiry'}).reason,'phase');
-  open(won);complete(won,'mutiny');complete(won,'emergency');
+  open(won);assert.equal(won.snapshot().phase,'emergency');complete(won,'emergency');
   yes(host(won,{kind:'arrival',hull:1,fuel:0,result:'winning'}));
   assert.equal(won.snapshot().outcome,'victory');
   assert.equal(checkpointBoundary(won.snapshot()).kind,'terminal');
@@ -271,4 +272,17 @@ test('a blocked promotion does not roll back a legitimate definitive death',()=>
   assert.equal(find(r,'s0').life,'eliminated');
   assert.equal(commandAuthority(r.snapshot()).question,'Q06');
   assert.equal(host(r,{kind:'resolveSuccession'}).reason,'command-stats');
+});
+
+test('F01: first campaign turn bypasses the consultation; second turn after restore does not',()=>{
+  const first=newRun(setup(),'epoch-a');
+  open(first);
+  assert.equal(first.snapshot().turn,1);
+  assert.equal(first.snapshot().phase,'emergency');
+  assert.equal(host(first,{kind:'complete',step:'mutiny'}).reason,'phase');
+  arrive(first);close(first);
+  const resumed=createRun(first.snapshot(),'epoch-a',hp);
+  open(resumed);
+  assert.equal(resumed.snapshot().turn,2);
+  assert.equal(resumed.snapshot().phase,'mutiny');
 });

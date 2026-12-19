@@ -18,7 +18,7 @@ const f=(v,action)=>v.applyF1(rq(v,action));
 const host=(v,action)=>v.apply(rq(v,action));
 const send=(v,actor,action)=>v.submit(actor,rq(v,action));
 const s=(v,step)=>ok(f(v,{kind:'complete',step}));
-const start=v=>{ok(f(v,{kind:'begin'}));s(v,'opening');s(v,'mutiny');s(v,'emergency');};
+const start=v=>{ok(f(v,{kind:'begin'}));s(v,'opening');if(v.publicView('1').phase==='mutiny')s(v,'mutiny');s(v,'emergency');};
 const enter=(v,destination)=>{ok(send(v,'p0',{kind:'propose',destination}));s(v,'encounter');};
 function close(v) {
   ok(f(v,{kind:'finishOperations'}));ok(host(v,{kind:'passiveIntercept',clue:'passive_'+serial}));
@@ -173,7 +173,7 @@ test('last survivor after first death: only the empty confirmation advances, pau
   const g=a=>game.apply(rq(game,a)), op=(p,a)=>game.submit(p,rq(game,a)), complete=step=>ok(g({kind:'complete',step}));
   function opening(replace=false) {
     ok(g({kind:'begin'}));if(replace)ok(g({kind:'replaceOpening',choices:[]}));
-    complete('opening');complete('mutiny');complete('emergency');
+    complete('opening');if(game.snapshot().phase==='mutiny')complete('mutiny');complete('emergency');
     ok(g({kind:'arrival',result:'continuing',hull:100,fuel:9}));complete('encounter');
   }
   function beforeConfirm(){ok(g({kind:'finishOperations'}));complete('passiveIntercept');complete('return');}

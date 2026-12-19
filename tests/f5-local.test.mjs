@@ -55,8 +55,7 @@ test('POST-06: menu practice mode, one device, real planetary turn and event wit
  await hit('Inizia il primo turno');
 
 
- await surface('p1');await hit('Non chiedere ammutinamento');
- await surface('p2');await hit('Non chiedere ammutinamento');
+ await surface('p1');assert.equal(await page.getByRole('button',{name:'Non chiedere ammutinamento',exact:true}).count(),0);
  await surface('tablet');
  await page.getByRole('button',{name:planet+' · candidata',exact:true}).click();
  await surface('p0');await hit('Proponi '+planet);

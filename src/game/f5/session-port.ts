@@ -41,7 +41,7 @@ export class SessionMotor implements GameplayPort{
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),encounter:m.publicEncounter(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  private loyal(player:string,id:string){
   if(!this.demoCaptain||player===this.demoCaptain)return true;

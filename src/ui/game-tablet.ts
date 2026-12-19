@@ -113,7 +113,7 @@ type PublicControls={
 };
 type PublicSignals={pending:number;status?:'none'|'received'|'decoded'|'failed';operator?:string;
  journal:readonly string[];interception?:'received'|'none'};
-type BoardData={publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
+type BoardData={encounter?:{key:string|null;title:string;intro:string|null;options?:readonly string[];consequence:string|null;instruction:string|null}|null;publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
 function drawAdmin(){
@@ -274,7 +274,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const next=el('post16-next');next.hidden=!playing;
   const owner=wire;
   if(!owner||!playing){
-   el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
+   el('post20-event').hidden=true;el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
    el('post17-expedition-info').hidden=true;el('post17-expedition-actions').hidden=true;
    el('post19-launch').hidden=true;drawSignals(undefined,false);el('post17-recovery').hidden=true;
    gameOwner=undefined;delete document.body.dataset.scene;return;
@@ -311,12 +311,25 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const hub=el('post16-main-area');
   if(previousScene!==scene){hub.scrollTop=0;previousScene=scene;}
   document.body.dataset.scene=scene;
+  const encounter=scene==='event'||scene==='end'?p.encounter:null;
+  el('post20-event').hidden=!encounter;
+  const proceed=button('post20-event-continue');
+  const proceedChoice=encounter&&p.choices.find(x=>x.id==='step');
+  proceed.hidden=!proceedChoice;
+  proceed.disabled=!canPlay||!proceedChoice||!!proceedChoice.disabled;
+  proceed.onclick=()=>{if(proceedChoice&&canAct(owner))run(async()=>message(playResult((await owner.host(proceedChoice.id)).status)));};
   const illustration=el<HTMLImageElement>('post17-event-art');
-  const eventKey=p.narration?.key;
-  illustration.hidden=scene!=='event'||typeof eventKey!=='string'||!(/^[PNDS][0-9]{2}$/.test(eventKey));
-  if(!illustration.hidden&&typeof eventKey==='string'){
+  const eventKey=encounter?.key;
+  illustration.hidden=!eventKey||!(/^[PNDS][0-9]{2}$/.test(eventKey));
+  if(!illustration.hidden&&eventKey){
    const art='./local-game/assets/event-'+eventKey.toLowerCase()+'.svg';
    if(illustration.getAttribute('src')!==art)illustration.src=art;
+  }
+  for(const [suffix,content] of [['title',encounter?.title],['intro',encounter?.intro],['options',encounter?.options?.length?'Scelte: '+encounter.options.join(' · '):null],['instruction',encounter?.instruction],['result',encounter?.consequence]]){
+   const part=el('post20-event-'+suffix);
+   part.hidden=!content;
+   const value=content??'';
+   if(part.textContent!==value)part.textContent=value;
   }
   el('post17-scene-title').textContent=sceneTitle[scene];
   el('post17-turn').textContent='Turno '+p.turn;
@@ -335,6 +348,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    landed?'Scegli una pedina sulla plancia. Le decisioni riservate restano sui telefoni.':
    p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Attendi la consultazione o la conferma personale del secondo in comando.'):
    controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
+   scene==='event'&&encounter?.instruction?'Attendi le risposte previste.':
    p.phase==='encounter'&&!action?'Controlla sulla plancia la prossima scelta. Le decisioni riservate restano sui telefoni.':
    p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno.':
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
@@ -343,12 +357,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   if(next.textContent!==who)next.textContent=who;
   if(!landed){
    const boardModel={
-    view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,
+    view:'board',title:p.outcome==='victory'?'Esito: Vittoria':p.outcome==='defeat'?'Esito: Sconfitta':'Turno '+p.turn,phase:p.phaseLabel,
     session:{state:synchronization==='paused'?'paused':'active'},
     showGalaxy:['boundary','navigation'].includes(p.phase),
     resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
     galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
-    messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:p.choices,
+    messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
    } as const satisfies TabletScreen;
    const key=canonical([boardModel,!!route]);
    const host=el('game-board');
