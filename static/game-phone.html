@@ -15,7 +15,18 @@
   #status { color:#b5c7c9; overflow-wrap:anywhere; }
   #extra { display:grid; justify-items:start; }
   #extra label { max-width:100%; overflow-wrap:anywhere; }
- </style>
+  #extra .phone-puzzle { box-sizing:border-box; width:100%; border:1px solid #536e72; border-radius:.75rem; background:#10191d; padding:.85rem; margin:.6rem 0; }
+  .phone-puzzle h2 { margin:.12rem 0 .45rem; color:#f3efe4; font-size:1.16rem; }
+  .phone-puzzle label { display:grid; gap:.3rem; max-width:15rem; }
+  .phone-puzzle button { min-width:44px; min-height:44px; }
+  .phone-puzzle-tiles { list-style:none; margin:.6rem 0; padding:0; display:flex; flex-wrap:wrap; gap:.4rem; }
+  .phone-puzzle-tiles li { display:grid; place-items:center; min-width:2.5rem; min-height:2.65rem; padding:.18rem .35rem; box-sizing:border-box; border:1px solid #536e72; border-radius:.3rem; background:#092125; color:#a6f2e7; font-weight:700; font-size:1.25rem; }
+  .phone-puzzle-picker,.phone-puzzle-commands { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.55rem; }
+  .phone-puzzle-picker button { font-size:1.22rem; }
+  .phone-puzzle-result { border-left:3px solid #94dfd2; background:#10191d; padding:.6rem; }
+  .f5-phone-notice[hidden],.f5-phone-diary [hidden] { display:none!important; }
+ .terminal-private-brief{margin:.5rem 0;padding:.6rem .8rem;border:1px solid #536e72;border-radius:.6rem;background:#10191d}.terminal-private-brief h2{font-size:1.04rem;margin:.13rem 0}.terminal-private-brief p,.terminal-private-brief ul{margin:.25rem 0}
+</style>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="./art/orbita.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./art/orbita-apple.png">

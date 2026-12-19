@@ -5,18 +5,27 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('dist');
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const evidence=`
  import {openGame as original} from './firebase-sdk.mjs';
  export async function openGame(...args){const result=await original(...args);globalThis.post12proof=result;return result;}
 `;
-test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after authorized dispatch',{timeout:150000},async()=>{
+test('POST-19 · ordinaria: 3 telefoni, doppio comando personale, spedizione interattiva e pausa reale',{timeout:150000},async()=>{
  const server=createServer(async(req,res)=>{
   try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
    res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');
    if(p.endsWith('/network/post12-evidence.mjs'))return res.end(evidence);
+   if(p.endsWith('/game/f5/post19-domain.mjs'))return res.end(`
+    import {prepareGame as real,DOMAIN_VERSION} from './session-port.js';
+    export {SessionMotor,DOMAIN_VERSION} from './session-port.js';
+    import {genesisDomain} from '../../saves/persistent.js';
+    export async function prepareGame(...args){
+      const p=await real(...args),cp=p.checkpoint,snapshot=structuredClone(cp.domain.snapshot);
+      snapshot.effects.dualFrom=0;
+      return {...p,checkpoint:await genesisDomain(cp.campaignId,cp.players,DOMAIN_VERSION,snapshot)};
+    }`);
    const body=await readFile(p);
-   res.end(/\/ui\/game-(tablet|phone)\.js$/.test(p)?String(body).replace('../network/firebase-sdk.mjs','../network/post12-evidence.mjs'):body);
+   res.end(/\/ui\/game-(tablet|phone)\.js$/.test(p)?String(body).replace('../network/firebase-sdk.mjs','../network/post12-evidence.mjs').replace('../game/f5/session-port.js','../game/f5/post19-domain.mjs'):body);
   }catch{res.writeHead(404).end();}
  });
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
@@ -40,7 +49,7 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
   }
   const tc=await context(tabletBrowser,{width:1250,height:850}),pc=await context(phoneBrowser,{width:390,height:844});
   await tc.addInitScript(()=>{const original=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=x=>x instanceof Uint32Array&&x.length===1?(x[0]=9,x):original(x);});
-  tablet=await tc.newPage();const phone=await pc.newPage();
+  tablet=await tc.newPage();tablet.on('dialog',d=>d.accept());const phone=await pc.newPage();
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
 
   await tablet.goto(origin+'/game-tablet.html');await tablet.locator('#choose-new').click();
@@ -68,24 +77,39 @@ test('POST-16 · ordinary tablet and 3 phones open the planet dungeon after auth
   });
   assert.match(coord,/^[1-9]{3}$/);
   await hit(tablet,'Settore '+coord[0]);await hit(tablet,coord+' · candidata');
-  assert.equal(await tablet.getByRole('button',{name:'Conferma salto'}).count(),0);
-  if(coord[0]!=='1')await hit(phone,'Settore '+coord[0]);
-  await hit(phone,coord+' · candidata');await hit(phone,'Conferma rotta');
-  const crew=phone.locator('fieldset.expedition-launch');
+  await hit(tablet,'Conferma salto');
+  const second=phones[1].getByRole('button',{name:'Approva '+coord,exact:true});
+  await second.waitFor();
+  if(process.env.POST19_DUAL_SHOT)await phones[1].screenshot({path:process.env.POST19_DUAL_SHOT,fullPage:true});
+  assert.equal(await phone.getByRole('group',{name:'Settori galattici'}).count(),0);
+  assert.equal(await phone.getByRole('button',{name:'Approva '+coord,exact:true}).count(),0);
+  assert.equal(await phones[2].getByRole('button',{name:'Approva '+coord,exact:true}).count(),0);
+  assert.equal(await tablet.locator('#post19-launch').isHidden(),true,'no launch until the second decision');
+  await second.click();
+  const crew=tablet.locator('#post19-launch fieldset.expedition-launch');
   await crew.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
   assert.equal(await crew.getByRole('button',{name:'Comandante / Medico',exact:true}).getAttribute('aria-pressed'),'true');
-  await crew.getByRole('button',{name:'Invia e sbarca',exact:true}).click();
+  await hit(tablet,'Invia e sbarca');
   const map=tablet.locator('#game-dungeon');
   await map.getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
   await wait(async()=>await map.locator('svg title').filter({hasText:'Equipaggio: Comandante'}).count()===1,'captain on projected map');
+  await hit(tablet,'Scegli Comandante / Medico dall’equipaggio');
+  await wait(async()=>await map.locator('svg [aria-label="Spostati in stanza 2"]').isVisible(),'available neighboring room');
   if(process.env.POST16_ONLINE_SCREENSHOT)await tablet.screenshot({path:process.env.POST16_ONLINE_SCREENSHOT});
-  await hit(phone,'Entra nella stanza 2');await hit(phone,'Entra nella stanza 3');
-  await hit(phone,'Raccogli carburante');await hit(phone,'Entra nella stanza 4');
-  await hit(phone,'Attacca il nemico 1 · 30 PV');await hit(phone,'Attacca il nemico 1 · 10 PV');
-  for(const action of ['Entra nella stanza 3','Entra nella stanza 2','Torna all’ingresso','Rientra sulla nave'])await hit(phone,action);
+  const at=n=>wait(async()=>await map.locator('svg title').filter({hasText:new RegExp('^Stanza '+n+' · Equipaggio: Comandante')}).count()===1,'sbarco nella stanza '+n);
+  await map.locator('svg [aria-label="Spostati in stanza 2"]').click();await at(2);
+  assert.equal(await phone.getByRole('button',{name:'Entra nella stanza 3',exact:true}).count(),0);
+  await hit(tablet,'Entra nella stanza 3');await at(3);
+  await hit(tablet,'Raccogli risorsa');await hit(tablet,'Entra nella stanza 4');await at(4);
+  await hit(tablet,'Attacca il nemico 1');
+  await hit(tablet,'Attacca il nemico 1');
+  for(const [action,n] of [['Entra nella stanza 3',3],['Entra nella stanza 2',2],['Torna all’ingresso',1]]){
+   await hit(tablet,action);await at(n);
+  }
+  await hit(tablet,'Rientra sulla nave');
   await wait(async()=>await map.isHidden(),'captain returned to ship');
   for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro'])await hit(tablet,action);
-  await hit(phone,'Conferma fine turno');
+  await hit(tablet,'Conferma fine turno');
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled(),'end-of-turn checkpoint');
   await phones[2].close();
   await wait(async()=>/in pausa/.test(await tablet.locator('#managed-phase').textContent()),'pause on lost terminal');

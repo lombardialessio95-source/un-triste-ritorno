@@ -71,7 +71,10 @@ export function resumeVoyage<S>(snapshot:Voyage<S>,epoch:ID,settings:VoyageSetti
     const c=w.campaign;
     return {...w,challenges:w.challenges.filter(x=>x!==ch),
       clues:w.clues.map(x=>x.id===ch.clue?{...x,decoded,attemptedTurn:c.turn}:x),
-      campaign:{...c,slots:c.slots.map(x=>x.id===ch.slot?{...x,usedTurn:c.turn}:x)}};
+      campaign:{...c,slots:c.slots.map(x=>x.id===ch.slot?{...x,usedTurn:c.turn}:x),
+        personal:[...c.personal,{recipient:ch.player,text:decoded
+          ?'Decifrazione riuscita. L’indizio è ora nel registro comune.'
+          :'Tentativo di decifrazione non riuscito. L’indizio resta disponibile per un turno successivo.'}]}};
   }
   function answering(ch:Challenge):Challenge {
     const {remainingMs:_old,...rest}=ch;

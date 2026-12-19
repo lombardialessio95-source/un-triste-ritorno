@@ -76,4 +76,14 @@ export const styles = `
 .utr-f5 .f5-iso-hud details>ul{padding-left:1.75rem}
 .utr-f5 .f5-iso-key{margin-right:auto;order:-1;background:#071317e8;color:#f0ebdc;border-radius:.35rem;padding:.26rem .46rem;font-size:.72rem}
 @media(max-width:620px){.utr-f5 .f5-iso-key{display:none}.utr-f5 .f5-iso-title{inset:.45rem auto auto .6rem}}
+.f5-iso-scene [data-reachable=true]{fill:#8debd148;stroke:#a8ffeb;cursor:pointer}
+.f5-iso-scene [data-reachable=true]:hover,.f5-iso-scene [data-reachable=true]:focus-visible{fill:#8debd171;stroke:#fff4ce;outline:none}
+.f5-iso-scene [data-unit][role=button]{cursor:pointer}
+.f5-iso-scene [data-unit][role=button]:focus-visible{outline:none}
+.f5-iso-scene [data-unit][aria-pressed=true] ellipse,.f5-iso-scene [data-unit][role=button]:focus-visible ellipse{fill:#8debd160;stroke:#dcfff8;stroke-width:3}
+.utr-f5 .f5-dungeon-controls{padding:.35rem .5rem;background:#111b20;border-top:1px solid #536e72}
+.utr-f5 .f5-dungeon-controls p{margin:.25rem 0;font-size:.88rem}
+.utr-f5 .f5-dungeon-controls .f5-row{margin:.18rem 0}
+.utr-f5 .f5-dungeon-controls .f5-button{min-height:44px;padding:.3rem .55rem;font-size:.85rem}
+.utr-f5 .f5-dungeon-controls .f5-row:empty{display:none}
 `;

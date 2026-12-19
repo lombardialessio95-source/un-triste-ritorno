@@ -28,7 +28,7 @@
   <div id="step-name"><label for="campaign-name">Nome della campagna</label><input id="campaign-name" maxlength="60" placeholder="Es. Rotta verso casa"></div>
   <div id="step-count" hidden><label for="player-count">Numero di giocatori</label><select id="player-count"></select></div>
   <div id="step-players" hidden><p>Scrivi il nome di ogni persona che gioca.</p><div id="player-fields"></div></div>
-  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><div id="review-crew"></div></div>
+  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><div id="review-crew"></div><details><summary>Opzioni di decifrazione</summary><label for="post19-puzzle">Tipo di minigioco</label><select id="post19-puzzle"><option value="memory">Memoria</option><option value="number">Progressione numerica</option><option value="symbols">Sequenza di simboli</option><option value="logic">Schema logico</option></select></details></div>
   <div class="actions"><button class="primary" type="submit" id="new-campaign">Continua</button><button type="button" id="wizard-back">Indietro</button></div>
  </form>
 </section>
@@ -45,6 +45,11 @@
 <header id="post17-scene-header" hidden><div><small id="post17-turn"></small><h2 id="post17-scene-title"></h2></div>
  <button id="post17-tools-open" type="button" aria-controls="post16-roles" aria-expanded="false">Strumenti</button></header>
 <p id="post16-next" role="status" hidden></p>
+<section id="post19-signals" aria-label="Trasmissioni ordinarie" hidden>
+ <p id="post19-signals-status" role="status"></p>
+ <details id="post19-signals-history" hidden><summary>Diario degli indizi decifrati</summary><ul id="post19-signals-log"></ul></details>
+</section>
+<section id="post19-launch" aria-label="Spedizione" hidden></section>
 <div id="post17-recovery" hidden></div>
 <details id="post17-expedition-info" hidden><summary>Equipaggio, risorse e registro</summary><div id="post17-expedition-brief"></div></details>
 <div id="post17-expedition-actions" hidden></div>

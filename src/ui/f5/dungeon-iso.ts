@@ -1,8 +1,8 @@
 import type {Elements} from './elements.js';
-import type {PublicPath,PublicRoom} from './models.js';
+import type {DungeonAction,DungeonUnit,PublicPath,PublicRoom} from './models.js';
 
 type Point=readonly [number,number];
-export type DungeonCamera={x?:number;y?:number;zoom:number;toolsOpen?:boolean;detailsOpen?:boolean};
+export type DungeonCamera={x?:number;y?:number;zoom:number;toolsOpen?:boolean;detailsOpen?:boolean;selectedSlot?:string};
 const palettes=[
  ['#30454a','#101d22','#596569','#65e8dc','#ff8a43'],
  ['#4c493f','#221d1a','#887458','#f5b566','#65dfcb'],
@@ -16,7 +16,7 @@ const points=(xs:readonly Point[])=>xs.map(([x,y])=>rounded(x)+','+rounded(y)).j
 let mapSerial=0;
 const themeNames=['Avamposto','Relitto orbitale','Laboratorio','Caverne','Rovine'] as const;
 const themePaint:Record<string,number>={base:0,wreck:1,lab:2,caves:3,ruins:4};
-export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],paths:readonly PublicPath[],theme:string,camera:DungeonCamera,signal:AbortSignal){
+export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],paths:readonly PublicPath[],theme:string,camera:DungeonCamera,signal:AbortSignal,units?:readonly DungeonUnit[],onAction?:(unit:DungeonUnit,action:DungeonAction)=>void){
  const {node,wrap,panel,button}=ui;
  const cells=rooms.filter(r=>Number.isSafeInteger(r.column)&&r.column>0&&r.column<=32&&Number.isSafeInteger(r.row)&&r.row>0&&r.row<=32);
  if(!cells.length)return panel(title,node('p','f5-muted','Nessuna stanza esplorabile al momento.'));
@@ -36,7 +36,8 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
  const left=Math.min(...cx)-122,right=Math.max(...cx)+122,top=Math.min(...cy)-106,bottom=Math.max(...cy)+101;
  const bw=right-left,bh=bottom-top;
  const centerX=(left+right)/2,centerY=(top+bottom)/2;
- const map=svg('svg',{role:'img','aria-label':'Mappa di stanze e corridoi noti',tabindex:0});
+ const canPlay=!!(units&&onAction);
+ const map=svg('svg',{role:canPlay?'group':'img','aria-label':'Mappa di stanze e corridoi noti',tabindex:0});
  map.style.cssText='display:block;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab';
  const defs=svg('defs');
  function shade(id:string,stops:readonly string[],radial=false){
@@ -72,25 +73,56 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
   }else{camera.x=undefined;camera.y=undefined;camera.zoom=1;}
   render();
  };
- let drag:{id:number;x:number;y:number}|undefined;
- map.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};map.setPointerCapture(e.pointerId);},{signal});
- map.addEventListener('pointermove',e=>{
-  if(drag?.id!==e.pointerId)return;const rect=map.getBoundingClientRect();
-  const scale=Math.max(scaleX/rect.width,scaleY/rect.height)/camera.zoom;
-  move((drag.x-e.clientX)*scale,(drag.y-e.clientY)*scale);drag.x=e.clientX;drag.y=e.clientY;
+ const pointers=new Map<number,Point>();
+ let drag:{id:number;x:number;y:number;moved:boolean}|undefined, pinch:number|undefined, gesture=false, suppressUntil=0;
+ const capture=(id:number)=>{try{map.setPointerCapture(id);}catch{/* Already lifted. */}};
+ map.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  if(!pointers.size){gesture=false;suppressUntil=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};}
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pointers.size===2){
+   const [a,b]=[...pointers.values()];pinch=Math.hypot(a![0]-b![0],a![1]-b![1]);drag=undefined;gesture=true;
+   for(const id of pointers.keys())capture(id);
+  }
  },{signal});
- for(const type of ['pointerup','pointercancel'] as const)map.addEventListener(type,()=>{drag=undefined;},{signal});
+ map.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch!==undefined&&pointers.size===2){
+   const [a,b]=[...pointers.values()];const next=Math.hypot(a![0]-b![0],a![1]-b![1]);
+   if(next>0&&pinch>0)zoom(next/pinch);
+   pinch=next;
+   return;
+  }
+  if(drag?.id!==e.pointerId)return;
+  if(!drag.moved){
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+   drag.moved=gesture=true;capture(e.pointerId);
+  }
+  const rect=map.getBoundingClientRect();
+  if(rect.width&&rect.height){
+   const scale=Math.max(scaleX/rect.width,scaleY/rect.height)/camera.zoom;
+   move((drag.x-e.clientX)*scale,(drag.y-e.clientY)*scale);
+  }
+  drag.x=e.clientX;drag.y=e.clientY;
+ },{signal});
+ const endPointer=(e:PointerEvent)=>{
+  if(!pointers.delete(e.pointerId))return;
+  if(gesture)suppressUntil=performance.now()+360;
+  if(drag?.id===e.pointerId)drag=undefined;
+  pinch=undefined;
+ };
+ for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)map.addEventListener(type,endPointer,{signal});
+ map.addEventListener('pointerleave',e=>{if(!map.hasPointerCapture(e.pointerId))endPointer(e);},{signal});
  map.addEventListener('keydown',e=>{
   const delta:Record<string,Point>={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]};
   if(delta[e.key]){e.preventDefault();move(...delta[e.key]!);}
   else if(['+','=','-'].includes(e.key)){e.preventDefault();zoom(e.key==='-'?.8:1.25);}
  },{signal});
- let pinch: number|undefined;const pointers=new Map<number,Point>();
- map.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){
-  const [a,b]=[...pointers.values()];pinch=Math.hypot(a![0]-b![0],a![1]-b![1]);drag=undefined;}},{signal});
- map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];const next=Math.hypot(a![0]-b![0],a![1]-b![1]);if(next>0){zoom(next/pinch);pinch=next;}}},{signal});
- for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)map.addEventListener(type,e=>{pointers.delete(e.pointerId);pinch=undefined;drag=undefined;},{signal});
+ function bindMapControl(el:SVGElement,invoke:()=>void){
+  el.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0||performance.now()>=suppressUntil)invoke();},{signal});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();invoke();}},{signal});
+ }
  const index=new Map(cells.filter(r=>r.id!==undefined).map(r=>[r.id,r]));
  const routes=new Set<string>();const adjacent=new Map<PublicRoom,Point[]>();
  const connected=(r:PublicRoom,dx:number,dy:number)=>adjacent.get(r)?.some(p=>p[0]===dx&&p[1]===dy);
@@ -114,6 +146,14 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
  }
  const details=node('details','f5-muted'),descriptions=node('ul','f5-dungeon-summary');
  const labels=svg('g',{'pointer-events':'none','aria-hidden':'true'});
+ const unitControls=new Map<string,SVGElement>(),roomControls=new Map<string,SVGPolygonElement>();
+ const unitLayer=svg('g'),roomLayer=svg('g');
+ const available=(units??[]).filter(u=>index.get(u.room)?.visibility==='known');
+ if(!available.some(u=>u.slot===camera.selectedSlot))camera.selectedSlot=undefined;
+ const selectedUnit=()=>available.find(u=>u.slot===camera.selectedSlot);
+ const roomChoice=(unit:DungeonUnit|undefined,room:string)=>unit?.actions.find(a=>a.room===room&&(a.id.startsWith('move:')||a.id.startsWith('flee:')));
+ const choose=(slot?:string)=>{camera.selectedSlot=slot;paintControls();};
+
  for(const room of [...cells].sort((a,b)=>a.row+a.column-b.row-b.column||a.row-b.row)){
   const [x,y]=cellOrigin(room);const [sx,sy]=iso(x,y);const r=radius;
   const proj=(a:number,b:number,z=0)=>iso(x+a,y+b,z);
@@ -223,7 +263,8 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
     group.append(poly([box[1]!,box[2]!,lid[2]!,lid[1]!],'#66441e',heat),
      poly([box[3]!,box[2]!,lid[2]!,lid[3]!],'#846235',heat),poly(lid,'#b48449',heat));
    }
-   function unit(px:number,py:number,hostile:boolean,n:number){
+   function unit(px:number,py:number,hostile:boolean,n:number,control?:DungeonUnit){
+
     const ring=hostile?'#fa6d68':'#ffc775',suit=hostile?'#74303b':'#9ab6be';
     const [x,y]=proj(px,py);
     const u=svg('g',{transform:`translate(${x} ${y})`,'data-unit':hostile?'enemy':'crew'});
@@ -232,18 +273,37 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
       svg('path',{d:hostile?'M-5 -15l-1 -8 6 2 6 -2 -1 8 -5 3z':'M-5 -21q0 -6 5 -6t5 6v4l-5 4 -5 -4z',fill:paint('steel'),stroke:suit,'stroke-width':1}),
       svg('path',{d:'M-3 -19h6',stroke:ring,'stroke-width':2.2,'stroke-linecap':'round'}));
     if(!hostile)u.append(svg('circle',{cx:5,cy:-12,r:2.1,fill:['#85dfe4','#c1adff','#a6f39c','#ffe59e'][n%4]!}));
-    group.append(u);
+    if(control&&canPlay){
+     u.setAttribute('role','button');u.setAttribute('tabindex','0');u.setAttribute('aria-label','Seleziona '+control.name);
+     const target=svg('rect',{x:-10,y:-27,width:20,height:34,rx:4,fill:'transparent','data-unit-hit':1});
+     u.append(target);
+     unitControls.set(control.slot,u);
+     bindMapControl(u,()=>choose(control.slot));
+     unitLayer.append(u);
+    }else group.append(u);
    }
-   members.slice(0,4).forEach((name,i)=>unit(-29+18*i,18,false,Array.from(name).reduce((a,c)=>a+c.charCodeAt(0),0)));
+   const remaining=available.filter(u=>u.room===room.id);
+   members.slice(0,4).forEach((name,i)=>{
+    const colour=Array.from(name).reduce((a,c)=>a+c.charCodeAt(0),0);
+    const match=remaining.findIndex(u=>u.name===name),control=match<0?undefined:remaining.splice(match,1)[0];
+    unit(-29+18*i,18,false,colour,control);
+   });
    for(let i=0;i<Math.min(6,enemies);i++)unit(-39+15*i,-7,true,i);
 
+  }
+  if(room.id&&canPlay){
+   const id=room.id,hit=poly(plate(-r,-r,r,r),'transparent','transparent',3);
+   hit.setAttribute('data-post19-room',id);hit.setAttribute('data-room-label',label.toLocaleLowerCase('it-IT'));
+   hit.setAttribute('vector-effect','non-scaling-stroke');
+   bindMapControl(hit,()=>{const member=selectedUnit(),action=roomChoice(member,id);if(member&&action)onAction?.(member,action);});
+   roomControls.set(id,hit);roomLayer.append(hit);
   }
   const lx=sx,ly=sy+78;
   labels.append(svg('rect',{x:lx-37,y:ly-10,width:74,height:15,rx:3,fill:'#050a0e',opacity:.93}),
    svg('text',{x:lx,y:ly+1,'text-anchor':'middle',fill:known?'#fff5df':'#a7bac5','font-size':12},label));
   map.append(group);
  }
- map.append(labels);
+ map.append(roomLayer,unitLayer,labels);
  for(const room of cells){
   const members=room.visibility==='known'?(room.occupants??[]):[];
   const name='Stanza '+((room.row-1)*6+room.column);
@@ -268,5 +328,45 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
  const key=node('span','f5-iso-key','Oro: equipaggio · Rosso: nemici · ?: inesplorata');
  hud.append(key);scene.append(hud);
  const heading=node('h2','f5-iso-title',themeNames[variant]);scene.append(heading);
+ const controls=wrap('div','f5-dungeon-controls');
+ const members=wrap('div','f5-row f5-dungeon-members');
+ members.setAttribute('role','group');members.setAttribute('aria-label','Personaggi sulla mappa');
+ const info=node('p','f5-muted');info.setAttribute('aria-live','polite');
+ const actions=wrap('div','f5-row f5-dungeon-actions');
+ actions.setAttribute('role','group');actions.setAttribute('aria-label','Azioni disponibili del personaggio');
+ controls.append(members,info,actions);
+ const memberButtons=new Map<string,HTMLButtonElement>();
+ for(const member of available){
+  const b=button(member.name,()=>choose(member.slot),false);
+  b.setAttribute('aria-label','Scegli '+member.name+' dall’equipaggio');
+  memberButtons.set(member.slot,b);members.append(b);
+ }
+ function paintControls(){
+  const member=selectedUnit();
+  for(const [id,piece] of unitControls)piece.setAttribute('aria-pressed',String(member?.slot===id));
+  for(const [id,b] of memberButtons)b.setAttribute('aria-pressed',String(member?.slot===id));
+  for(const [id,room] of roomControls){
+   const choice=roomChoice(member,id),reachable=!!choice;
+   const verb=choice?.id.startsWith('flee:')?'Fuggi verso la ':'Spostati in ';
+   room.setAttribute('aria-label',verb+(room.getAttribute('data-room-label')??'stanza'));
+   room.setAttribute('data-reachable',String(reachable));
+   room.setAttribute('pointer-events',reachable?'all':'none');
+   if(reachable){room.setAttribute('role','button');room.setAttribute('tabindex','0');room.removeAttribute('aria-hidden');}
+   else{room.removeAttribute('role');room.removeAttribute('tabindex');room.setAttribute('aria-hidden','true');}
+  }
+  info.textContent=member?
+   member.name+' · '+(member.actions.some(a=>a.room)?'Tocca una stanza illuminata oppure scegli un’azione.':
+    member.actions.length?'Scegli un’azione.':'Nessuna azione pubblica disponibile adesso.'):
+   available.length?'Tocca una pedina o scegli un personaggio dall’equipaggio.':'Non ci sono personaggi da muovere al momento.';
+  actions.replaceChildren();
+  if(!member)return;
+  for(const action of member.actions){
+   const b=button(action.label,()=>onAction?.(member,action));b.dataset.dungeonCommand='true';
+   b.disabled=map.closest<HTMLElement>('#game-dungeon')?.dataset.actionsReady==='false';
+   actions.append(b);
+  }
+  actions.append(button('Annulla selezione',()=>choose()));
+ }
+ if(canPlay){paintControls();return wrap('section','f5-panel f5-iso-panel',scene,controls);}
  return wrap('section','f5-panel f5-iso-panel',scene);
 }

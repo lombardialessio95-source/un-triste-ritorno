@@ -3,12 +3,29 @@ import type { Hint } from '../f2/galaxy.js';
 import type { Voyage } from '../f2/index.js';
 import type { Signal, SpaceContext } from '../f4/events.js';
 import { random } from './local-config.js';
+import { fullProfession, supports } from '../f1/model.js';
 type W=Voyage<number>;
 type PrivateHint=Readonly<{recipient:string;hint:Hint;turn:number}>;
 const kinds=['coordinate','prefix','digit'] as const;
 const cache=(w:W)=>(w.modules?.privateHints as readonly PrivateHint[]|undefined)??[];
 const title=(h:Hint)=>h.kind==='coordinate'?'Non è la coordinata '+h.value:
  h.kind==='prefix'?'Non è un prefisso '+h.value:'La cifra '+(h.position+1)+' non è '+h.value;
+/** Ordinary clues only: private event hints live in modules.privateHints and
+ * never influence this projection, its counter, or the public voice cue. */
+export function publicSignals(w:W) {
+ const turn=w.campaign.turn;
+ const pending=w.clues.filter(x=>!x.decoded).length;
+ const passive=w.passive.turn===turn&&w.passive.waiting===null;
+ const intercepted=w.clues.some(x=>x.id==='passive_'+turn);
+ const incoming=w.clues.some(x=>!x.decoded&&(x.id==='passive_'+turn||x.id.startsWith('event_'+turn+'_')));
+ const decoded=w.clues.some(x=>x.decoded&&(x.attemptedTurn===turn||x.id.startsWith('shared_'+turn+'_')||x.id.startsWith('event_'+turn+'_')));
+ const failed=w.clues.some(x=>!x.decoded&&x.attemptedTurn===turn);
+ const status=decoded?'decoded':failed?'failed':incoming?'received':passive?'none':undefined;
+ const available=w.campaign.slots.filter(s=>s.life==='active'&&s.location==='ship');
+ const specialist=available.find(s=>fullProfession(s,'communications'))??available.find(s=>supports(s,'communications'));
+ return {pending,...(status?{status}:{}),...(passive?{interception:intercepted?'received' as const:'none' as const}:{}),
+   ...(pending&&specialist?{operator:specialist.label}:{}),journal:w.clues.filter(x=>x.decoded).map(x=>title(x.hint))};
+}
 export function markAct(w:W):SpaceContext<number> {
  const e=w.effects;
  // This local configuration avoids claiming a final policy if a level cannot produce a clue.
