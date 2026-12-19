@@ -1,0 +1,51 @@
+name: POST-25 · strategie, conferma indipendente
+on:
+  push:
+    branches: [dot/POST-25]
+    paths: ['.github/workflows/post25-confirm.yml']
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: |
+          npm ci --no-audit --no-fund
+          npm run build:core
+          rm -f dist/game-firebase-config.mjs
+      - name: Tests and simulation with network namespace isolated
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          dir="$(mktemp -d)"
+          data="$dir/part.ndjson"
+          dump() {
+            if [[ -s "$data" ]]; then
+              echo "POST25_ROWS $(wc -l < "$data")"
+              sha256sum "$data" | awk '{print "POST25_SHA256",$1}'
+              gzip -n -c "$data" | base64 -w 1900 | sed 's/^/POST25_GZ /'
+            fi
+          }
+          trap dump EXIT
+          sudo unshare --net --fork /bin/bash -euc '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip -4 route)"
+            test -z "$(ip -6 route show default)"
+            cd "$1"; shift
+            if [[ "$4" == 0 ]]; then
+              /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" CI=true node --test tests/post23*.test.mjs tests/post24.test.mjs tests/post25*.test.mjs
+            fi
+            exec /usr/sbin/runuser -u "$1" -- /usr/bin/env -i PATH="$2" HOME="$3" CI=true node scripts/post25/run.mjs --phase confirm --cells docs/POST-25/celle-conferma.json --repeats 385 --shard "$4" --shards 24 --out "$3/part.ndjson" --driver-stamp "$5"
+          ' -- "$PWD" "$(id -un)" "$PATH" "$dir" "$SHARD" "$GITHUB_SHA"

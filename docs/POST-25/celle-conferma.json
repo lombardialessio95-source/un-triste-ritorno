@@ -1,0 +1,155 @@
+[
+  {
+    "crew": 3,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 25,
+      "materials": 15,
+      "medical": 15
+    }
+  },
+  {
+    "crew": 3,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    }
+  },
+  {
+    "crew": 4,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 25,
+      "materials": 15,
+      "medical": 15
+    }
+  },
+  {
+    "crew": 4,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 30,
+      "materials": 15,
+      "medical": 15
+    }
+  },
+  {
+    "crew": 4,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 75,
+      "materials": 30,
+      "medical": 30
+    }
+  },
+  {
+    "crew": 4,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    }
+  },
+  {
+    "crew": 4,
+    "strategy": "esperta",
+    "resources": {
+      "fuel": 30,
+      "materials": 15,
+      "medical": 15
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "esperta",
+    "resources": {
+      "fuel": 15,
+      "materials": 15,
+      "medical": 15
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "esperta",
+    "resources": {
+      "fuel": 40,
+      "materials": 20,
+      "medical": 20
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 40,
+      "materials": 20,
+      "medical": 20
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 75,
+      "materials": 30,
+      "medical": 30
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 50,
+      "medical": 50
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    }
+  },
+  {
+    "crew": 5,
+    "strategy": "random",
+    "resources": {
+      "fuel": 50,
+      "materials": 25,
+      "medical": 25
+    }
+  },
+  {
+    "crew": 6,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 50,
+      "materials": 25,
+      "medical": 25
+    }
+  },
+  {
+    "crew": 6,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 50,
+      "medical": 50
+    }
+  },
+  {
+    "crew": 6,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    }
+  }
+]
