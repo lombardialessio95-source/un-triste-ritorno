@@ -1,0 +1,23 @@
+name: POST-24 verifica isolata
+on:
+  push:
+    branches: ['dot/POST-24']
+    paths: ['.github/workflows/post24-check.yml', 'src/**','tests/post24*.mjs']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node --test tests/core.test.mjs tests/post23*.test.mjs tests/post24*.test.mjs
+      - run: ls tests
+        if: always()
