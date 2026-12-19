@@ -147,10 +147,9 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
     await tablet.locator('#post20-event-result').waitFor();
     await action(tablet,'Prosegui');
    }
-   const approach=button(tablet,'Vai alle attività di bordo');
-   await branch([tablet,'Termina attività di bordo'],[tablet,'Vai alle attività di bordo']);
-   if(trace.at(-1)[2]==='Vai alle attività di bordo')await action(tablet,'Termina attività di bordo');
-   assert.equal(await approach.isVisible().catch(()=>false),false);
+   // The approach command is an automatic host step. Never race it with a
+   // click on a button that correctly disappears while the scene advances.
+   await action(tablet,'Termina attività di bordo');
    await action(tablet,'Intercetta trasmissione');
    const goBack=button(tablet,'Vai al rientro');
    const puzzle=phones[3].getByRole('button',{name:/Decifra l’indizio/}).first();
