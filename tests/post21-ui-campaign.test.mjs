@@ -60,7 +60,11 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
    await context.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:undefined});});
    const p=await context.newPage();
    p.setDefaultTimeout(15000);
-   p.on('dialog',d=>/ritir|rientr|confermi|conferma|proseguire/i.test(d.message())?d.accept():d.dismiss());
+   p.on('dialog',d=>{
+    const launch=p===tablet&&d.message()==='Inviare la squadra selezionata sul pianeta?';
+    if(launch)trace({type:'dialog',category:'conferma invio spedizione'});
+    return launch||/ritir|rientr|confermi|conferma|proseguire/i.test(d.message())?d.accept():d.dismiss();
+   });
    p.on('pageerror',e=>errors.push(e.name));
    return p;
   }
@@ -114,7 +118,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
    const relevant=JSON.stringify(observation);
    if(relevant!==lastSignature){lastSignature=relevant;lastProgress=Date.now();}
    if(Date.now()-lastProgress>35000){
-    trace({type:'blocked',scene:observation.scene,event:observation.event,publicPrompt:observation.prompt,participation:observation.participation,buttons:await publicButtons()});
+    trace({type:'blocked',consolidated:lastConsolidated,feedback:await text(tablet.locator('#campaign-status')),phoneReceiptStates:await Promise.all(phones.map(async p=>{const t=await text(p.locator('#status'));return /non accettata|non inviata|non è partita/.test(t)?'respinta':/Scelta confermata/.test(t)?'confermata':/Scelta inviata/.test(t)?'inviata':/Non so ancora/.test(t)?'incerta':'altro';})),scene:observation.scene,event:observation.event,publicPrompt:observation.prompt,participation:observation.participation,buttons:await publicButtons()});
     assert.fail('Nessuna progressione osservabile per 35 s su '+observation.scene+' al turno '+activeTurn);
    }
    let moved=false;
@@ -168,7 +172,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
      }
     }
    }
-   if(await playAvailable({tablet,phones,click:tryClick,trace,memory,scenario,turn:activeTurn})){lastProgress=Date.now();await sleep(300);continue;}
+   if(await playAvailable({tablet,phones,click:tryClick,trace,memory,scenario,turn:activeTurn})){await sleep(300);continue;}
    if(await tryClick(button(tablet,'Termina attività di bordo'),'termina attività di bordo')){await sleep(350);continue;}
    for(const p of phones){if(await tryClick(button(p,'Conferma fine turno'),'conferma fine turno personale')){moved=true;break;}}
    if(moved){await sleep(350);continue;}

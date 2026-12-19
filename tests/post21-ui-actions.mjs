@@ -156,6 +156,9 @@ async function nextAction(tablet,phones,memory){
   for(const phone of phones){
    const motive=agendas(memory).get(phone), hostile=['saboteur','deserter'].includes(motive);
    const mayRisk=memory.risky&&fuel!==null&&fuel>=4&&/segnale disperato|debito alieno|attacco pirata/i.test(publicTitle);
+   const visibleChoices=await phone.locator('#surface button:visible:enabled').allTextContents();
+   const decisionScope=JSON.stringify([turn,publicTitle,visibleChoices]);
+   if(memory.eventAttempts?.get(phone)===decisionScope)continue;
    const decision=await priorities(phone,[
     ...(mayRisk?['Suggerisci: Accetta','Suggerisci: Insegui','Accetta','Insegui']:[]),
     ...(hostile&&/patto segreto/i.test(publicTitle)?['Tradisci']:[]),
@@ -167,7 +170,7 @@ async function nextAction(tablet,phones,memory){
     /^(Comandante|Primo ufficiale|Ingegnere|Comunicazioni|Medico|Sicurezza)(?: \/ .+)?$/i,
     ...(/verdetto/i.test(publicTitle)?[/^(Ada|Bruno|Carla|Dario|Elena|Fabio)$/]:[])
    ], 'risposta personale all’evento');
-   if(decision)return {...decision,publicTitle};
+   if(decision)return {...decision,publicTitle,eventPhone:phone,decisionScope};
   }
  }
  for(const phone of phones){
@@ -193,6 +196,6 @@ export async function playAvailable({tablet,phones,click,trace,memory}){
  const pick=await nextAction(tablet,phones,memory);if(!pick)return false;
  if(pick.evidence){trace?.({type:'private-objective-rendered',category:'dossier personale visibile'});return false;}
  const done=pick.value===undefined?await click(pick.locator):await pick.locator.fill(pick.value).then(()=>true);
- if(done!==false){if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
+ if(done!==false){if(pick.eventPhone)(memory.eventAttempts??=new WeakMap()).set(pick.eventPhone,pick.decisionScope);if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
  return false;
 }
