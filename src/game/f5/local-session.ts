@@ -753,7 +753,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    const m=mod(),w=now();if(!m.exp)return {rooms:[],paths:[]};
    const map=expeditionPublic(w.campaign,m.exp,ctx(w,m));
    const rooms:PublicRoom[]=map.rooms.map(r=>r.known?
-     {visibility:'known',id:r.id,title:'Stanza '+((r.row-1)*6+r.column),occupants:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.label??'Membro equipaggio'),column:r.column,row:r.row,hint:r.hasResources?'Risorse rilevate':undefined,
+     {visibility:'known',id:r.id,title:'Stanza '+((r.row-1)*6+r.column),occupants:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.label??'Membro equipaggio'),occupantRoles:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.role??'ensign'),column:r.column,row:r.row,hint:r.hasResources?'Risorse rilevate':undefined,
        enemies:Array.from({length:r.enemies},(_,i)=>'Nemico '+(i+1))} as PublicRoom:
      {visibility:'unexplored',id:r.id,column:r.column,row:r.row});
    return {rooms,paths:map.paths};

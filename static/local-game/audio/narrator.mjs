@@ -54,9 +54,9 @@ export function browserAdapter(win=window) {
       catch { return ()=>{}; }
       return ()=>{try { syn.removeEventListener?.('voiceschanged',fn); } catch { /* optional platform listener */ }};
     },
-    say({text,voice,volume,rate,start,end,error}) {
+    say({text,voice,volume,rate,pitch=1,start,end,error}) {
       const u=new win.SpeechSynthesisUtterance(text);
-      u.lang=voice.lang;u.voice=voice;u.volume=volume;u.rate=rate;
+      u.lang=voice.lang;u.voice=voice;u.volume=volume;u.rate=rate;u.pitch=pitch;
       u.onstart=start;u.onend=end;u.onerror=error;
       syn.speak(u);
       return ()=>{u.onstart=null;u.onend=null;u.onerror=null};
@@ -65,18 +65,26 @@ export function browserAdapter(win=window) {
   };
   return boundary;
 }
+// The browser still chooses the timbre. Keep changes in a narrow, natural range.
+const delivery=Object.freeze({
+  intro:[.92,.94], guide:[1.07,1.02], alert:[.96,1.08],
+  event:[.97,1], relief:[1.02,1.06], danger:[.94,.97],
+  victory:[.95,1.07], loss:[.88,.92], test:[.99,1.02],
+});
+const cueFor=key=>key==='OPEN'?'intro':key==='WIN'?'victory':
+  key.startsWith('LOSS_')?'loss':key.startsWith('N')?'danger':key.startsWith('P')?'relief':'event';
 const guides=Object.freeze({
   boundary:'Inizio turno. Apri il turno dalla plancia.',
   opening:'Apertura. Segui i passaggi indicati sulla plancia.',
   mutiny:'Consultazione. Chi è chiamato a votare usi il proprio telefono o il proprio terminale.',
   emergency:'Procedure di bordo. Controlla sulla plancia se l’equipaggio deve intervenire.',
-  navigation:'Il comandante scelga la destinazione sulla mappa e confermi il salto dalla plancia.',
-  encounter:'Arrivo. Se c’è un pianeta, il comandante può inviare la squadra dalla plancia.',
-  expedition:'Esplorazione. Tocca una pedina sulla plancia per muoverla o vedere le azioni disponibili.',
-  combat:'Combattimento. Le azioni pubbliche sono sulla plancia. Controlla il telefono per eventuali scelte riservate.',
+  navigation:'Ponte di comando, rotta da definire. Confermate il salto dalla mappa.',
+  encounter:'Salto concluso. Controllate cosa c’è ad aspettarci.',
+  expedition:'Squadra a terra. Seguite la spedizione sulla mappa.',
+  combat:'Contatto ostile. Equipaggio, ai posti.',
   operations:'Attività di bordo. Le azioni pubbliche sono sulla plancia. Le scelte personali restano sui telefoni.',
   passiveIntercept:'Intercettazione. Segui le indicazioni della plancia.',
-  signalReceived:'Ricevuta una trasmissione cifrata. Chi può decifrarla trova la scelta sul proprio telefono.',
+  signalReceived:'Un segnale nel silenzio. Trasmissione cifrata in arrivo: controllate i terminali.',
   return:'Rientro. Controlla sulla plancia le operazioni ancora da completare.',
   commanderConfirm:'Il comandante confermi la fine del turno dal proprio dispositivo.',
   mirrorPenalty:'Verifica delle conseguenze del viaggio. Controlla la plancia.',
@@ -153,9 +161,9 @@ export class Narrator {
   }
   ingestGuide(turn,phase){
     if(this.device!=='tablet'||!this.epoch||!Number.isSafeInteger(turn)||turn<1||turn>99999||typeof phase!=='string'||!own(guides,phase))return false;
-    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase]});
+    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase],cue:['combat','signalReceived'].includes(phase)?'alert':'guide'});
   }
-  ingest(event) { return this.acceptPublic(publicMessage(event)); }
+  ingest(event) { const msg=publicMessage(event);return this.acceptPublic(msg&&{...msg,cue:cueFor(event.key)}); }
   // This narrow entry takes the actual, already-public event summary from the
   // authoritative UI adapter, never arbitrary transcript fields or private cards.
   ingestSummary(event) {
@@ -164,13 +172,15 @@ export class Narrator {
        !/^[PDNS][0-9]{2}$/.test(event.key)||!own(catalog,event.key)||
        typeof event.text!=='string'||!event.text.trim()||event.text.length>1200)return false;
     return this.acceptPublic({id:JSON.stringify([event.epoch,event.occurrence,event.key,'summary']),
-      epoch:event.epoch,text:event.text});
+      epoch:event.epoch,text:event.text,cue:cueFor(event.key)});
   }
   acceptPublic(msg) {
     if(this.closed || this.suspended || !msg || this.epoch!==msg.epoch || this.seen.has(msg.id) || this.seen.size>=this.limit) return false;
     this.seen.add(msg.id);this.last=msg;
     this.render(msg.text); // always available, never waits for a browser callback
     if(this.enabled && this.device==='tablet' && this.port) {
+      // Keep the newest pending guidance, never bury an event under obsolete instructions.
+      this.queue=this.queue.filter(line=>line.cue!=='guide');
       if(this.queue.length<32){this.queue.push(msg);this.pump();}
       else this.status('Coda piena: l’ultimo messaggio è disponibile come testo.');
     }
@@ -190,7 +200,7 @@ export class Narrator {
     // The test is a static line, not a narrated event; it never enables the
     // automatic queue or replaces the most recent public narration.
     this.cancelActive();this.paused=false;
-    this.speak({text:'Prova voce. La narrazione di Un triste ritorno è pronta.'},voice);
+    this.speak({text:'Prova voce. Ponte di comando, mi ricevete? Bene. Speriamo che valga anche per il motore.',cue:'test'},voice);
     return true;
   }
   speak(it,voice) {
@@ -202,7 +212,8 @@ export class Narrator {
     this.status('Lettura in corso…');
     this.armTimer();
     try {
-      const unbind=this.port.say({text:it.text,voice,volume:this.volume,rate:this.rate,
+      const [pace,pitch]=delivery[it.cue]??delivery.event;
+      const unbind=this.port.say({text:it.text,voice,volume:this.volume,rate:Math.min(2,Math.max(.5,this.rate*pace)),pitch,
         start:safe(()=>{this.active.started=true;this.stopTimer();}),end:done,error:fail});
       if(this.active?.token===token) this.active.unbind=unbind;
       else unbind?.();

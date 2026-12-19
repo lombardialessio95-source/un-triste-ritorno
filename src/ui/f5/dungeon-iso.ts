@@ -13,6 +13,16 @@ const palettes=[
 const iso=(x:number,y:number,z=0):Point=>[(x-y)*.866,(x+y)*.5-z];
 const rounded=(x:number)=>Math.round(x*10)/10;
 const points=(xs:readonly Point[])=>xs.map(([x,y])=>rounded(x)+','+rounded(y)).join(' ');
+// Only an occupant's displayed profession chooses a uniform. No gameplay data.
+const crewStyles = {
+ commander: ['#c03754','M-10 -5l2 -10 6 -4h5l5 4 2 10 -6 3 -4 -7 -4 7z','M-5 -19v-5l5 -3 5 3v5z','M-4 -14h8m-6 2h4'],
+ firstOfficer: ['#3876b0','M-7 -4l1 -11 4 -4h5l4 4 1 11 -3 2 -5 -8 -4 8z','M-6 -19l2 -6h8l2 6z','M-5 -15l5 4 5 -4'],
+ engineer: ['#c78131','M-10 -4v-10l5 -4h9l5 4 1 10 -5 1 -5 -7 -3 7z','M-7 -20v-3l3 -4h8l2 4v3z','M4 -15l4 7m-6 -6l2 -2 3 1'],
+ communications: ['#4e8f74','M-7 -4l2 -12 3 -3h4l4 4 2 10 -5 3 -3 -8 -4 8z','M-5 -20l1 -5h8l2 5 -2 4h-7z','M5 -12h4v-8m-2 -2l2 2 2 -2'],
+ security: ['#70568e','M-12 -4l2 -12 6 -3h8l6 3 2 12 -7 2 -5 -7 -5 7z','M-7 -19v-5l5 -4h4l5 4v5l-7 3z','M5 -15l4 2v5l-4 3 -4 -3v-5z'],
+ medic: ['#d7e8df','M-8 -4l1 -11 5 -4h4l5 4 1 11 -4 2 -4 -8 -4 8z','M-6 -20q0 -6 6 -6t6 6l-4 4h-4z','M4 -13h6m-3 -3v6'],
+ ensign: ['#6c8a9b','M-6 -4l1 -10 3 -5h4l4 5 1 10 -4 2 -4 -8 -3 8z','M-5 -21q0 -6 5 -6t5 6v3l-5 3 -5 -3z','M-3 -14l3 2 3 -2'],
+} as const;
 let mapSerial=0;
 const themeNames=['Avamposto','Relitto orbitale','Laboratorio','Caverne','Rovine'] as const;
 const themePaint:Record<string,number>={base:0,wreck:1,lab:2,caves:3,ruins:4};
@@ -263,16 +273,18 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
     group.append(poly([box[1]!,box[2]!,lid[2]!,lid[1]!],'#66441e',heat),
      poly([box[3]!,box[2]!,lid[2]!,lid[3]!],'#846235',heat),poly(lid,'#b48449',heat));
    }
-   function unit(px:number,py:number,hostile:boolean,n:number,control?:DungeonUnit){
+   function unit(px:number,py:number,hostile:boolean,n:number,control?:DungeonUnit, profession?:keyof typeof crewStyles){
 
-    const ring=hostile?'#fa6d68':'#ffc775',suit=hostile?'#74303b':'#9ab6be';
+    const role=profession&&Object.hasOwn(crewStyles,profession)?profession:'ensign';
+    const [uniform,body,helmet,device]=crewStyles[role];
+    const ring=hostile?'#fa6d68':'#ffc775',suit=hostile?'#74303b':uniform;
     const [x,y]=proj(px,py);
-    const u=svg('g',{transform:`translate(${x} ${y})`,'data-unit':hostile?'enemy':'crew'});
+    const u=svg('g',{transform:`translate(${x} ${y})`,'data-unit':hostile?'enemy':'crew',...(!hostile?{'data-profession':role}:{})});
     u.append(svg('ellipse',{cx:0,cy:0,rx:9,ry:4.7,fill:'#050808',stroke:ring,'stroke-width':1.4}),
-      svg('path',{d:hostile?'M-8 -4l4 -6 -2 -5 6 -3 6 3 -2 5 4 6 -3 3 -4 -6 -2 0 -4 6z':'M-7 -4l2 -10 3 -5h4l3 5 2 10 -3 2 -4 -8 -4 8z',fill:suit,stroke:'#070b0e','stroke-width':1.4}),
-      svg('path',{d:hostile?'M-5 -15l-1 -8 6 2 6 -2 -1 8 -5 3z':'M-5 -21q0 -6 5 -6t5 6v4l-5 4 -5 -4z',fill:paint('steel'),stroke:suit,'stroke-width':1}),
+      svg('path',{d:hostile?'M-8 -4l4 -6 -2 -5 6 -3 6 3 -2 5 4 6 -3 3 -4 -6 -2 0 -4 6z':body,fill:suit,stroke:'#070b0e','stroke-width':1.4}),
+      svg('path',{d:hostile?'M-5 -15l-1 -8 6 2 6 -2 -1 8 -5 3z':helmet,fill:paint('steel'),stroke:suit,'stroke-width':1}),
       svg('path',{d:'M-3 -19h6',stroke:ring,'stroke-width':2.2,'stroke-linecap':'round'}));
-    if(!hostile)u.append(svg('circle',{cx:5,cy:-12,r:2.1,fill:['#85dfe4','#c1adff','#a6f39c','#ffe59e'][n%4]!}));
+    if(!hostile)u.append(svg('path',{d:device,stroke:role==='medic'?'#941c36':'#fff4dd',fill:'none','stroke-width':1.45,'stroke-linecap':'round','stroke-linejoin':'round','data-profession-detail':role}),svg('circle',{cx:5,cy:-12,r:2.1,fill:['#85dfe4','#c1adff','#a6f39c','#ffe59e'][n%4]!}));
     if(control&&canPlay){
      u.setAttribute('role','button');u.setAttribute('tabindex','0');u.setAttribute('aria-label','Seleziona '+control.name);
      const target=svg('rect',{x:-10,y:-27,width:20,height:34,rx:4,fill:'transparent','data-unit-hit':1});
@@ -286,7 +298,7 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
    members.slice(0,4).forEach((name,i)=>{
     const colour=Array.from(name).reduce((a,c)=>a+c.charCodeAt(0),0);
     const match=remaining.findIndex(u=>u.name===name),control=match<0?undefined:remaining.splice(match,1)[0];
-    unit(-29+18*i,18,false,colour,control);
+    unit(-29+18*i,18,false,colour,control,room.visibility==='known'?room.occupantRoles?.[i]:undefined);
    });
    for(let i=0;i<Math.min(6,enemies);i++)unit(-39+15*i,-7,true,i);
 

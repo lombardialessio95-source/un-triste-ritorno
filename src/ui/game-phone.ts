@@ -134,7 +134,7 @@ function draw(){
  mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
  if(data.public.phase==='navigation'||data.public.phase==='encounter'||data.public.phase==='commanderConfirm'){
   const note=document.createElement('p');note.className='terminal-shared-hint';
-  note.textContent=data.public.phase==='navigation'?'La rotta si sceglie sulla plancia. Le eventuali autorizzazioni personali compaiono qui.':'Continua le azioni comuni sulla plancia.';
+  note.textContent=data.public.phase==='navigation'?'La rotta si sceglie sulla plancia. Le eventuali autorizzazioni personali compaiono qui.':data.public.phase==='encounter'?'Quando puoi agire, sposta il tuo personaggio da qui. Le altre azioni comuni restano sulla plancia.':'Continua le azioni comuni sulla plancia.';
   extra.prepend(note);
  }
  const briefing=p.expeditionBrief?.find(x=>x.slot===selected);

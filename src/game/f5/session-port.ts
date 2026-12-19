@@ -44,6 +44,7 @@ export class SessionMotor implements GameplayPort{
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
    sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),encounter:m.publicEncounter(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
+ private isPersonalMovement(slot:string|undefined,id:string){return !!slot&&(/^(?:move|flee):/.test(id)||id==='return');}
  private loyal(player:string,id:string){
   if(!this.demoCaptain||player===this.demoCaptain)return true;
   return !/^(?:request:yes$|nominate$|vote:|reject:|crewVote:[0-9]+:reject$)/.test(id);
@@ -51,7 +52,7 @@ export class SessionMotor implements GameplayPort{
  personalView(player:string){
   const m=this.motor,p=m.personalView(player);if(!p)return null;
   const all=(slot:string|undefined)=>m.phoneChoices(player,slot).filter(c=>this.loyal(player,c.id));
-  const personal=(slot:string|undefined)=>all(slot).filter(c=>!m.isTableChoice(player,slot,c.id));
+  const personal=(slot:string|undefined)=>all(slot).filter(c=>this.isPersonalMovement(slot,c.id)||!m.isTableChoice(player,slot,c.id));
   const parallel=this.demoCaptain&&player!==this.demoCaptain?m.parallelChoices(player):null;
   const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>all(slot).filter(c=>!c.disabled&&
     (!/^(?:attack:|defend$)/.test(c.id)||parallel.has(JSON.stringify([slot??null,c.id]))))
@@ -79,7 +80,7 @@ export class SessionMotor implements GameplayPort{
    switch(a.kind){
     case 'choice':{
      if(!string(a.id)||!this.loyal(player,a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';
-     if(m.isTableChoice(player,slot,a.id)){
+     if(!this.isPersonalMovement(slot,a.id)&&m.isTableChoice(player,slot,a.id)){
        const demoMayAssist=!!this.demoCaptain&&player!==this.demoCaptain&&/^(?:attack:|defend$)/.test(a.id)&&
           m.parallelChoices(player).has(JSON.stringify([slot??null,a.id]));
        if(!demoMayAssist)return 'table-only';

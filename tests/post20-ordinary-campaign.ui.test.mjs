@@ -127,8 +127,16 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
     const at=i=>until(async()=>await map.locator('svg title').filter({hasText:new RegExp('^Stanza '+i+' · Equipaggio: Comandante')}).count()===1,'La miniatura non raggiunge la stanza '+i);
     await at(1);
     await action(tablet,'Scegli Comandante / Medico dall’equipaggio');
-    for(const [label,room] of [['Entra nella stanza 2',2],['Entra nella stanza 3',3]]){
-     await action(tablet,label);await at(room);
+    if(process.env.POST26_ORDINARY_MOVES){
+     const label='Entra nella stanza 2';
+     assert.equal(await button(phones[1],label).count(),0);
+     await action(phones[0],label);
+     await at(2);
+     await action(tablet,'Entra nella stanza 3');await at(3);
+    }else{
+     for(const [label,room] of [['Entra nella stanza 2',2],['Entra nella stanza 3',3]]){
+      await action(tablet,label);await at(room);
+     }
     }
     await action(tablet,'Raccogli risorsa');
     await action(tablet,'Entra nella stanza 4');await at(4);

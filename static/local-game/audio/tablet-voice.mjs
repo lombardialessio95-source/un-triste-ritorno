@@ -1,5 +1,7 @@
 import {Narrator,browserAdapter,italianVoices} from './narrator.mjs';
 
+// Routine accounting still appears on the plancia, but is no longer read out.
+const storyGuides=new Set(['boundary','mutiny','emergency','navigation','encounter','expedition','combat','signalReceived']);
 const endings=new Set(['WIN','LOSS_FUEL','LOSS_HULL','LOSS_CREW','LOSS_DEBT']);
 
 // Only the confirmed, public projection may be passed here; never a player
@@ -28,7 +30,7 @@ export function setupTabletVoice({test,toggle,repeat,online,text,status},win=win
   test.onclick=()=>requestVoice('test');
   if(repeat){repeat.onclick=()=>requestVoice('repeat');repeat.disabled=false;}
   toggle.onclick=()=>{
-    if(narrator.enabled){narrator.disable();}
+    if(narrator.enabled||narrator.voiceDiscovery){narrator.disable();}
     else requestVoice('activate');
   };
   online.onchange=()=>{
@@ -67,7 +69,8 @@ export function setupTabletVoice({test,toggle,repeat,online,text,status},win=win
         const rooms=Array.isArray(view.dungeon)?view.dungeon:[];
         const landed=rooms.some(r=>r?.visibility==='known'&&Array.isArray(r.occupants)&&r.occupants.length);
         const fight=rooms.some(r=>r?.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
-        narrator.ingestGuide(view.turn,view.phase==='encounter'&&landed?(fight?'combat':'expedition'):view.phase);
+        const cue=view.phase==='encounter'&&landed?(fight?'combat':'expedition'):view.phase;
+        if(storyGuides.has(cue))narrator.ingestGuide(view.turn,cue);
       }
       if(view.publicSignals?.status==='received'&&Number.isSafeInteger(view.publicSignals.pending)&&view.publicSignals.pending>0)
         narrator.ingestGuide(view.turn,'signalReceived');

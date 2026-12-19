@@ -183,3 +183,26 @@ test('POST-16: public phase guidance speaks on activation and only once per turn
  assert.match(synthesis.spoken[1].text,/Attività di bordo/);
  controller.close();
 });
+
+test('POST-26: cinematic cues vary delivery, discard stale guides and stop with the existing mute button',()=>{
+ const {controller,nodes,synthesis}=browserFake();
+ synthesis.available=[voice('Italiano')];
+ controller.update(intro('episode'),false);
+ nodes.toggle.onclick();
+ const opening=synthesis.spoken[0];
+ controller.update({epoch:'episode',view:{phase:'navigation',turn:1}},false);
+ controller.update({epoch:'episode',view:{phase:'journal',turn:1}},false);
+ controller.update(event('episode'),false);
+ opening.onend();
+ const publicEvent=synthesis.spoken[1];
+ assert.equal(publicEvent.text,'Tre risorse recuperate.');
+ assert.ok(opening.rate<publicEvent.rate);
+ assert.ok(opening.pitch<publicEvent.pitch);
+ assert.equal(nodes.toggle.textContent,'Disattiva narrazione');
+ nodes.toggle.onclick();
+ assert.equal(nodes.toggle['aria-pressed'],'false');
+ assert.ok(synthesis.cancellations>0);
+ assert.equal(nodes.text.textContent,'Tre risorse recuperate.');
+ assert.equal(publicEvent.onend,null);
+ controller.close();
+});
