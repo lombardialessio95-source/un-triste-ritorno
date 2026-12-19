@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.13 | 19 dicembre 2026 | POST-19 — Azioni pubbliche solo dalla plancia.
+Revisione 3.14 | 19 dicembre 2026 | POST-19 invariato. Lista modifiche future.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1772,3 +1772,6 @@ Il proprietario sceglie la seconda soluzione. Questa decisione sostituisce nella
 - Solo tablet per rotta, invio spedizione, movimento delle pedine, esplorazione, raccolta, interazioni e azioni di combattimento pubbliche. Eliminare i pulsanti duplicati sul telefono quando il percorso sulla plancia è verificato. Il telefono può indicare «Continua sulla plancia» senza richiedere un secondo tocco.
 - Telefono per scheda, inventario, messaggi personali, votazioni, scelte riservate o simultanee coperte, minigiochi e autorizzazioni personali previste dal regolamento, inclusa la seconda decisione nel Doppio comando. Se la disponibilità di una scelta rivela un segreto, mantenerla privata. Conservare accesso, riconnessione e comandi di servizio. Nessun obbligo di telefono nella singola locale.
 - Verificare che ogni azione resti raggiungibile sul dispositivo previsto, senza duplicati o blocchi. Mantenere protezioni contro doppio tocco, ritrasmissioni e conflitti con automazioni. Restano valide le altre direttive POST-19.
+
+## Revisione 3.14 — CONTROLLO TR — Lista modifiche future, fuori da POST-19
+- F01 — Ammutinamento. Il proprietario richiede di saltare la votazione di ammutinamento nel primo turno della campagna. Evitare anche la domanda preliminare di avvio della procedura in quel turno. Dal secondo turno applicare le regole ordinarie. Riferirsi al turno della campagna, non alla prima mano di ogni serata o alla riapertura di un salvataggio. Conservare le altre votazioni. Da trattare in un incarico successivo. Nessuna modifica al mandato POST-19 della 3.13.
