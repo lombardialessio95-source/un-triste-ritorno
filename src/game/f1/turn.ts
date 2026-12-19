@@ -107,6 +107,11 @@ export function applyHostEffect(s:Campaign,e:HostEffect,catalog:Setup['baseHp'])
     }
     case 'continueUnstaffed': {
       if(s.phase!=='commanderConfirm'||s.outcome||commandAuthority(s).kind!=='unavailable')return reject(s,'command');
+      // No acting officer can sign. Keep all normal end-of-turn checks.
+      const survivors=s.slots.filter(x=>x.life!=='eliminated');
+      if(survivors.length&&survivors.every(x=>x.life==='active'&&x.unavailable||
+          x.life==='awaitingReplacement'&&x.deaths===1&&x.diedTurn===s.turn)&&
+          survivors.every(x=>s.players.some(p=>p.id===x.controller&&!p.absent)))return next(s);
       const remaining=s.players.filter(p=>participantStatus(s,p.id)!=='eliminated');
       const one=remaining[0];
       const living=s.slots.filter(p=>p.life!=='eliminated');
