@@ -1,15 +1,14 @@
-import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
-import {galaxy} from './f5/tablet.js';
-import {elements} from './f5/elements.js';
-import type {Galaxy, SectorId} from './f5/models.js';
+import {phonePuzzle,type PhoneChallenge} from './f5/phone-puzzle.js';
+import type {PersonalMessage} from './f5/phone-diary.js';
 import {campaignInviteKey} from './game-invite.js';
 import {resolveInvite,type InviteEntry} from '../network/campaign-invite.js';
 import {setupFullscreen} from './game-tablet-device.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
 import {requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
-import {photo,unpack,type Photo} from '../network/gameplay-wire.js';
+import {photo,type Photo} from '../network/gameplay-wire.js';
+import {ConfirmedPhoneProjection,samePhonePhoto} from '../network/phone-projection.js';
 import {canonical,type Json} from '../network/gameplay-port.js';
 import {readAuthoritative,bounded} from '../network/receipts.js';
 const scope=new PageLifetime(), el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -48,24 +47,74 @@ let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
-type Personal={demoAssists?:{id:string;slot:string}[];name:string;canPropose?:boolean;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:{title:string;text:string}[];challenges:{clue:string;stage:string;remainingMs?:number;puzzle:{kind:string;sequence?:string[];prefix?:number[];before?:string[][]}}[];dispatch:ExpeditionSheet|null};
-const enabled=()=>active&&member&&!closed&&!!pub&&!!priv&&pub.stamp===priv.stamp&&acked===pub.stamp&&pub.generation===readiness?.generation&&!working&&!pending;
-const draft=new Map<string,string|boolean>();let draftScope='';let routeSector:SectorId=1,routeTarget:string|undefined,routeScroll=0,routeLife=new AbortController();
+type Personal={demoAssists?:{id:string;slot:string}[];name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:PersonalMessage[];expeditionBrief?:{slot:string;resources:string[];combat?:{round:number;chosen:boolean;enemies:{name:string;hp:number}[]}}[];challenges:PhoneChallenge[]};
+type Delivery={public:{phase:string;turn?:number};personal:Personal|null};
+const projection=new ConfirmedPhoneProjection<Delivery>();
+const enabled=()=>active&&member&&!closed&&!!pub&&samePhonePhoto(pub,priv,readiness?.generation)&&acked===pub.stamp&&!working&&!pending;
+const draft=new Map<string,string|boolean>();let draftScope='';
+const updateHint=document.createElement('p');updateHint.className='f5-muted';updateHint.setAttribute('role','status');updateHint.hidden=true;surface.before(updateHint);
+const receiptButton=document.createElement('button');receiptButton.type='button';receiptButton.textContent='Controlla se la scelta è arrivata';receiptButton.hidden=true;
+receiptButton.onclick=()=>void reconcile();extra.after(receiptButton);
+let rendered='';
+const extraButtonStates=new WeakMap<Element,string|null>();
+function interceptExtraCommand(event:Event){
+ if(enabled())return;
+ if(event.type==='submit'||event.target instanceof Element&&event.target.closest('button,input[type=submit]')){
+  event.preventDefault();event.stopImmediatePropagation();
+ }
+}
+extra.addEventListener('click',interceptExtraCommand,true);
+extra.addEventListener('submit',interceptExtraCommand,true);
+function updateControls(can:boolean,hasView:boolean){
+ surface.dataset.ready=can?'true':'false';
+ surface.dataset.sync=can?'ready':hasView?'updating':'paused';
+ const actionPanel=surface.querySelector<HTMLElement>('.f5-phone-actions');
+ if(actionPanel){actionPanel.inert=!can;if(!can)actionPanel.setAttribute('aria-busy','true');else actionPanel.removeAttribute('aria-busy');}
+ extra.dataset.syncLock=String(!can);
+ for(const command of Array.from(extra.querySelectorAll<HTMLButtonElement>('[data-puzzle-command]')))
+  command.disabled=!can||command.dataset.puzzleEligible==='false';
+ for(const button of Array.from(extra.querySelectorAll('button,input[type=submit]'))){
+  if(!can){
+   if(!extraButtonStates.has(button))extraButtonStates.set(button,button.getAttribute('aria-disabled'));
+   button.setAttribute('aria-disabled','true');
+  }else if(extraButtonStates.has(button)){
+   const prior=extraButtonStates.get(button);
+   if(prior==null)button.removeAttribute('aria-disabled');else button.setAttribute('aria-disabled',prior);
+   extraButtonStates.delete(button);
+  }
+ }
+ const label=hasView&&!can?(working?'Sto inviando la scelta…':pending?'Attendo la conferma della scelta…':'Sto aggiornando la scheda…'):'';
+ if(updateHint.textContent!==label)updateHint.textContent=label;
+ updateHint.hidden=!label;
+ receiptButton.hidden=!member||closed||!pending||working;
+}
 function draw(){
- surface.dataset.stamp=pub?.stamp??'';surface.dataset.ready=enabled()?'true':'false';
- companionAction=undefined;
- routeLife.abort();routeLife=new AbortController();
- extra.replaceChildren();
- surface.hidden=!member;
- retry.hidden=!member;
- if(!member)return;
- if(!active||!pub||!priv||pub.stamp!==priv.stamp||pub.generation!==readiness?.generation){mounted.update({view:'pause',session:{state:'aligning',detail:'Attendi che la partita sia pronta sul tablet.'}},{});return;}
- let data:{public:{phase:string;turn?:number;sectors?:readonly {sector:string;cells:Galaxy['cells']}[]};personal:Personal|null};
- try{data=unpack(priv) as unknown as typeof data;}catch{say('Non riesco a caricare la partita. Riprova a collegarti.');return;}
- const p=data.personal;
- const nextScope=pub.epoch+':'+data.public.phase+':'+data.public.turn;
- if(draftScope!==nextScope){draft.clear();draftScope=nextScope;routeTarget=undefined;routeSector=1;routeScroll=0;}
- if(!p){mounted.update({view:'pause',session:{state:'paused',detail:'Nessun personaggio disponibile'}},{});return;}
+ surface.dataset.stamp=pub?.stamp??'';
+ const visible=member&&!closed,can=enabled();
+ surface.hidden=!visible;
+ retry.hidden=!visible;
+ const frame=projection.display(pub,priv,readiness?.generation,active&&visible);
+ const p=frame?.data.personal;
+ if(!frame||!p){
+  companionAction=undefined;
+  const state=visible?(active?'waiting-picture':'waiting-session'):'unavailable';
+  if(rendered!==state){
+   rendered=state;extra.replaceChildren();
+   mounted.update({view:'pause',session:{state:active?'aligning':'paused',detail:active?'Attendi la scheda aggiornata.':'Attendi che la partita sia pronta sul tablet.'}}, {});
+  }
+  updateControls(false,false);return;
+ }
+ const data=frame.data;
+ const nextScope=frame.photo.epoch+':'+data.public.phase+':'+data.public.turn;
+ if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
+ const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
+ selected=slot?.id;
+ const key=canonical([nextScope,selected??null,p,companionManual]);
+ if(rendered===key){updateControls(can,true);scheduleCompanion();return;}
+ rendered=key;
+ const focus=document.activeElement instanceof HTMLInputElement&&extra.contains(document.activeElement)&&document.activeElement.dataset.puzzleText?
+  {key:document.activeElement.dataset.puzzleText,start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd}:null;
+ extra.replaceChildren();companionAction=undefined;
  if(virtual){
   const contextActions=p.demoAssists??[];
   const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^attack:/,/^defend$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/];
@@ -78,40 +127,60 @@ function draw(){
   const auto=document.createElement('button');auto.type='button';
   auto.textContent=companionManual?'Attiva pilota automatico':'Prendi controllo manuale';
   auto.onclick=()=>{companionManual=!companionManual;draw();};extra.append(auto);
-  scheduleCompanion();
  }
- const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
- selected=slot?.id;
  const choices=p.choices.find(c=>c.slot===selected)?.actions??p.general;
- mounted.update({view:'terminal',session:{state:enabled()?'active':'aligning'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
- const field=(label:string,type='text',key=label)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type=type;const saved=draft.get(key);if(type==='checkbox')x.checked=saved===true;else if(typeof saved==='string')x.value=saved;x.addEventListener('input',()=>draft.set(key,type==='checkbox'?x.checked:x.value));l.append(x);extra.append(l);return x;};
- const button=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!enabled();b.onclick=fn;extra.append(b);};
- if(data.public.phase==='navigation'&&p.canPropose&&data.public.sectors){
-  const cells=data.public.sectors.find(x=>Number(x.sector)===routeSector)?.cells??[];
-  const valid=cells.some(c=>c.id===routeTarget&&c.selectable);
-  const ui=elements(document,routeLife.signal);
-  const panel=galaxy(ui,{sector:routeSector,cells,selected:routeTarget},{
-   onSector:id=>{if(routeSector===id)return;routeSector=id;routeTarget=undefined;routeScroll=0;draw();},
-   onCoordinate:id=>{routeTarget=id;draw();}
-  },enabled());
-  const scroll=panel.querySelector<HTMLElement>('.f5-scroll');
-  if(scroll)scroll.addEventListener('scroll',()=>{routeScroll=scroll.scrollLeft;},{signal:routeLife.signal});
-  panel.append(ui.node('p',undefined,valid?'Destinazione selezionata: '+routeTarget:'Scegli una destinazione sulla mappa.'));
-  panel.append(ui.button('Conferma rotta',enabled()&&valid?()=>void send({kind:'propose',coordinate:routeTarget!}):undefined));
-  extra.append(ui.wrap('div','utr-f5',panel));if(scroll)scroll.scrollLeft=routeScroll;
+ mounted.setDiaryScope(admission?.status==='accepted'?admission.playerId:null);
+ mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
+ if(data.public.phase==='navigation'||data.public.phase==='encounter'||data.public.phase==='commanderConfirm'){
+  const note=document.createElement('p');note.className='terminal-shared-hint';
+  note.textContent=data.public.phase==='navigation'?'La rotta si sceglie sulla plancia. Le eventuali autorizzazioni personali compaiono qui.':'Continua le azioni comuni sulla plancia.';
+  extra.prepend(note);
  }
- if(p.dispatch)extra.prepend(expeditionForm(p.dispatch,enabled(),draft,(slots,medical)=>void send({kind:'dispatch',slots,medical})));
- for(const ch of p.challenges){const prompt=document.createElement('p');prompt.textContent=JSON.stringify(ch.puzzle)+(ch.remainingMs===undefined?'':' · Tempo utile residuo: '+Math.ceil(ch.remainingMs/1000)+' s');extra.append(prompt);if(ch.stage==='reveal')button('Pronto a rispondere',()=>void send({kind:'hide',clue:ch.clue}));else{const x=field('Risposta','text','answer:'+ch.clue);button('Conferma',()=>void send({kind:'answer',clue:ch.clue,answer:ch.puzzle.kind==='number'?Number(x.value):x.value.trim().split(/\s+/)}));}}
- if(pending){const b=document.createElement('button');b.textContent='Controlla se la scelta è arrivata';b.onclick=()=>void reconcile();extra.append(b);}
+ const briefing=p.expeditionBrief?.find(x=>x.slot===selected);
+ if(briefing&&(briefing.combat||briefing.resources.length)){
+  const panel=document.createElement('section');panel.className='terminal-private-brief';
+  const heading=document.createElement('h2');heading.textContent=briefing.combat?'Combattimento · Round '+briefing.combat.round:'Risorse nella tua stanza';
+  panel.append(heading);
+  const items=document.createElement('ul');
+  for(const label of briefing.combat?.enemies.map(e=>e.name+' · '+e.hp+' PV')??briefing.resources){
+   const li=document.createElement('li');li.textContent=label;items.append(li);
+  }
+  panel.append(items);
+  if(briefing.combat?.chosen){const note=document.createElement('p');note.textContent='Scelta registrata. Attendi il prossimo round.';panel.append(note);}
+  extra.append(panel);
+ }
+ for(const clue of p.challenges)extra.append(phonePuzzle(clue,draft,{canSend:enabled,
+   hide:clue=>void send({kind:'hide',clue}),answer:(clue,answer)=>void send({kind:'answer',clue,answer})}));
+ const result=[...p.messages].reverse().find(x=>/^(Decifrazione riuscita\.|Tentativo di decifrazione non riuscito\.)/.test(x.text));
+ if(result&&!p.challenges.length){
+  const report=document.createElement('p');report.className='phone-puzzle-result';report.setAttribute('role','status');
+  report.textContent=result.text;extra.append(report);
+ }
+ if(focus)for(const input of Array.from(extra.querySelectorAll<HTMLInputElement>('[data-puzzle-text]'))){
+  if(input.dataset.puzzleText!==focus.key)continue;
+  input.focus({preventScroll:true});
+  if(focus.start!==null&&focus.end!==null)input.setSelectionRange(focus.start,focus.end);
+  break;
+ }
+ updateControls(can,true);
+ scheduleCompanion();
 }
 let ackWriting='';
 async function acknowledge(){
  const p=pub,v=priv,transport=t;
- if(!transport||!active||!member||!p||!v||p.stamp!==v.stamp||p.generation!==readiness?.generation||v.generation!==p.generation||v.epoch!==p.epoch||v.revision!==p.revision||acked===p.stamp||ackWriting===p.stamp)return;
+ if(!transport||!active||!member||!p||!v||!samePhonePhoto(p,v,readiness?.generation)||acked===p.stamp||ackWriting===p.stamp)return;
  ackWriting=p.stamp;
- try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(pub===p&&priv===v&&active&&member){acked=p.stamp;draw();}}catch{if(pub===p)say('La partita non è ancora pronta sul telefono. Attendi o riprova a collegarti.');}finally{if(ackWriting===p.stamp)ackWriting='';}
+ try{await bounded(transport.write(root+'/gameAcks/'+transport.uid,p.stamp),5000);if(active&&member&&t===transport&&samePhonePhoto(pub,p,readiness?.generation)&&samePhonePhoto(priv,v,readiness?.generation)){acked=p.stamp;draw();}}catch{if(pub===p)say('La partita non è ancora pronta sul telefono. Attendi o riprova a collegarti.');}finally{if(ackWriting===p.stamp)ackWriting='';}
 }
-async function reconcile(){
+let receiptFlight:Promise<void>|undefined,receiptAgain=false;
+function reconcile(){
+ if(!pending)return;
+ if(receiptFlight){receiptAgain=true;return receiptFlight;}
+ receiptFlight=(async()=>{do{receiptAgain=false;await reconcilePending();}while(receiptAgain&&member&&pending&&!closed);})()
+  .finally(()=>{receiptFlight=undefined;});
+ return receiptFlight;
+}
+async function reconcilePending(){
  if(!t||!pending||!member||closed)return;const q=pending;
  try{const r=await readAuthoritative(t,root+'/gameReceipts/'+t.uid+'/'+q.id,5000);
  if(pending!==q||!member)return;
@@ -129,13 +198,17 @@ async function send(action:Json){
  pending=q;working=true;draw();
  try{await bounded(t.write(root+'/gameInbox/'+t.uid+'/'+q.id,q.photo),5000);if(pending===q)say('Scelta inviata.');}
  catch(e){if(pending===q&&/permission.denied|permission_denied/i.test(String(e))){pending=undefined;say('Scelta non inviata. Controlla le opzioni aggiornate e riprova.');}else say('Non so ancora se la scelta è arrivata. Controlla prima di riprovare.');}
- finally{working=false;await reconcile();await refresh();draw();}
+ finally{
+  working=false;await reconcile();
+  if(!pub||pub.stamp===q.photo.stamp||!samePhonePhoto(pub,priv,readiness?.generation))await refresh();
+  draw();
+ }
 }
-function clear(){draft.clear();draftScope='';active=false;pub=null;priv=null;acked='';selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
+function clear(){draft.clear();draftScope='';active=false;pub=null;priv=null;acked='';pending=undefined;projection.erase();selected=undefined;readiness?.close();readiness=undefined;offs.splice(0).forEach(f=>f());draw();}
 function start(){
  if(!t||!member||admission?.status!=='accepted'||readiness)return;
  const tr=t;
- readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{active=can;if(!can){acked='';pub=null;priv=null;}else if(!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say('Il collegamento non è pronto. Attendi il tablet o riprova a collegarti.');else if(can)say('Sei collegato.');draw();},5000,true);
+ readiness=new PhoneReadiness(tr,root.split('/')[1]!,admission.playerId,async()=>true,()=>{},(_s,can,detail)=>{const wasActive=active;active=can;if(!can){acked='';pub=null;priv=null;projection.erase();}else if(!wasActive||!pub||!priv||pub.generation!==readiness?.generation){void refresh();}if(detail)say('Il collegamento non è pronto. Attendi il tablet o riprova a collegarti.');else if(can&&!wasActive)say('Sei collegato.');draw();},5000,true);
  const error=()=>{member=false;clear();say('Accesso non disponibile. Riapri l’invito.');retry.hidden=false;};
  for(const [path,update] of [['gamePublic',(v:unknown)=>{pub=photo(v);}],['gamePrivate/'+tr.uid,(v:unknown)=>{priv=photo(v);}]] as const){
   offs.push(tr.subscribe(root+'/'+path,v=>{if(!member)return;update(v);void acknowledge();draw();void reconcile();},error));

@@ -1,7 +1,8 @@
 import { validReducedState } from '../f1/reduced-crew.js';
 import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
-import { navigator } from '../f2/route.js';
+import { ballot, navigator } from '../f2/route.js';
+import type { TableAction, TableControls, TableUnit } from './table-controls.js';
 import { createDungeon } from '../f3/expedition-dungeon.js';
 import { expeditionAction, expeditionPersonal, expeditionPublic, prepareExpedition, reconcileExpedition } from '../f3/expedition.js';
 import type { Expedition, ExpeditionCommand } from '../f3/expedition.js';
@@ -12,7 +13,7 @@ import { admitBattles, chooseExpeditionBattle, resolveExpeditionBattles } from '
 import { newPeople, observePeople, peoplePersonal, peoplePublic, reducePeople, enforcePeopleCustody } from '../f4/people-state.js';
 import type { People, PeopleAction, ResolutionCause } from '../f4/people-state.js';
 import { emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
-import { markAct, ordinarySignal } from './local-signals.js';
+import { markAct, ordinarySignal, publicSignals } from './local-signals.js';
 import { commandAuthority, crewBallots, participantStatus, replacementOptions, resolveSuccession } from '../f1/crew.js';
 import { fullProfession, operational, positive, roles } from '../f1/model.js';
 import type { AdministrativeChange, Campaign, ID, Principal, Setup, Specialty } from '../f1/index.js';
@@ -175,7 +176,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        if(w.destination==='event')return m.events.encounterTurn===w.campaign.turn?[c('step','Concludi evento verificato')]:[c('event','Estrai evento')];
        return [c('step','Vai alle attività di bordo')];
      case 'operations':return [c('finish','Termina attività di bordo')];
-     case 'passiveIntercept':return [c('passive','Intercetta trasmissione'),c('step','Vai al rientro')];
+     case 'passiveIntercept':return w.passive.turn!==w.campaign.turn?[c('passive','Intercetta trasmissione')]:w.passive.waiting||w.challenges.length?[]:[c('step','Vai al rientro')];
      case 'commanderConfirm':return commander(w.campaign)?[]:[c('unstaffed','Verifica assenza di conferme')];
      case 'survival':return [c('survival','Verifica condizioni finali')];
      case 'journal':return [c('journal','Consolida il turno')];
@@ -301,20 +302,26 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    if(p==='navigation'){
      if(a===player&&selected)q('propose','Proponi '+selected);
-     if(a===player)for(const op of w.campaign.slots.filter(x=>operational(w.campaign,x)&&x.controller!==player))
-       q('deputy:'+op.id,'Indica come sostituto: '+op.label);
-     const route=w.ballot.turn===w.campaign.turn?w.ballot.proposal:null;
-     if(route&&a!==player){q('approve:'+route,'Approva '+route);q('reject:'+route,'Respingi '+route);}
+     const current=w.ballot.turn===w.campaign.turn?w.ballot:ballot(w.campaign.turn);
+     const authority=navigator(w.campaign,current,w.effects);
+     if(a===player&&authority?.needsSecond&&!authority.second)
+       for(const op of w.campaign.slots.filter(x=>operational(w.campaign,x)&&x.controller!==player&&x.location==='ship'))
+        q('deputy:'+op.id,'Indica come sostituto: '+op.label);
+     const route=current.proposal;
+     if(route&&current.proposer===authority?.commander&&authority?.needsSecond&&authority.second===player){
+       q('approve:'+route,'Approva '+route);q('reject:'+route,'Respingi '+route);
+     }
    }
    if(p==='encounter'&&m.exp&&a===player&&['prepared','active'].includes(m.exp.status)){
      if(m.exp.status==='prepared')q('decline','Non scendere sul pianeta');
-     else if(m.exp.dungeon.connected)q('retreat','Ordina ritirata generale');
+     else if(m.exp.dungeon.connected&&!m.exp.retreat)q('retreat','Ordina ritirata generale');
    }
    const r=personal(player)?.rooms.find(x=>x.slot===slot);
    if(r&&live) {
      const b=m.battles.find(x=>x.active.includes(live.id));
      if(b){
-       if(!m.exp?.retreat){
+       const chosen=b.choices.some(x=>x.slot===live.id);
+       if(!chosen&&!m.exp?.retreat){
        q('defend','Difenditi');
        const primary=live.specialty??live.role;
        const skills=[primary,...(live.extraProfession?[live.extraProfession]:[])];
@@ -330,7 +337,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        if(!b.used.includes(live.id))for(const ally of b.active)for(const skill of skills)
          if(skill==='medic'||(skill==='commander'||skill==='firstOfficer')&&ally!==live.id)ability(skill,ally,name(ally));
        }
-       if(!m.exp?.retreat||!combatRoundSealed(b))for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
+       if(!chosen&&(!m.exp?.retreat||!combatRoundSealed(b)))for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
            (!x.gate||m.exp?.resolved.includes(x.gate)))??[]){
          const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to&&(!m.exp?.retreat||m.exp.visited.includes(to)))q('flee:'+to,(destination(to)==='l’ingresso'?'Fuggi verso l’ingresso':'Fuggi verso '+destination(to)));
        }
@@ -528,6 +535,105 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    return result;
  }
+ /** Work from the public map and a closed list of commands, never render a phone sheet on the table. */
+ let tableRevision=-1,tableCache:TableControls;
+ function tableControls():TableControls {
+   if(tableRevision===game.revision())return tableCache;
+   const w=now(),m=mod(),actor=commander(w.campaign);
+   const name=(p:ID)=>w.campaign.players.find(x=>x.id===p)?.name??'Giocatore';
+   const cap=actor?{player:actor,name:name(actor)}:undefined;
+   const launch=actor?dispatchOptions(actor):null;
+   const groupActions=actor?phoneChoices(actor,undefined).filter(c=>!c.disabled&&
+     (['decline','retreat','confirm'].includes(c.id)||c.id.startsWith('deputy:'))).map(({id,label})=>
+     ({id,label,confirm:id==='decline'||id==='retreat'||id==='confirm'})):[];
+   const map=publicDungeon();
+   const unit:TableUnit[]=w.campaign.slots.flatMap(s=>{
+     if(!operational(w.campaign,s)||s.location==='ship')return [];
+     const here=s.location.room, room=map.rooms.find(r=>r.id===here&&r.visibility==='known');
+     if(room?.visibility!=='known')return [];
+     const linked=(to:ID)=>map.paths.some(e=>e.a===here&&e.b===to||e.b===here&&e.a===to);
+     const options=phoneChoices(s.controller,s.id).filter(c=>!c.disabled);
+     const battle=m.battles.find(x=>x.active.includes(s.id));
+     const canChoose=!!battle&&!battle.choices.some(c=>c.slot===s.id)&&!combatRoundSealed(battle);
+     const actions:TableAction[]=options.flatMap(({id,label})=>{
+       const [kind,target]=id.split(':');
+       if((kind==='move'||kind==='flee'&&canChoose)&&target&&linked(target))
+         return [{id,label,room:target,confirm:kind==='flee'}];
+       if(id==='return')return [{id,label}];
+       if(id==='defend'&&canChoose)return [{id,label}];
+       if(kind==='attack'&&canChoose&&room.enemies?.length)return [{id,label:label.split(' · ')[0]!}];
+       return [];
+     });
+     // The shared map already advertises a resource here without its type or amount.
+     // The tablet names neither the deposit nor its conditions; the motor picks an eligible one.
+     if(!battle&&room.hint&&options.some(c=>c.id.startsWith('gather:')))
+       actions.push({id:'gather-public',label:'Raccogli risorsa'});
+     // Environmental mechanisms without private loot or clues. Use a generic
+     // control so its availability neither enumerates nor names hidden objects.
+     if(!battle&&w.campaign.phase==='encounter'&&!m.exp?.retreat)actions.push({id:'environment-public',label:'Interagisci con l’ambiente',confirm:true});
+     return [{slot:s.id,player:s.controller,name:s.label,room:here,actions}];
+   });
+   const canDecline=groupActions.some(c=>c.id==='decline');
+   tableRevision=game.revision();
+   return tableCache={...(cap?{commander:cap}:{}),...(cap&&canPropose(cap.player)?{route:cap}:{}),
+     ...(launch&&actor?{launch:{player:actor,...launch,canDecline}}:{}),
+     groups:groupActions.length&&actor?[{player:actor,name:name(actor),actions:groupActions}]:[],units:unit};
+ }
+ const sharedEvents=new Set(['door','machine','teleport','trap','contaminated']);
+ function isTableChoice(player:ID,slot:ID|undefined,id:string):boolean{
+   const controls=tableControls();
+   if(controls.groups.some(g=>g.player===player&&g.actions.some(x=>x.id===id)))return true;
+   if(!slot)return false;
+   const u=controls.units.find(u=>u.slot===slot&&u.player===player);
+   if(!u)return false;
+   if(id==='defend'||id.startsWith('attack:'))return true;
+   if(id.startsWith('flee:')){const to=id.slice(5);return publicDungeon().paths.some(e=>e.a===u.room&&e.b===to||e.b===u.room&&e.a===to);}
+   if(u.actions.some(a=>a.id===id))return true;
+   if(id.startsWith('gather:')&&u.actions.some(a=>a.id==='gather-public'))return true;
+   if(id==='interact'&&u.actions.some(a=>a.id==='environment-public')){
+     const event=personal(player)?.rooms.find(r=>r.slot===slot)?.event;
+     return !!event&&sharedEvents.has(event);
+   }
+   return false;
+ }
+ function tableAction(player:ID,slot:ID|undefined,id:string){
+   const controls=tableControls();
+   const actions=slot?controls.units.find(x=>x.player===player&&x.slot===slot)?.actions:
+     controls.groups.find(x=>x.player===player)?.actions;
+   if(!actions?.some(x=>x.id===id))return reason('azione pubblica non disponibile');
+   if(id==='gather-public'){
+     const choice=phoneChoices(player,slot).find(c=>!c.disabled&&c.id.startsWith('gather:'));
+     return choice?phoneAction(player,slot,choice.id):reason('raccolta non disponibile');
+   }
+   if(id==='environment-public')return isTableChoice(player,slot,'interact')?phoneAction(player,slot,'interact'):reason('interazione pubblica non disponibile');
+   return phoneAction(player,slot,id);
+ }
+ function canPropose(p:ID){
+   const w=now(),b=w.ballot.turn===w.campaign.turn?w.ballot:null;
+   if(w.campaign.phase!=='navigation'||w.campaign.ship.fuel<1)return false;
+   const a=navigator(w.campaign,b??ballot(w.campaign.turn),w.effects);
+   return !!a&&a.commander===p&&!(b?.proposal&&b.proposer===p&&a.needsSecond);
+ }
+ function dispatchOptions(p:ID){
+   const w=now(),m=mod(),exp=m.exp;
+   if(w.campaign.phase!=='encounter'||commander(w.campaign)!==p||!exp||exp.retreat||
+     (exp.status!=='prepared'&&(exp.status!=='active'||!exp.dungeon.connected)))return null;
+   const capacity=4-w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship').length;
+   const portraits={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7};
+   const slots=w.campaign.slots.filter(s=>s.location==='ship'&&operational(w.campaign,s)).map(({id,label,role})=>({id,label,portrait:portraits[role]}));
+   return capacity>0&&slots.length?{medical:w.campaign.ship.medical,slots,capacity}:null;
+ }
+ function privateExpeditionBrief(player:ID) {
+   const m=mod(),authorized=personal(player);
+   if(!authorized)return [];
+   const resourceLabel={fuel:'Carburante',medical:'Scorte mediche',materials:'Materiali'};
+   return authorized.rooms.map(room=>{
+    const combat=m.battles.find(x=>x.room===room.room&&x.active.includes(room.slot));
+    const resources=[...new Set(room.deposits.map(d=>resourceLabel[d.resource]))];
+    return {slot:room.slot,resources,...(combat?{combat:{round:combat.round,chosen:combat.choices.some(c=>c.slot===room.slot),
+      enemies:combat.enemies.flatMap((e,i)=>e.hp>0?[{name:'Nemico '+(i+1),hp:e.hp}]:[])}}:{})};
+   });
+ }
  function publicMessages() {
    const w=now(),m=mod(), lines:{title:string;text:string}[]=[];
    const e=publicEvent();
@@ -540,12 +646,12 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      ({death:'Perdita registrata',commandChanged:'Cambio di comando',turnClosed:'Turno concluso',victory:'Destinazione raggiunta',defeat:'Campagna perduta'})[j.kind]}))];
  }
  function personalMessages(player:ID) {
-   const w=now(),m=mod(),out=(game.personalView(player)?.messages??[]).map(text=>({title:'Messaggio personale',text}));
+   const w=now(),m=mod(),out=(game.personalView(player)?.messages??[]).map((text,index)=>({id:'journal:'+index,title:'Messaggio personale',text}));
    const p=peoplePersonal(w.campaign,m.people,player),e=privateEvent(player);
-   if(e)out.push({title:'Evento · terminale',text:e.title});
-   if(p?.objective)out.push({title:'Obiettivo riservato',text:p.objective.objective+(p.objective.target?' · '+p.objective.target:'')});
-   if(p?.card)out.push({title:'Carta riservata',text:p.card.statement});
-   if(personal(player)?.specialWarning)out.push({title:'Avviso riservato al comandante',text:'Dungeon speciale.'});
+   if(e)out.push({id:'event:'+w.campaign.turn+':'+e.id,title:'Evento · terminale',text:e.title});
+   if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:p.objective.objective+(p.objective.target?' · '+p.objective.target:'')});
+   if(p?.card)out.push({id:'card:'+w.campaign.turn,title:'Carta riservata',text:p.card.statement});
+   if(personal(player)?.specialWarning)out.push({id:'dungeon:'+w.campaign.turn,title:'Avviso riservato al comandante',text:'Dungeon speciale.'});
    return out;
  }
  function publicDungeon() {
@@ -564,27 +670,15 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    equipmentLabel:(id:ID)=>{const item=now().catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' · '+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])):'Equipaggiamento';},
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
-   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,
-   canPropose:(p:ID)=>{
-     const w=now(),b=w.ballot.turn===w.campaign.turn?w.ballot:null;
-     if(w.campaign.phase!=='navigation'||w.campaign.ship.fuel<1)return false;
-     const a=navigator(w.campaign,b??{turn:w.campaign.turn,proposal:null,votes:[],substitute:null,proposer:null},w.effects);
-     return !!a&&a.commander===p&&!(b?.proposal&&b.proposer===p&&a.needsSecond);
-   },
+   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,personalMessages,publicDungeon,privateExpeditionBrief,
+   canPropose,tableControls,tableAction,isTableChoice,publicSignals:()=>publicSignals(now()),
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
    answer:(p:ID,clue:ID,answer:unknown)=>submit(p,{kind:'answer',clue,answer}),
    setSoloPuzzle:(kind:PuzzleKind)=>{if(now().campaign.localSolo&&['memory','number','symbols','logic'].includes(kind))puzzle=kind;},
    narration:()=>{const ev=publicEvent(),e=ev.pending??(ev.result?.turn===now().campaign.turn?ev.result:null);return e?{scope:'public',confirmed:true,epoch,occurrence:'turn-'+now().campaign.turn,
      key:e.id,line:0,phase:'intro',args:{}}:null;},
-   dispatchOptions:(p:ID)=>{const w=now(),m=mod(),exp=m.exp;
-     if(w.campaign.phase!=='encounter'||commander(w.campaign)!==p||!exp||exp.retreat||
-       (exp.status!=='prepared'&&(exp.status!=='active'||!exp.dungeon.connected)))return null;
-     const capacity=4-w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship').length;
-     const portraits={commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7};
-     const slots=w.campaign.slots.filter(s=>s.location==='ship'&&operational(w.campaign,s)).map(({id,label,role})=>({id,label,portrait:portraits[role]}));
-     return capacity>0&&slots.length?{medical:w.campaign.ship.medical,slots,capacity}:null;
-   },
+   dispatchOptions,
    dispatch:(p:ID,slots:readonly ID[],medical:number)=>expedition(p,{kind:'dispatch',slots,medical}),
    continueAutomatic,
    automaticStep,autoAvailable:()=>automatic.has(now().campaign.phase),

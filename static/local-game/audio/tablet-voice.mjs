@@ -69,6 +69,8 @@ export function setupTabletVoice({test,toggle,repeat,online,text,status},win=win
         const fight=rooms.some(r=>r?.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
         narrator.ingestGuide(view.turn,view.phase==='encounter'&&landed?(fight?'combat':'expedition'):view.phase);
       }
+      if(view.publicSignals?.status==='received'&&Number.isSafeInteger(view.publicSignals.pending)&&view.publicSignals.pending>0)
+        narrator.ingestGuide(view.turn,'signalReceived');
       if(view.phase==='terminal'&&endings.has(view.terminal?.ending))narrator.ingest(line(view.terminal.ending,'final'));
     },
     reset(){

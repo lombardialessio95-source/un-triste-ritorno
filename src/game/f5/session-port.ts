@@ -36,11 +36,12 @@ export class SessionMotor implements GameplayPort{
  setPaused(value:boolean){this.paused=value;this.motor.setPaused(value);}
  parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
- hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep(),demoCaptain:this.demoCaptain,demoCanPropose:!!this.demoCaptain&&this.motor.canPropose(this.demoCaptain)};}
+ hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep(),publicControls:this.motor.tableControls()};}
+ phoneSharedView(){const {phase,turn}=this.motor.publicView('1');return {phase,turn};}
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
  }
  private loyal(player:string,id:string){
   if(!this.demoCaptain||player===this.demoCaptain)return true;
@@ -48,14 +49,15 @@ export class SessionMotor implements GameplayPort{
  }
  personalView(player:string){
   const m=this.motor,p=m.personalView(player);if(!p)return null;
-  const loyalty=(slot:string|undefined)=>m.phoneChoices(player,slot).filter(c=>this.loyal(player,c.id));
+  const all=(slot:string|undefined)=>m.phoneChoices(player,slot).filter(c=>this.loyal(player,c.id));
+  const personal=(slot:string|undefined)=>all(slot).filter(c=>!m.isTableChoice(player,slot,c.id));
   const parallel=this.demoCaptain&&player!==this.demoCaptain?m.parallelChoices(player):null;
-  const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>loyalty(slot).filter(c=>!c.disabled&&
+  const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>all(slot).filter(c=>!c.disabled&&
     (!/^(?:attack:|defend$)/.test(c.id)||parallel.has(JSON.stringify([slot??null,c.id]))))
     .map(c=>({id:c.id,slot:slot??''}))):null;
-  return {name:m.playerName(player),canPropose:m.canPropose(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:professionLabel(s),portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life==='active'?(s.unavailable?'Non disponibile':'Operativo'):s.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],equipment:s.equipment.map(m.equipmentLabel)})),
-   choices:p.slots.map(s=>({slot:s.id,actions:loyalty(s.id)})),general:loyalty(undefined),
-   messages:m.personalMessages(player),challenges:p.challenges,dispatch:m.dispatchOptions(player)};
+  return {name:m.playerName(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:professionLabel(s),portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life==='active'?(s.unavailable?'Non disponibile':'Operativo'):s.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],equipment:s.equipment.map(m.equipmentLabel)})),
+   choices:p.slots.map(s=>({slot:s.id,actions:personal(s.id)})),general:personal(undefined),
+   messages:m.personalMessages(player),expeditionBrief:m.privateExpeditionBrief(player),challenges:p.challenges};
  }
  private run(actor:string|null,q:GameRequest,apply:()=>string|undefined):GameReceipt{
   const reply=(status:string):GameReceipt=>({status,revision:this.revision()});
@@ -74,13 +76,16 @@ export class SessionMotor implements GameplayPort{
    const slot=string(a.slot)&&p.slots.some(s=>s.id===a.slot)?a.slot:undefined;
    if(a.slot!==undefined&&!slot)return 'slot';
    switch(a.kind){
-    case 'choice':if(!string(a.id)||!this.loyal(player,a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';return m.phoneAction(player,slot,a.id);
-    case 'propose':return isCoordinate(a.coordinate)?m.propose(player,a.coordinate):'coordinate';
-    case 'dispatch':{
-     const d=m.dispatchOptions(player);
-     if(!d||!Array.isArray(a.slots)||a.slots.length<1||a.slots.length>d.capacity||new Set(a.slots).size!==a.slots.length||!a.slots.every(id=>d.slots.some(s=>s.id===id))||typeof a.medical!=='number'||!Number.isSafeInteger(a.medical)||a.medical<0||a.medical>d.medical)return 'dispatch';
-     return m.dispatch(player,a.slots as string[],a.medical);
+    case 'choice':{
+     if(!string(a.id)||!this.loyal(player,a.id)||!m.phoneChoices(player,slot).some(c=>c.id===a.id&&!c.disabled))return 'choice';
+     if(m.isTableChoice(player,slot,a.id)){
+       const demoMayAssist=!!this.demoCaptain&&player!==this.demoCaptain&&/^(?:attack:|defend$)/.test(a.id)&&
+          m.parallelChoices(player).has(JSON.stringify([slot??null,a.id]));
+       if(!demoMayAssist)return 'table-only';
+     }
+     return m.phoneAction(player,slot,a.id);
     }
+    case 'propose':case 'dispatch':return 'table-only';
     case 'hide':return string(a.clue)&&p.challenges.some(c=>c.clue===a.clue&&c.stage==='reveal')?m.hide(a.clue):'challenge';
     case 'answer':return string(a.clue)&&p.challenges.some(c=>c.clue===a.clue&&c.stage==='answer')?m.answer(player,a.clue,a.answer):'challenge';
     default:return 'invalid';
@@ -90,12 +95,20 @@ export class SessionMotor implements GameplayPort{
  // Tablet-only trusted procedure; never reachable from phone inbox.
  host(q:GameRequest):GameReceipt{
   return this.run(null,q,()=>{
-   const a=q.action as {id?:unknown;kind?:unknown;change?:unknown;contested?:unknown;elapsedMs?:unknown;coordinate?:unknown}|null;
+   const a=q.action as {id?:unknown;kind?:unknown;change?:unknown;contested?:unknown;elapsedMs?:unknown;coordinate?:unknown;actor?:unknown;player?:unknown;slot?:unknown;slots?:unknown;medical?:unknown}|null;
    if(!a)return 'invalid';
-   if(a.kind==='demo-propose'){
-    const captain=this.demoCaptain;
-    return captain&&this.motor.canPropose(captain)&&isCoordinate(a.coordinate)?this.motor.propose(captain,a.coordinate):'command';
+   const m=this.motor;
+   if(a.kind==='public-route')
+    return string(a.player)&&m.canPropose(a.player)&&isCoordinate(a.coordinate)?m.propose(a.player,a.coordinate):'command';
+   if(a.kind==='public-launch'){
+    const d=string(a.player)?m.dispatchOptions(a.player):null;
+    if(!d||!string(a.player)||!Array.isArray(a.slots)||a.slots.length<1||a.slots.length>d.capacity||
+       new Set(a.slots).size!==a.slots.length||!a.slots.every(id=>d.slots.some(s=>s.id===id))||
+       typeof a.medical!=='number'||!Number.isSafeInteger(a.medical)||a.medical<0||a.medical>d.medical)return 'dispatch';
+    return m.dispatch(a.player,a.slots as string[],a.medical);
    }
+   if(a.kind==='public-action')
+    return string(a.actor)&&string(a.id)&&(a.slot===undefined||string(a.slot))?m.tableAction(a.actor,a.slot,a.id):'invalid';
    if(a.kind==='tick')return this.motor.puzzleClockActive()&&typeof a.elapsedMs==='number'&&Number.isSafeInteger(a.elapsedMs)&&a.elapsedMs>0?this.motor.advancePuzzleClock(a.elapsedMs):'timer';
    if(a.kind==='automatic')return this.motor.autoAvailable()?this.motor.continueAutomatic():'phase';
    if(a.kind==='administration'){

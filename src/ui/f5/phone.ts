@@ -1,4 +1,5 @@
 import { surface } from './elements.js';
+import {personalDiary,type PersonalMessage} from './phone-diary.js';
 import type { Elements } from './elements.js';
 import type { PhoneCharacter, PhoneScreen, PhoneIntents } from './models.js';
 
@@ -62,7 +63,7 @@ function equipment(ui: Elements, model: PhoneCharacter) {
     ui.node('p', 'f5-muted', 'Nessun equipaggiamento visualizzato.'));
 }
 
-function view(ui: Elements, model: PhoneScreen, intents: PhoneIntents, signal: AbortSignal) {
+function view(ui: Elements, model: PhoneScreen, intents: PhoneIntents, signal: AbortSignal, diary:ReturnType<typeof personalDiary>) {
   const { node, wrap, button, panel, choices, session } = ui;
   switch (model.view) {
     case 'join': {
@@ -94,15 +95,22 @@ function view(ui: Elements, model: PhoneScreen, intents: PhoneIntents, signal: A
         roster.append(button(name === role ? name : name + ' · ' + role, pick ? () => pick(id) : undefined, id === model.selected?.id));
       }
       const active = model.session.state === 'active';
-      return wrap('div', 'f5-stack', panel(model.title, roster),
+      const mail=diary.render(ui,(model.messages??[]) as readonly PersonalMessage[],signal);
+      const actions=panel('Azioni',model.actions.length?choices(model.actions,active?intents.onAction:undefined):
+        node('p','f5-muted','Nessuna decisione personale in questo momento. Le azioni pubbliche sono sulla plancia.'));
+      actions.classList.add('f5-phone-actions');
+      return wrap('div', 'f5-stack', panel(model.title, roster,mail.notice),
         ...(active ? [] : [session(model.session, intents.onReconnect)]),
         ...(model.selected ? [character(ui, model.selected, signal)] : []),
-        panel('Azioni', model.actions.length ? choices(model.actions, active ? intents.onAction : undefined)
-          : node('p', 'f5-muted', 'Nessuna azione visualizzata.')),
-        ...(model.selected ? [equipment(ui, model.selected)] : []),
-        ...(model.messages?.length ? [secondary(ui, 'Diario personale', ui.messages(model.messages))] : []));
+        actions,
+        ...(model.selected ? [equipment(ui, model.selected)] : []),mail.details);
     }
   }
 }
 
-export const mountPhone = (host: HTMLElement) => surface<PhoneScreen, PhoneIntents>(host, 'UN TRISTE RITORNO · Telefono', view);
+export const mountPhone = (host: HTMLElement) => {
+ const diary=personalDiary();
+ const display=surface<PhoneScreen,PhoneIntents>(host,'UN TRISTE RITORNO · Telefono',
+  (ui,model,intents,signal)=>view(ui,model,intents,signal,diary));
+ return {...display,setDiaryScope:diary.select};
+};

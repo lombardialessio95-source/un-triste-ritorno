@@ -33,7 +33,19 @@ export class GameplayWire{
   this.root=roomRoot(managed.code);
  }
  get ready(){return this.live&&!this.fault&&!this.busy&&!this.pending&&!this.boundaryId&&this.managed.session.phase==='active'&&!!this.current;}
- get view(){return this.bridge.tabletView();}
+ /** An already visible command can wait for an ACK-only pass. hostAction
+  * still compares the confirmed frame and never executes against its successor. */
+ get canPressPublicControl(){
+  return this.ready||this.live&&!this.fault&&!!this.current&&this.busy&&!!this.work&&
+    !this.hostInFlight&&!this.pending&&!this.boundaryId&&this.managed.session.phase==='active';
+ }
+ /** Display status is separate from the mutation gate. */
+ get synchronization(){
+  if(!this.live||this.fault||this.managed.session.phase==='terminated')return 'paused' as const;
+  if(this.managed.session.phase!=='active'&&!this.boundaryId)return 'paused' as const;
+  return this.ready?'ready' as const:'updating' as const;
+ }
+ get view(){return this.confirmedVoice?.view??this.bridge.tabletView();}
  get revision(){return this.current?.revision;}
  // This is the read-back-confirmed public payload, not the speculative motor.
  private voicePhoto:Photo|undefined;
@@ -209,9 +221,9 @@ export class GameplayWire{
  private async complete(p:Publication){
   // Public projection, private views and receipt are one atomic patch,
   // and all required nodes are read back with the tablet's credentials.
-  for(const [path,value] of Object.entries(p.patch)){
-   if(path!=='gamePublic'&&!equal(await this.read(path),value)){this.fail(true);throw Error('Proiezione o ricevuta incoerente');}
-  }
+  const checked=await Promise.all(Object.entries(p.patch).filter(([path])=>path!=='gamePublic')
+   .map(async ([path,value])=>equal(await this.read(path),value)));
+  if(checked.includes(false)){this.fail(true);throw Error('Proiezione o ricevuta incoerente');}
   await this.managed.confirmGameplayAuthority();
   if(!this.live)throw Error('Gameplay closed');
   this.pending=undefined;
@@ -299,9 +311,10 @@ export class GameplayWire{
    const b=await this.align(),first=b[0]!;
    if(this.fault||this.managed.session.phase!=='active')throw Error('Sessione non allineata');
    preflight=true;
-   if(action&&typeof action==='object'&&!Array.isArray(action)&&(action as {kind?:string}).kind==='demo-propose'){
-    const {demoCaptain}=this.bridge.hostView() as {demoCaptain?:string};
-    if(!demoCaptain||!b.some(x=>x.playerId===demoCaptain))throw Error('Comandante non collegato');
+   const intent=action as {kind?:string;player?:string;actor?:string}|null;
+   if(intent?.kind==='public-route'||intent?.kind==='public-launch'||intent?.kind==='public-action'){
+    const player=intent.kind==='public-action'?intent.actor:intent.player;
+    if(!player||!b.some(x=>x.playerId===player))throw Error('Personaggio non collegato');
    }
    await this.managed.verifyGameplayReturnBindings(action);
    preflight=false;

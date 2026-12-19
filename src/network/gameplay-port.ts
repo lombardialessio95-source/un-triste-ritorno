@@ -32,6 +32,7 @@ export interface GameplayPort {
   submit(playerId:string,request:GameRequest):GameReceipt;
   publicView():unknown;
   personalView(playerId:string):unknown;
+  phoneSharedView?():unknown;
   checkpoint():DomainBoundary|null;
   parallelChoices?(playerId:string):ReadonlyMap<string,string>;
 }
@@ -120,7 +121,7 @@ export class GameplayBridge {
   }
   phoneView(binding:VerifiedBinding):Json{
     if(!this.authorized(binding))throw Error('Binding not aligned');
-    return copyJson({public:this.engine.publicView(),personal:this.engine.personalView(binding.playerId)});
+    return copyJson({public:this.engine.phoneSharedView?.()??this.engine.publicView(),personal:this.engine.personalView(binding.playerId)});
   }
   boundary():{kind:string;snapshot:Json}{
     if(this.gate.active||this.busy||this.failed)throw Error('Boundary unavailable');

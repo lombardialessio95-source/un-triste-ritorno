@@ -59,7 +59,7 @@ function view(ui: Elements, model: TabletScreen, intents: TabletIntents, signal:
       return panel(model.title, ...(model.roomCode ? [node('p', 'f5-badge', 'Stanza: ' + model.roomCode)] : []),
         node('p', undefined, model.attendance), roster, choices(model.choices, intents.onChoice));
     }
-    case 'dungeon': return dungeonIso(ui, model.title, model.rooms, model.paths??[], model.theme??'', camera,signal);
+    case 'dungeon': return dungeonIso(ui, model.title, model.rooms, model.paths??[], model.theme??'', camera,signal,model.units,intents.onDungeonAction);
     case 'log':
     case 'event': return ui.messages(model.entries, model.title);
     case 'pause': return session(model.session, intents.onReconnect);

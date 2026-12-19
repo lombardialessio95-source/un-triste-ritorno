@@ -1,8 +1,11 @@
+import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
+import type {DungeonAction,DungeonUnit} from './f5/models.js';
 import type {DungeonCamera} from './f5/dungeon-iso.js';
 import {sceneFor,sceneTitle} from './f5/scenes.js';
 import {LocalAuthority,FallbackRequired,RetrySave,savedCampaigns,hasSavedCampaign,deleteSavedCampaign,downloadCatalogBackup,type SavedCampaign} from '../saves/local-authority.js';
 import {pairs,pairOptions,reducedProfessions,type Pair} from '../game/f1/reduced-crew.js';
 import {names as professionNames,professionLabel} from '../game/f5/local-config.js';
+import type {PuzzleKind} from '../game/f2/index.js';
 import {prepareGame,SessionMotor,DOMAIN_VERSION} from '../game/f5/session-port.js';
 import {GameplayWire} from '../network/gameplay-wire.js';
 import {mountTablet,type TabletScreen,type SectorId,type PublicRoom} from './f5/index.js';
@@ -101,7 +104,16 @@ function drawVoice(){
 document.addEventListener('visibilitychange',drawVoice);
 document.addEventListener('freeze',()=>tabletVoice?.update(undefined,true));
 document.addEventListener('resume',drawVoice);
-type BoardData={narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
+type Controller={player:string;name:string};
+type PublicControls={
+ commander?:Controller;route?:Controller;
+ launch?:{player:string;slots:ExpeditionSheet['slots'];capacity:number;medical:number;canDecline:boolean};
+ groups:readonly {player:string;name?:string;actions:readonly DungeonAction[]}[];
+ units:readonly DungeonUnit[];
+};
+type PublicSignals={pending:number;status?:'none'|'received'|'decoded'|'failed';operator?:string;
+ journal:readonly string[];interception?:'received'|'none'};
+type BoardData={publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
 function drawAdmin(){
@@ -159,90 +171,213 @@ function syncTools(playing:boolean){
 button('post17-tools-open').onclick=()=>{toolsShown=!toolsShown;syncTools(true);};
 button('post17-tools-close').onclick=()=>{toolsShown=false;syncTools(true);button('post17-tools-open').focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsShown=false;syncTools(!!m?.active&&m.session.phase!=='waiting');}});
-let currentExpeditionActions='';
-let tabletTarget:string|undefined,routeTurn=-1,routeOwner:GameplayWire|undefined;
-button('post17-route-confirm').onclick=()=>{
- const owner=wire,coordinate=tabletTarget;
- if(!demo||!owner?.ready||!coordinate||!(owner.hostView as {demoCanPropose?:boolean}).demoCanPropose)return;
- const view=owner.view as unknown as BoardData;
- if(view.phase!=='navigation'||!view.sectors.some(s=>s.cells.some(c=>c.id===coordinate&&c.selectable)))return;
- run(async()=>message(playResult((await owner.hostAction({kind:'demo-propose',coordinate})).status)));
-};
-let currentDungeonProjection='';
-function drawGame(){
- drawVoice();
- const playing=!!m?.active&&m.session.phase!=='waiting';
- document.body.classList.toggle('post16-playing',playing);
- if(playing)scheduleTableStep();
- if(!playing){toolsShown=false;previousScene='';dungeonTurn=-1;}
- syncTools(playing);
- el('post17-scene-header').hidden=!playing;
- el('game-dungeon').hidden=el('game-board').hidden=!playing;
- el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
- if(!el('game-admin').hidden)drawAdmin();
- const next=el('post16-next');next.hidden=!playing;
- if(!wire||!playing){el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;el('post17-expedition-info').hidden=true;el('post17-expedition-actions').hidden=true;el('post17-recovery').hidden=true;delete document.body.dataset.scene;return;}
- const p=wire.view as unknown as BoardData;
- if(p.phase!=='navigation'||wire!==routeOwner||p.turn!==routeTurn){tabletTarget=undefined;routeOwner=wire;routeTurn=p.turn;}
- const routeReady=p.phase==='navigation'&&p.sectors.some(s=>s.cells.some(c=>c.id===tabletTarget&&c.selectable));
- const onTablet=demo&&!!(wire.hostView as {demoCanPropose?:boolean}).demoCanPropose;
- el('post17-route').hidden=p.phase!=='navigation';
- el('post17-route-target').textContent=routeReady?'Destinazione indicata: '+tabletTarget+(onTablet?'':' · Il comandante conferma dal telefono.'):'Tocca una coordinata sulla mappa.';
- button('post17-route-confirm').hidden=!onTablet;
- button('post17-route-confirm').disabled=!routeReady||!wire.ready||busy;
- const landed=p.phase==='encounter'&&p.dungeon.some(r=>r.visibility==='known'&&r.occupants?.length);
- el('game-dungeon').hidden=!landed;
- el('game-board').hidden=landed;
- const fight=landed&&p.dungeon.some(r=>r.visibility==='known'&&!!r.occupants?.length&&!!r.enemies?.length);
- const scene=sceneFor(p.phase,p.destination,!!landed,!!fight,p.dungeon.length>0);
- const hub=el('post16-main-area');
- if(previousScene!==scene){hub.scrollTop=0;previousScene=scene;}
- document.body.dataset.scene=scene;
- const illustration=el<HTMLImageElement>('post17-event-art');
- const eventKey=p.narration?.key;
- illustration.hidden=scene!=='event'||typeof eventKey!=='string'||!(/^[PNDS][0-9]{2}$/.test(eventKey));
- if(!illustration.hidden&&typeof eventKey==='string'){
-  const art='./local-game/assets/event-'+eventKey.toLowerCase()+'.svg';
-  if(illustration.getAttribute('src')!==art)illustration.src=art;
+ const controlsFor=(owner:GameplayWire)=> (owner.hostView as {publicControls?:PublicControls}).publicControls;
+ const canAct=(owner:GameplayWire|undefined)=> !!owner?.canPressPublicControl&&wire===owner&&!busy&&scope.active;
+ const command=(owner:GameplayWire,action:Json)=> {
+  if(!canAct(owner))return;
+  run(async()=>message(playResult((await owner.hostAction(action)).status)),
+   'La scelta non è stata eseguita. Controlla la plancia e riprova.');
+ };
+ function publicAction(owner:GameplayWire,actor:string,choice:DungeonAction,slot?:string){
+  if(!canAct(owner))return;
+  const options=controlsFor(owner);
+  const available=slot?options?.units.find(u=>u.slot===slot&&u.player===actor)?.actions:
+   options?.groups.find(g=>g.player===actor)?.actions;
+  const current=available?.find(x=>x.id===choice.id);
+  if(!current)return;
+  if(current.confirm&&!window.confirm('Confermi? '+current.label))return;
+  command(owner,{kind:'public-action',actor,id:current.id,...(slot?{slot}:{})});
  }
- el('post17-scene-title').textContent=sceneTitle[scene];
- el('post17-turn').textContent='Turno '+p.turn;
- el('post17-expedition-info').hidden=!landed;
- const brief=el('post17-expedition-brief');
- if(landed){
-  const summary='Scafo '+p.ship.hull+' · Carburante '+p.ship.fuel+' · Materiali '+p.ship.materials+' · Scorte mediche '+p.ship.medical;
-  const lines=[summary,...p.messages.slice(-12).map(x=>x.title+': '+x.text)].join('\n');
-  if(brief.textContent!==lines)brief.textContent=lines;
- }
- const act=el('post17-expedition-actions');
- act.hidden=!landed||!p.choices?.length;
- const key=canonical([act.hidden,wire.ready,busy,p.choices]);
- if(key!==currentExpeditionActions){
-  currentExpeditionActions=key;act.replaceChildren();
-  if(!act.hidden)for(const choice of p.choices){
-   const b=document.createElement('button');b.type='button';b.textContent=choice.label;
-   b.disabled=!wire.ready||busy;b.onclick=()=>run(async()=>message(playResult((await wire!.host(choice.id)).status)));act.append(b);
+ let currentExpeditionActions='',currentLaunch='',launchContext='';
+ const launchDraft=new Map<string,string|boolean>();
+ function drawPublicActions(owner:GameplayWire,c:PublicControls|undefined,p:BoardData,landed:boolean){
+  const canPlay=canAct(owner),launch=c?.launch,launchBox=el('post19-launch');
+  const context=launch?canonical([p.turn,launch.player,landed]):'';
+  if(context!==launchContext){launchContext=context;launchDraft.clear();}
+  const launchKey=canonical([launch??null,landed]);
+  if(launchKey!==currentLaunch){
+   currentLaunch=launchKey;const previouslyOpen=launchBox.querySelector('details')?.open??false;launchBox.replaceChildren();
+   if(launch){
+    const sheet:ExpeditionSheet={slots:launch.slots,capacity:launch.capacity,medical:launch.medical};
+    const form=expeditionForm(sheet,true,launchDraft,(slots,medical)=>{
+     const now=controlsFor(owner)?.launch;
+     if(!canAct(owner)||!now||now.player!==launch.player||!window.confirm('Inviare la squadra selezionata sul pianeta?'))return;
+     command(owner,{kind:'public-launch',player:now.player,slots,medical});
+    },false,landed?'Conferma rinforzi':'Invia e sbarca');
+    if(landed){
+     const details=document.createElement('details'),summary=document.createElement('summary');
+     summary.textContent='Invia rinforzi';details.open=previouslyOpen;details.append(summary,form);launchBox.append(details);
+    }else launchBox.append(form);
+   }
   }
+  launchBox.hidden=!launch;
+  const fieldset=launchBox.querySelector('fieldset');if(fieldset)fieldset.disabled=!canPlay;
+  const act=el('post17-expedition-actions');
+  const groups=c?.groups??[];
+  const boardChoices=landed?p.choices??[]:[];
+  act.hidden=!groups.some(g=>g.actions.length)&&!boardChoices.length;
+  const key=canonical([groups,boardChoices]);
+  if(key!==currentExpeditionActions){
+   currentExpeditionActions=key;act.replaceChildren();
+   const add=(label:string,invoke:()=>void,hint?:string,disabled=false)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=invoke;
+    if(hint)b.setAttribute('aria-description',hint);
+    if(disabled)b.dataset.fixedDisabled='true';
+    act.append(b);
+   };
+   for(const g of groups)for(const choice of g.actions)
+    add(choice.label,()=>publicAction(owner,g.player,choice),g.name);
+   for(const choice of boardChoices)
+    add(choice.label,()=>{if(canAct(owner))run(async()=>message(playResult((await owner.host(choice.id)).status)));},undefined,choice.disabled);
+  }
+  act.querySelectorAll('button').forEach(b=>b.disabled=!canPlay||b.dataset.fixedDisabled==='true');
  }
- const action=p.choices?.[0]?.id;
- const who=!wire.ready?'Attendi il riallineamento dei dispositivi.':landed?'Spedizione attiva. Usa il telefono del personaggio per esplorare, combattere o rientrare.':
-   p.phase==='navigation'?(onTablet?'Scegli una destinazione sulla plancia e conferma il salto.':'Indica una destinazione sulla plancia; il comandante conferma dal telefono.'):
-   p.phase==='encounter'&&!action?'Comandante: controlla le scelte sul telefono. Se sei su un pianeta, tocca i ritratti e conferma lo sbarco.':
-   p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno dal telefono.':
+ let tabletTarget:string|undefined,routeTurn=-1,routeOwner:GameplayWire|undefined,routeCommander='';
+ button('post17-route-confirm').onclick=()=>{
+  const owner=wire,coordinate=tabletTarget,route=owner&&controlsFor(owner)?.route;
+  if(!owner||!canAct(owner)||!coordinate||!route||route.player!==routeCommander)return;
+  const view=owner.view as unknown as BoardData;
+  if(view.phase!=='navigation'||!view.sectors.some(s=>s.cells.some(c=>c.id===coordinate&&c.selectable)))return;
+  command(owner,{kind:'public-route',player:route.player,coordinate});
+ };
+ let signalKey='';
+ function drawSignals(signal:PublicSignals|undefined,playing:boolean){
+  const panel=el('post19-signals');
+  panel.hidden=!playing||!signal||!(signal.pending||signal.status||signal.journal.length||signal.interception);
+  if(panel.hidden)return;
+  const key=canonical(signal);if(key===signalKey||!signal)return;signalKey=key;
+  const msg=el('post19-signals-status');
+  const notes:string[]=[];
+  if(signal.pending)notes.push(signal.pending===1?'1 trasmissione in attesa di decifrazione':signal.pending+' trasmissioni in attesa di decifrazione');
+  if(signal.pending&&signal.operator)notes.push('Sul telefono di '+signal.operator);
+  const latest={none:'Nessun segnale intercettato',received:'Trasmissione ricevuta',decoded:'Indizio decifrato',failed:'Decifrazione non riuscita'} as const;
+  if(signal.status)notes.push(latest[signal.status]);
+  else if(signal.interception)notes.push(signal.interception==='received'?'Trasmissione intercettata':'Nessun segnale intercettato');
+  msg.textContent=notes.join(' · ');
+  msg.hidden=!notes.length;
+  const history=el('post19-signals-history'),list=el('post19-signals-log');history.hidden=!signal.journal.length;
+  list.replaceChildren(...signal.journal.map(note=>{const li=document.createElement('li');li.textContent=note;return li;}));
+ }
+ let currentDungeonProjection='',currentBoardProjection='',gameOwner:GameplayWire|undefined;
+ let lastControls:PublicControls|undefined,lastControlTurn=-1,lastControlPhase='';
+ function drawGame(){
+  drawVoice();
+  const playing=!!m?.active&&m.session.phase!=='waiting';
+  document.body.classList.toggle('post16-playing',playing);
+  if(playing)scheduleTableStep();
+  if(!playing){toolsShown=false;previousScene='';dungeonTurn=-1;}
+  syncTools(playing);
+  el('post17-scene-header').hidden=!playing;
+  el('game-dungeon').hidden=el('game-board').hidden=!playing;
+  el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
+  if(!el('game-admin').hidden)drawAdmin();
+  const next=el('post16-next');next.hidden=!playing;
+  const owner=wire;
+  if(!owner||!playing){
+   el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
+   el('post17-expedition-info').hidden=true;el('post17-expedition-actions').hidden=true;
+   el('post19-launch').hidden=true;drawSignals(undefined,false);el('post17-recovery').hidden=true;
+   gameOwner=undefined;delete document.body.dataset.scene;return;
+  }
+  if(gameOwner!==owner){
+   gameOwner=owner;currentDungeonProjection=currentBoardProjection=currentExpeditionActions=currentLaunch=launchContext=signalKey='';
+   dungeonTurn=-1;lastControls=undefined;
+  }
+  const p=owner.view as unknown as BoardData;
+  const canPlay=canAct(owner);
+  const synchronization=(owner as GameplayWire&{synchronization?:'ready'|'updating'|'paused'}).synchronization??
+   (owner.failed||m?.session.phase!=='active'?'paused':owner.ready?'ready':'updating');
+  if(owner.ready&&!busy||!lastControls||p.turn!==lastControlTurn||p.phase!==lastControlPhase){
+   lastControls=controlsFor(owner);lastControlTurn=p.turn;lastControlPhase=p.phase;
+  }
+  const controls=lastControls;
+  const commander=controls?.commander??controls?.route;
+  if(p.phase!=='navigation'||owner!==routeOwner||p.turn!==routeTurn||commander?.player!==routeCommander){
+   tabletTarget=undefined;routeOwner=owner;routeTurn=p.turn;routeCommander=commander?.player??'';
+  }
+  const route=controls?.route;
+  const routeReady=p.phase==='navigation'&&p.sectors.some(s=>s.cells.some(c=>c.id===tabletTarget&&c.selectable));
+  el('post17-route').hidden=p.phase!=='navigation';
+  el('post17-route-target').textContent=(commander?'Comando: '+commander.name+' · ':'')+
+   (route?(routeReady?'Destinazione '+tabletTarget+' · Costo: 1 carburante':'Tocca una coordinata sulla mappa.'):
+    (routeReady?'Destinazione '+tabletTarget+' · Costo: 1 carburante · In attesa delle conferme previste.':'La rotta attende le decisioni previste.'));
+  button('post17-route-confirm').hidden=!route;
+  button('post17-route-confirm').disabled=!routeReady||!canPlay||!route;
+  const landed=['encounter','operations','passiveIntercept','return'].includes(p.phase)&&p.dungeon.some(r=>r.visibility==='known'&&r.occupants?.length);
+  el('game-dungeon').hidden=!landed;
+  el('game-board').hidden=landed;
+  const fight=landed&&p.dungeon.some(r=>r.visibility==='known'&&!!r.occupants?.length&&!!r.enemies?.length);
+  const scene=landed?(fight?'combat':'exploration'):sceneFor(p.phase,p.destination,false,false,!!controls?.launch||p.dungeon.length>0);
+  const hub=el('post16-main-area');
+  if(previousScene!==scene){hub.scrollTop=0;previousScene=scene;}
+  document.body.dataset.scene=scene;
+  const illustration=el<HTMLImageElement>('post17-event-art');
+  const eventKey=p.narration?.key;
+  illustration.hidden=scene!=='event'||typeof eventKey!=='string'||!(/^[PNDS][0-9]{2}$/.test(eventKey));
+  if(!illustration.hidden&&typeof eventKey==='string'){
+   const art='./local-game/assets/event-'+eventKey.toLowerCase()+'.svg';
+   if(illustration.getAttribute('src')!==art)illustration.src=art;
+  }
+  el('post17-scene-title').textContent=sceneTitle[scene];
+  el('post17-turn').textContent='Turno '+p.turn;
+  el('post17-expedition-info').hidden=!landed;
+  const brief=el('post17-expedition-brief');
+  if(landed){
+   const summary='Scafo '+p.ship.hull+' · Carburante '+p.ship.fuel+' · Materiali '+p.ship.materials+' · Scorte mediche '+p.ship.medical;
+   const lines=[summary,...p.messages.slice(-12).map(x=>x.title+': '+x.text)].join('\n');
+   if(brief.textContent!==lines)brief.textContent=lines;
+  }
+  drawSignals(p.publicSignals,true);
+  drawPublicActions(owner,controls,p,landed);
+  const action=p.choices?.[0]?.id;
+  const who=synchronization==='paused'?'Partita in pausa. Attendi che il collegamento sia ripristinato.':
+   !canPlay?'Sto aggiornando la plancia…':
+   landed?'Scegli una pedina sulla plancia. Le decisioni riservate restano sui telefoni.':
+   p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Attendi la consultazione o la conferma personale del secondo in comando.'):
+   controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
+   p.phase==='encounter'&&!action?'Controlla sulla plancia la prossima scelta. Le decisioni riservate restano sui telefoni.':
+   p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno.':
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
    p.phase==='operations'?'L’equipaggio può agire dai telefoni. Quando ha finito, prosegui dalla plancia.':
    p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
- if(next.textContent!==who)next.textContent=who;
- board.update({view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,session:{state:wire.ready&&!busy?'active':'paused'},showGalaxy:['boundary','navigation'].includes(p.phase),resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget},messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:p.choices},{onSector:n=>{sector=n;drawGame();},onCoordinate:p.phase==='navigation'?id=>{tabletTarget=id;drawGame();}:undefined,onChoice:id=>run(async()=>{const r=await wire!.host(id);message(playResult(r.status));})});
- if(landed){
-  if(dungeonTurn!==p.turn){dungeonTurn=p.turn;currentDungeonProjection='';Object.assign(dungeonCamera,{x:undefined,y:undefined,zoom:1});}
-  const mapKey=canonical([p.dungeon,p.dungeonPaths,p.dungeonTheme]);
-  if(mapKey!==currentDungeonProjection){
-   dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths,theme:p.dungeonTheme??undefined},{});
-   currentDungeonProjection=mapKey;
+  if(next.textContent!==who)next.textContent=who;
+  if(!landed){
+   const boardModel={
+    view:'board',title:p.outcome?'Esito: '+p.outcome:'Turno '+p.turn,phase:p.phaseLabel,
+    session:{state:synchronization==='paused'?'paused':'active'},
+    showGalaxy:['boundary','navigation'].includes(p.phase),
+    resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
+    galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
+    messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:p.choices,
+   } as const satisfies TabletScreen;
+   const key=canonical([boardModel,!!route]);
+   const host=el('game-board');
+   if(key!==currentBoardProjection){
+    if(previousScene===scene){const viewport=host.querySelector('.f5-scroll');if(viewport)galaxyScroll=viewport.scrollLeft;}
+    board.update(boardModel,{onSector:n=>{sector=n;galaxyScroll=0;host.querySelector('.f5-scroll')?.scrollTo(0,0);drawGame();},
+     onCoordinate:p.phase==='navigation'&&route?id=>{if(canAct(owner)){tabletTarget=id;drawGame();}}:undefined,
+     onChoice:id=>{if(canAct(owner))run(async()=>message(playResult((await owner.host(id)).status)));}});
+    host.querySelector('.f5-scroll')?.scrollTo(galaxyScroll,0);
+    host.querySelectorAll<HTMLButtonElement>('.f5-sector button:not(:disabled), .f5-decision button:not(:disabled)').forEach(b=>b.dataset.wireCommand='true');
+    currentBoardProjection=key;
+   }
+   host.querySelectorAll<HTMLButtonElement>('button[data-wire-command]').forEach(b=>b.disabled=!canPlay);
+  }else{
+   if(dungeonTurn!==p.turn){dungeonTurn=p.turn;currentDungeonProjection='';Object.assign(dungeonCamera,{x:undefined,y:undefined,zoom:1,selectedSlot:undefined});}
+   const mapKey=canonical([p.dungeon,p.dungeonPaths??[],p.dungeonTheme??null,controls?.units??[]]);
+   if(mapKey!==currentDungeonProjection){
+    dungeon.update({view:'dungeon',title:'Mappa esplorata',rooms:p.dungeon,paths:p.dungeonPaths,theme:p.dungeonTheme??undefined,units:controls?.units??[]},
+     {onDungeonAction:(u,choice)=>publicAction(owner,u.player,choice,u.slot)});
+    currentDungeonProjection=mapKey;
+   }
+   const dungeonArea=el('game-dungeon');
+   dungeonArea.dataset.actionsReady=String(canPlay);
+   dungeonArea.querySelectorAll<HTMLButtonElement>('button[data-dungeon-command]').forEach(b=>b.disabled=!canPlay);
+   dungeonArea.querySelectorAll('[data-post19-room][role=button]').forEach(b=>b.setAttribute('aria-disabled',String(!canPlay)));
   }
- } else currentDungeonProjection='';
-}
+  if(!landed){currentDungeonProjection='';dungeonCamera.selectedSlot=undefined;}
+ }
+ let galaxyScroll=0;
 let timer:ReturnType<typeof setTimeout>|undefined;
 const phaseLabels:Record<string,string>={waiting:'In attesa dei giocatori',aligning:'Sto collegando i telefoni…',active:'Partita in corso',suspended:'Partita in pausa. Aspetta che tornino i giocatori.',terminated:'Partita chiusa'};
 const pages=['home','wizard','resume','import','session-panel'] as const;
@@ -498,7 +633,7 @@ async function catalog(preselect?:string){
   draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;el<HTMLSelectElement>('post19-puzzle').value='memory';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
@@ -517,7 +652,9 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
  if(demo&&step===2&&companionNames.some(n=>n.toLowerCase()===filledNames[0]?.toLowerCase())){message('Scegli un nome diverso da quello dei compagni.');return;}
  if(step<3){showStep(step+1);return;}
  run(async()=>{
-  const n=Number(count.value),p=await prepareGame(filledNames.slice(0,n),undefined,undefined,undefined,undefined,undefined,crewSelection);
+  const n=Number(count.value),selectedPuzzle=el<HTMLSelectElement>('post19-puzzle').value;
+  const puzzle:PuzzleKind=selectedPuzzle==='number'||selectedPuzzle==='symbols'||selectedPuzzle==='logic'?selectedPuzzle:'memory';
+  const p=await prepareGame(filledNames.slice(0,n),undefined,undefined,puzzle,undefined,undefined,crewSelection);
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);

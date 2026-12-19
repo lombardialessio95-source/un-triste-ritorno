@@ -14,6 +14,9 @@ export type Session = Readonly<{
 export type Galaxy = Readonly<{
   sector: SectorId; cells: readonly Coordinate[]; selected?: string;
 }>;
+/** Only controls explicitly admitted by the authoritative public-action allowlist. */
+export type DungeonAction = Readonly<{id:string;label:string;room?:string;confirm?:boolean}>;
+export type DungeonUnit = Readonly<{slot:string;player:string;name:string;room:string;actions:readonly DungeonAction[]}>;
 export type PublicPath = Readonly<{a:string;b:string}>;
 export type PublicRoom =
   | Readonly<{ visibility: 'unexplored'; id?:string; column: number; row: number }>
@@ -25,7 +28,7 @@ export type TabletScreen =
       roster: readonly Readonly<{ name: string; status: string }>[]; choices: readonly Choice[] }>
   | Readonly<{ view: 'board'; title: string; phase: string; session: Session;
       resources: readonly Resource[]; galaxy: Galaxy; showGalaxy?: boolean; messages?: readonly Message[]; choices?: readonly Choice[] }>
-  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[]; paths?: readonly PublicPath[]; theme?: string }>
+  | Readonly<{ view: 'dungeon'; title: string; rooms: readonly PublicRoom[]; paths?: readonly PublicPath[]; theme?: string; units?: readonly DungeonUnit[] }>
   | Readonly<{ view: 'event' | 'log'; title: string; entries: readonly Message[] }>
   | Readonly<{ view: 'pause'; session: Session }>;
 
@@ -45,6 +48,7 @@ export type TabletIntents = Readonly<{
   onSector?(sector: SectorId): void;
   onCoordinate?(id: string): void;
   onReconnect?(): void;
+  onDungeonAction?(unit:DungeonUnit,action:DungeonAction):void;
 }>;
 export type PhoneIntents = Readonly<{
   onJoin?(input: Readonly<{ roomCode: string; name: string }>): void;

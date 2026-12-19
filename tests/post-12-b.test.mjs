@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('dist');
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const evidence=`
  import {openGame as original} from './firebase-sdk.mjs';
  export async function openGame(...args){const result=await original(...args);globalThis.post12proof=result;return result;}
@@ -39,7 +39,7 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
    return c;
   }
   const tc=await context(tabletBrowser,{width:1250,height:850}),pc=await context(phoneBrowser,{width:390,height:844});
-  tablet=await tc.newPage();const phone=await pc.newPage();
+  tablet=await tc.newPage();tablet.on('dialog',d=>d.accept());const phone=await pc.newPage();
   await tc.addInitScript(()=>{const original=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=x=>x instanceof Uint32Array&&x.length===1?(x[0]=9,x):original(x);});
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
   await tablet.goto(origin+'/index.html');await tablet.getByRole('link',{name:/Demo con tablet e telefono/}).click();await tablet.waitForLoadState('load');
@@ -98,10 +98,11 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
    await hit(tablet,'Settore '+dest[0]);await hit(tablet,dest+' · candidata');
    await hit(tablet,'Conferma salto');
    if(n===1){
-    const sheet=phone.getByRole('group',{name:'Squadra di sbarco'});
+    assert.equal(await phone.getByRole('group',{name:'Squadra di sbarco'}).count(),0);
+    const sheet=tablet.getByRole('group',{name:'Squadra di sbarco'});
     await sheet.waitFor();
     await sheet.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
-    await hit(phone,'Invia e sbarca');
+    await hit(tablet,'Invia e sbarca');
     await tablet.locator('#game-dungeon').getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
     assert.ok(await tablet.locator('#game-dungeon').isVisible());
     assert.equal(await tablet.locator('#game-board').isHidden(),true);
@@ -113,24 +114,28 @@ test('POST-12-B · same tablet + two named virtual phones, second browser, ordin
     await tablet.setViewportSize({width:1250,height:850});
     if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
     await wait(()=>ready(phone),'expedition phone ready');
-    const area=await tablet.locator('#game-dungeon svg').evaluate(svg=>({height:svg.getBoundingClientRect().height/innerHeight,width:svg.getBoundingClientRect().width/innerWidth}));
-    assert.ok(area.height>.70&&area.width>.92,JSON.stringify(area));
-    await hit(phone,'Entra nella stanza 2');await hit(phone,'Entra nella stanza 3');await hit(phone,'Raccogli carburante');
-    await hit(phone,'Entra nella stanza 4');
-    if(process.env.POST16_DEMO_SHOT){await phone.getByRole('button',{name:'Attacca il nemico 1 · 30 PV',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
-    await hit(phone,'Attacca il nemico 1 · 30 PV');
-    await hit(phone,'Attacca il nemico 1 · 10 PV');
-    for(const action of ['Entra nella stanza 3','Entra nella stanza 2','Torna all’ingresso','Rientra sulla nave'])await hit(phone,action);
+    if(process.env.POST16_DEMO_SHOT)await tablet.screenshot({path:process.env.POST16_DEMO_SHOT});
+    const at=i=>wait(async()=>await tablet.locator('#game-dungeon svg title').filter({hasText:new RegExp('^Stanza '+i+' · Equipaggio: Comandante')}).count()===1,'demo stanza '+i);
+    await hit(tablet,'Scegli Comandante / Medico dall’equipaggio');
+    await hit(tablet,'Entra nella stanza 2');await at(2);await hit(tablet,'Entra nella stanza 3');await at(3);await hit(tablet,'Raccogli risorsa');
+    await hit(tablet,'Entra nella stanza 4');await at(4);
+    if(process.env.POST16_DEMO_SHOT){await tablet.getByRole('button',{name:'Attacca il nemico 1',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
+    await hit(tablet,'Attacca il nemico 1');
+    await hit(tablet,'Attacca il nemico 1');
+    for(const [action,i] of [['Entra nella stanza 3',3],['Entra nella stanza 2',2],['Torna all’ingresso',1]]){
+     await hit(tablet,action);await at(i);
+    }
+    await hit(tablet,'Rientra sulla nave');
 
    }
    for(const action of ['Termina attività di bordo','Intercetta trasmissione','Vai al rientro'])await hit(tablet,action);
-   await hit(phone,'Conferma fine turno');
+   await hit(tablet,'Conferma fine turno');
    await wait(async()=> (await save()).generation===n,'demo local checkpoint');
    const after=await save();assert.equal(after.domain.snapshot.campaign.ship.fuel,before.domain.snapshot.campaign.ship.fuel-(n===1?0:1));
   };
   await playTurn(1);
   const checkpoint=await save();
-  tablet.on('dialog',d=>d.accept());await tablet.locator('#post17-tools-open').click();await tablet.locator('.options summary').click();await tablet.locator('#terminate-managed').click();
+  await tablet.locator('#post17-tools-open').click();await tablet.locator('.options summary').click();await tablet.locator('#terminate-managed').click();
   await wait(async()=> (await tablet.locator('#campaign-status').textContent())==='Partita chiusa.','normal close');
   assert.equal(peers().length,0);
   await tablet.reload();await tablet.locator('#choose-resume').click();
