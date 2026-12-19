@@ -1,0 +1,11 @@
+# Analisi POST-25
+
+`python3 scripts/post25/analyze.py --out risultati --proposal celle-conferma.json shard-*.ndjson.gz`
+
+Il parametro facoltativo `--proposal` propone configurazioni di conferma dall'esplorazione/affinamento per ogni equipaggio: migliore limite prudente, migliore limite ottimistico, riferimento 100/100/100 e candidati efficienti per soglia. Abbinare Esperta, Adattiva e Prudente sulla stessa configurazione e sugli stessi semi. Congelare la lista prima di lanciare semi nuovi. Per motivi di tempo si può ridurre a un sottoinsieme predefinito; non tirare di nuovo semi falliti né trattare il risultato non misurato come zero. La conferma è analizzata separatamente.
+
+`celle.csv` presenta rapporto vittorie/tentativi, rapporto fra sole partite concluse, Wilson al 95% condizionato alla conclusione e intervallo di identificazione empirico assegnando rispettivamente zero e tutte le vittorie agli esiti non risolti. Si accompagna l'assegnazione estrema con Wilson sui tentativi. I campioni incompleti non sono sconfitte; l'analisi di sensibilità non è un'imputazione. Le soglie sono superate solo se l'estremo inferiore conservativo al 95% arriva alla soglia in conferma. Soglia superata significa almeno il valore richiesto, non calibrazione esatta. La frontiera minimizza congiuntamente carburante, materiali e scorte solo fra configurazioni confermate osservate. Nessuna garanzia di minimo assoluto, monotonia, o probabilità di vittoria umana. Intervalli puntuali, non simultanei: confronti multipli esplorativi.
+
+`confronti-accoppiati.csv` confronta strategie sulle stesse condizioni e semi. Riporta coppie entrambe concluse, incompleti/errori e differenza degli esiti terminali. Il test esatto di McNemar è descrittivo e condiziona su coppie concluse, non corregge per confronti multipli o mancanze non casuali. Non aggregare ingenuamente celle condividendo gli stessi semi. `cause.csv` conserva separati esiti e cause del motore; una causa osservata non dimostra causalmente che una modifica di regolamento migliorerebbe il gioco.
+
+`python3 scripts/post25/test_analyze.py` verifica gli estremi per partite incomplete, gli accoppiamenti, il rifiuto della contaminazione dei semi e dei duplicati, la frontiera e le proposte.
