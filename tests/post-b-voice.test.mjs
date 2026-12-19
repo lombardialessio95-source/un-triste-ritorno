@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setupTabletVoice} from '../static/local-game/audio/tablet-voice.mjs';
+import {contextRule,eventPreferences,createContextController} from '../static/local-game/audio/contextual-guide.mjs';
 
 const voice=(name,lang='it-IT',localService=true)=>({name,lang,voiceURI:name,localService});
 function browserFake(){
@@ -179,11 +180,12 @@ test('POST-16: public phase guidance speaks on activation and only once per turn
  controller.update(phase(1,'navigation'),false);
  assert.equal(synthesis.spoken.length,1);
  controller.update(phase(1,'operations'),false);
- assert.equal(synthesis.spoken.length,1);
- assert.match(nodes.text.textContent,/Attività di bordo/);
- controller.update(phase(2,'navigation'),false);
  assert.equal(synthesis.spoken.length,2);
- assert.match(synthesis.spoken[1].text,/mappa/);
+ assert.match(nodes.text.textContent,/Attività di bordo/);
+ assert.match(synthesis.spoken[1].text,/Attività di bordo/);synthesis.spoken[1].onend();
+ controller.update(phase(2,'navigation'),false);
+ assert.equal(synthesis.spoken.length,3);
+ assert.match(synthesis.spoken[2].text,/mappa/);
  controller.close();
 });
 
@@ -207,5 +209,40 @@ test('POST-26: cinematic cues vary delivery, discard stale guides and stop with 
  assert.ok(synthesis.cancellations>0);
  assert.equal(nodes.text.textContent,'Tre risorse recuperate.');
  assert.equal(publicEvent.onend,null);
+ controller.close();
+});
+
+test('POST-27: contextual public explanation, opt-out per saved campaign, skip and explicit repeat',()=>{
+ const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+ const calls=[],model={skipExplanation:()=>calls.push('skip'),queueExplanation:text=>calls.push(text),
+  requestVoiceFromGesture:(action,opts)=>calls.push(action+':'+opts.explanation)};
+ const view={turn:2,encounter:{key:'D10',title:'Asta',intro:'Offri carburante.',options:['Rinuncia'],
+  instruction:'Le offerte restano sui telefoni.',secret:'ESITO SEGRETO'},private:'CARTA PRIVATA'};
+ assert.match(contextRule(view,'encounter').text,/Rinuncia/);
+ assert.doesNotMatch(contextRule(view,'encounter').text,/SEGRETO|PRIVATA/);
+ const first=createContextController(model,{localStorage:storage});
+ first.update(view,'encounter','commander-save');
+ assert.equal(calls.filter(s=>s.includes('Offri')).length,1);
+ first.update(view,'encounter','commander-save');
+ assert.equal(calls.filter(s=>s.includes('Offri')).length,1);
+ first.toggle();assert.equal(eventPreferences(storage,'commander-save').has('D10'),true);
+ assert.equal(eventPreferences(storage,'second-save').has('D10'),false);
+ const restored=createContextController(model,{localStorage:storage});
+ restored.update({...view,turn:5},'encounter','commander-save');
+ assert.equal(calls.filter(s=>s.includes('Offri')).length,1);
+ restored.repeat();assert.match(calls.at(-1),/^explanation:/);
+});
+test('POST-27: communications announcement is public-only and deduplicated',()=>{
+ const {controller,nodes,synthesis}=browserFake();
+ synthesis.available=[voice('Italiano')];
+ nodes.toggle.onclick();
+ const view={turn:3,phase:'encounter',dungeon:[{visibility:'known',occupants:['Ada']}],planetCommunications:'interrupted'};
+ controller.update({epoch:'comms',view},false);
+ while(synthesis.spoken.at(-1)?.onend)synthesis.spoken.at(-1).onend();
+ assert.equal(synthesis.spoken.filter(u=>/Comunicazioni planetarie interrotte/.test(u.text)).length,1);
+ controller.update({epoch:'comms',view},false);
+ assert.equal(synthesis.spoken.filter(u=>/Comunicazioni planetarie interrotte/.test(u.text)).length,1);
+ controller.update({epoch:'comms',view:{...view,planetCommunications:'active'}},false);
+ assert.match(synthesis.spoken.at(-1).text,/di nuovo operative/);
  controller.close();
 });

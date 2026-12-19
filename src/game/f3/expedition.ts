@@ -229,8 +229,13 @@ export function expeditionFlee(c:Campaign,e:Expedition,slot:ID,to:ID) {
   return put(c,e,slot,to);
 }
 
+const publicMechanism=(r:Room,e:Expedition):'door'|'teleport'|'trap'|undefined=>{
+  const event=r.event;
+  if(!e.dungeon.connected||!event||e.resolved.includes(event.id))return undefined;
+  return event.type==='door'||event.type==='teleport'||event.type==='trap'?event.type:undefined;
+};
 type PublicMap=Readonly<{
-  rooms:readonly Readonly<{id:ID;column:number;row:number;known:boolean;hasResources:boolean;enemies:number;occupants:readonly ID[]}>[];
+  rooms:readonly Readonly<{id:ID;column:number;row:number;known:boolean;hasResources:boolean;mechanism?:'door'|'teleport'|'trap';enemies:number;occupants:readonly ID[]}>[];
   paths:readonly Readonly<{a:ID;b:ID}>[];
 }>;
 function publicMap(c:Campaign,e:Expedition,ctx:ExpeditionContext):PublicMap {
@@ -238,6 +243,7 @@ function publicMap(c:Campaign,e:Expedition,ctx:ExpeditionContext):PublicMap {
   return {
     rooms:e.dungeon.rooms.flatMap<PublicMap["rooms"][number]>(r=>visible.has(r.id)?[{
       id:r.id,column:r.column+1,row:r.row+1,known:true,hasResources:r.deposits.some(d=>!e.collected.includes(d.id)),
+      ...(publicMechanism(r,e)?{mechanism:publicMechanism(r,e)}:{}),
       enemies:enemiesIn(r,ctx),occupants:onSurface(c,e).filter(s=>s.location!=='ship'&&s.location.room===r.id).map(s=>s.id)
     }]:unknown.has(r.id)?[{id:r.id,column:r.column+1,row:r.row+1,known:false,hasResources:false,enemies:0,occupants:[]}]:[]),
     paths:e.dungeon.paths.filter(p=>isOpen(e,p)&&(visible.has(p.a)||visible.has(p.b))).map(({a,b})=>({a,b}))
@@ -268,7 +274,7 @@ export function expeditionPersonal(c:Campaign,e:Expedition,player:ID,ctx:Expedit
       return [{slot:s.id,room:r.id,canReturn:r.id===e.dungeon.entry&&!blocked(r,ctx),
         destinations:blocked(r,ctx)?[]:e.retreat?retreatSteps(e,r.id):neighbors(e.dungeon,r.id,p=>isOpen(e,p)).filter(id=>!returnOnly||e.visited.includes(id)),
         deposits:r.deposits.filter(d=>!e.collected.includes(d.id)&&(!d.gate||e.resolved.includes(d.gate))).map(d=>({id:d.id,resource:d.resource})),
-        combat:blocked(r,ctx),event,shop:e.markets[r.id]?.stock??null,
+        combat:blocked(r,ctx),event,interactionAllowed:!!event&&!!r.event&&(!('specialty' in r.event)||supports(s,r.event.specialty)),shop:e.markets[r.id]?.stock??null,
         drops:c.drops.filter(d=>d.room===r.id).map(d=>d.item)}];
     })};
 }

@@ -170,7 +170,9 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
   const plate=(x1:number,y1:number,x2:number,y2:number,z=0)=>[proj(x1,y1,z),proj(x2,y1,z),proj(x2,y2,z),proj(x1,y2,z)];
   const group=svg('g',{'data-room-visibility':room.visibility});const label='Stanza '+((room.row-1)*6+room.column),known=room.visibility==='known';
   const members=known?(room.occupants??[]):[],enemies=known?(room.enemies?.length??0):0;
-  const description=known?[members.length?'Equipaggio: '+members.join(', '):'',enemies?'Nemici: '+enemies:'',room.hint??''].filter(Boolean).join(' · '):'inesplorata';
+  const mechanism=known?room.mechanism:undefined;
+  const mechanismLabels={door:'Porta elettronica chiusa',teleport:'Teletrasporto inattivo',trap:'Passaggio con trappola'};
+  const description=known?[mechanism?mechanismLabels[mechanism]:'',members.length?'Equipaggio: '+members.join(', '):'',enemies?'Nemici: '+enemies:'',room.hint??''].filter(Boolean).join(' · '):'inesplorata';
   group.append(svg('title',{},[label,description].filter(Boolean).join(' · ')));
   if(!known){
    const fog=poly(plate(-r,-r,r,r),'#080d12','#73828d');fog.setAttribute('stroke-dasharray','4 5');group.append(fog,
@@ -313,6 +315,12 @@ export function dungeonIso(ui:Elements,title:string,rooms:readonly PublicRoom[],
   const lx=sx,ly=sy+78;
   labels.append(svg('rect',{x:lx-37,y:ly-10,width:74,height:15,rx:3,fill:'#050a0e',opacity:.93}),
    svg('text',{x:lx,y:ly+1,'text-anchor':'middle',fill:known?'#fff5df':'#a7bac5','font-size':12},label));
+  if(mechanism){
+   const marker=svg('g',{'data-dungeon-mechanism':mechanism,transform:`translate(${sx} ${sy-33})`});
+   marker.append(svg('title',{},mechanismLabels[mechanism]),svg('rect',{x:-10,y:-8,width:20,height:17,rx:4,fill:'#291c0b',stroke:'#ffca7b','stroke-width':1.5}),
+    svg('path',{d:mechanism==='door'?'M-4 0v-3a4 4 0 0 1 8 0v3M-5 0h10v5h-10z':mechanism==='teleport'?'M-6 4l4-8 3 8 4-8':'M0-5l6 10h-12zM0-2v3',fill:'none',stroke:'#ffe4b9','stroke-width':1.4}));
+   group.append(marker);
+  }
   map.append(group);
  }
  map.append(roomLayer,unitLayer,labels);

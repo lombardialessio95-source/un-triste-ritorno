@@ -23,8 +23,8 @@ test('POST-19: dungeon controls target only projected rooms and keep pan, zoom a
    const camera={zoom:1};
    const table=mountTablet(document.querySelector('main'),camera);
    const rooms=[
-    {id:'r1',visibility:'known',column:1,row:1,title:'Stanza 1',occupants:['Ada','Bruno']},
-    {id:'r2',visibility:'unexplored',column:2,row:1,hint:'RISERVATO'},
+    {id:'r1',visibility:'known',column:1,row:1,title:'Stanza 1',mechanism:'door',occupants:['Ada','Bruno']},
+    {id:'r2',visibility:'unexplored',column:2,row:1,hint:'RISERVATO',mechanism:'trap'},
     {id:'r3',visibility:'known',column:2,row:2,title:'Stanza 8'},
    ];
    const paths=[{a:'r1',b:'r2'}];
@@ -38,6 +38,8 @@ test('POST-19: dungeon controls target only projected rooms and keep pan, zoom a
     {onDungeonAction:(u,a)=>window.invocations.push([u.slot,a.id])});
    window.replica();
   });
+  assert.equal(await page.locator('[data-room-visibility="known"] [data-dungeon-mechanism="door"]').count(),1);
+  assert.equal(await page.locator('[data-room-visibility="unexplored"] [data-dungeon-mechanism]').count(),0);
   const calls=()=>page.evaluate(()=>window.invocations);
   assert.equal(await page.getByRole('button',{name:'Spostati in stanza 2'}).count(),0);
   assert.equal(await page.getByText('RISERVATO').count(),0);

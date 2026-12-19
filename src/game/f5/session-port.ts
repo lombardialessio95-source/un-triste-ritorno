@@ -38,11 +38,11 @@ export class SessionMotor implements GameplayPort{
  parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
  hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep(),publicControls:this.motor.tableControls()};}
- phoneSharedView(){const {phase,turn}=this.motor.publicView('1');return {phase,turn};}
+ phoneSharedView(){const {phase,turn}=this.motor.publicView('1');return {phase,turn,planetCommunications:this.motor.planetCommunications()};}
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
-   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),encounter:m.publicEncounter(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),terminal:m.terminalView()};
+   sectors:digits.map(sector=>({sector,cells:m.publicView(sector).map})),messages:m.publicMessages(),encounter:m.publicEncounter(),publicSignals:m.publicSignals(),choices:m.boardChoices(),dungeon:d.rooms,dungeonPaths:d.paths,narration:m.narration(),narrationSummary:m.narrationSummary(),dungeonTheme:m.dungeonTheme(),planetCommunications:m.planetCommunications(),terminal:m.terminalView()};
  }
  private isPersonalMovement(slot:string|undefined,id:string){return !!slot&&(/^(?:move|flee):/.test(id)||id==='return');}
  private loyal(player:string,id:string){
@@ -54,10 +54,11 @@ export class SessionMotor implements GameplayPort{
   const all=(slot:string|undefined)=>m.phoneChoices(player,slot).filter(c=>this.loyal(player,c.id));
   const personal=(slot:string|undefined)=>all(slot).filter(c=>this.isPersonalMovement(slot,c.id)||!m.isTableChoice(player,slot,c.id));
   const parallel=this.demoCaptain&&player!==this.demoCaptain?m.parallelChoices(player):null;
+  const demoMove=this.demoCaptain&&player!==this.demoCaptain?m.demoExpeditionPlan(player,this.demoCaptain):undefined;
   const assists=parallel?[...p.slots.map(s=>s.id),undefined].flatMap(slot=>all(slot).filter(c=>!c.disabled&&
     (!/^(?:attack:|defend$)/.test(c.id)||parallel.has(JSON.stringify([slot??null,c.id]))))
     .map(c=>({id:c.id,slot:slot??''}))):null;
-  return {name:m.playerName(player),...(assists?{demoAssists:assists}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:professionLabel(s),portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life==='active'?(s.unavailable?'Non disponibile':'Operativo'):s.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],equipment:s.equipment.map(m.equipmentLabel)})),
+  return {name:m.playerName(player),...(assists?{demoAssists:assists,...(demoMove?{demoMove}:{})}:{}),characters:p.slots.map(s=>({id:s.id,name:s.label,role:professionLabel(s),portrait:({commander:1,firstOfficer:2,engineer:3,communications:4,security:5,medic:6,ensign:7} as const)[s.role],stats:[{label:'PV',value:s.hp+' / '+s.maxHp},{label:'Stato',value:s.life==='active'?(s.unavailable?'Non disponibile':'Operativo'):s.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],equipment:s.equipment.map(m.equipmentLabel)})),
    choices:p.slots.map(s=>({slot:s.id,actions:personal(s.id)})),general:personal(undefined),
    messages:m.personalMessages(player),expeditionBrief:m.privateExpeditionBrief(player),challenges:p.challenges};
  }

@@ -140,6 +140,7 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     const sheet=tablet.getByRole('group',{name:'Squadra di sbarco'});
     await sheet.waitFor();
     await sheet.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
+    if(process.env.POST27_BOTS)await sheet.getByRole('button',{name:'Primo ufficiale / Sicurezza',exact:true}).click();
     await hit(tablet,'Invia e sbarca');
     await tablet.locator('#game-dungeon').getByRole('region',{name:'Planimetria conosciuta'}).waitFor();
     assert.ok(await tablet.locator('#game-dungeon').isVisible());
@@ -157,9 +158,20 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     await hit(tablet,'Scegli Comandante / Medico dall’equipaggio');
     const phoneMove=phone.getByRole('button',{name:'Entra nella stanza 2',exact:true});
     await phoneMove.waitFor();
-    for(const peer of peers())assert.equal(await peer.getByRole('button',{name:'Entra nella stanza 2',exact:true}).count(),0);
+    if(!process.env.POST27_BOTS)for(const peer of peers())assert.equal(await peer.getByRole('button',{name:'Entra nella stanza 2',exact:true}).count(),0);
     if(process.env.POST26_PHONE_MOVE_SHOT)await phone.screenshot({path:process.env.POST26_PHONE_MOVE_SHOT});
     await hit(phone,'Entra nella stanza 2');await at(2);
+    if(process.env.POST27_BOTS){
+     await wait(async()=>await tablet.locator('#game-dungeon svg title').filter({hasText:/^Stanza 2 · Equipaggio: .*Primo ufficiale/}).count()===1,'il compagno segue il giocatore senza input');
+     await tablet.locator('#post17-tools-open').click();
+     const wing=tablet.locator('#demo-frames details').first();
+     await wing.locator('summary').click();
+     await hit(peers()[0],'Prendi controllo manuale');
+     await peers()[0].getByRole('button',{name:'Attiva pilota automatico',exact:true}).waitFor();
+     await hit(peers()[0],'Attiva pilota automatico');
+     await wing.locator('summary').click();
+     await tablet.locator('#post17-tools-close').click();
+    }
     if(process.env.POST26_TABLET_MOVE_SHOT)await tablet.screenshot({path:process.env.POST26_TABLET_MOVE_SHOT});
     await hit(tablet,'Entra nella stanza 3');await at(3);await hit(tablet,'Raccogli risorsa');
     await hit(tablet,'Entra nella stanza 4');await at(4);
@@ -178,6 +190,7 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
      await hit(tablet,action);await at(i);
     }
     await hit(tablet,'Rientra sulla nave');
+    if(process.env.POST27_BOTS)await tablet.locator('#game-dungeon').waitFor({state:'hidden',timeout:15000});
 
    }
    if(n===2){

@@ -67,7 +67,7 @@ test('POST-20 · schermata stabile: '+scenario.title,{timeout:150000},async()=>{
   await tablet.locator('#post17-event-art').waitFor();
   await wait(async()=>await tablet.locator('#post17-event-art').evaluate(el=>el.complete&&el.naturalWidth>0),'event art loaded');
   assert.match(await tablet.locator('#post20-event-intro').innerText(),scenario.intro);
-  const proceed=tablet.getByRole('button',{name:'Prosegui',exact:true});
+  const proceed=tablet.getByRole('button',{name:scenario.seed===2?'OK':'Prosegui',exact:true});
   if(scenario.seed===1){
    assert.equal(await proceed.count(),0);
    await tablet.locator('#post20-event-instruction').waitFor();
@@ -77,6 +77,14 @@ test('POST-20 · schermata stabile: '+scenario.title,{timeout:150000},async()=>{
    await phones[0].getByRole('button',{name:'Rinuncia',exact:true}).first().click();
   }
   await proceed.waitFor();
+  if(scenario.seed===2){
+   const alert=tablet.locator('[data-event-alert="positive"]');
+   await alert.getByText(/Evento favorevole/).waitFor();
+   assert.match(await alert.innerText(),/\d+ → \d+/);
+   const sound=alert.getByRole('button',{name:'Disattiva suoni evento'});
+   await sound.click();
+   assert.equal(await alert.getByRole('button',{name:'Attiva suoni evento'}).getAttribute('aria-pressed'),'false');
+  }
   await tablet.locator('#post20-event-result').waitFor();
   // Observe after automatic-control delay: result must still be readable.
   await new Promise(r=>setTimeout(r,1400));

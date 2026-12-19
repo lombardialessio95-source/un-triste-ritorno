@@ -1,3 +1,4 @@
+import {mountPlanetCommunications,type PlanetCommunications} from './f5/planet-communications.js';
 import {confirmGameAck} from '../network/phone-game-ack.js';
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
 import {phonePuzzle,type PhoneChallenge} from './f5/phone-puzzle.js';
@@ -15,6 +16,7 @@ import {readAuthoritative,bounded} from '../network/receipts.js';
 const scope=new PageLifetime(), el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 setupFullscreen({fullscreenButton:el<HTMLButtonElement>('phone-fullscreen'),fullscreenMessage:el('phone-fullscreen-message')});
 const status=el('status'),surface=el('surface'),extra=el('extra'),mounted=mountPhone(surface);
+const planetRadio=mountPlanetCommunications();surface.before(planetRadio.element);
 const say=(s:string)=>{status.textContent=s;};
 const seat=el<HTMLSelectElement>('phone-seat'),seatBox=el('phone-seats');
 const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry'),lookup=el<HTMLButtonElement>('lookup-invite');
@@ -66,8 +68,8 @@ let joining=false,joined=false,memberKnown=false;
 let t:Transport|undefined,root='',admission:Admission|null=null,member=false,readiness:PhoneReadiness|undefined;
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
-type Personal={demoAssists?:{id:string;slot:string}[];name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:PersonalMessage[];expeditionBrief?:{slot:string;resources:string[];combat?:{round:number;chosen:boolean;enemies:{name:string;hp:number}[]}}[];challenges:PhoneChallenge[]};
-type Delivery={public:{phase:string;turn?:number};personal:Personal|null};
+type Personal={demoMove?:{id:string;slot:string};demoAssists?:{id:string;slot:string}[];name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:PersonalMessage[];expeditionBrief?:{slot:string;resources:string[];combat?:{round:number;chosen:boolean;enemies:{name:string;hp:number}[]}}[];challenges:PhoneChallenge[]};
+type Delivery={public:{phase:string;turn?:number;planetCommunications?:PlanetCommunications};personal:Personal|null};
 const projection=new ConfirmedPhoneProjection<Delivery>();
 const enabled=()=>active&&member&&!closed&&!!pub&&samePhonePhoto(pub,priv,readiness?.generation)&&acked===pub.stamp&&!working&&!pending;
 const draft=new Map<string,string|boolean>();let draftScope='';
@@ -115,6 +117,7 @@ function draw(){
  const frame=projection.display(pub,priv,readiness?.generation,active&&visible);
  const p=frame?.data.personal;
  if(!frame||!p){
+  planetRadio.update(undefined);
   companionAction=undefined;
   const state=visible?(active?'waiting-picture':'waiting-session'):'unavailable';
   if(rendered!==state){
@@ -124,6 +127,7 @@ function draw(){
   updateControls(false,false);return;
  }
  const data=frame.data;
+ planetRadio.update(data.public.planetCommunications??null);
  const nextScope=frame.photo.epoch+':'+data.public.phase+':'+data.public.turn;
  if(draftScope!==nextScope){draft.clear();draftScope=nextScope;}
  const slot=p.characters.find(c=>c.id===selected)??p.characters[0];
@@ -136,8 +140,10 @@ function draw(){
  extra.replaceChildren();companionAction=undefined;
  if(virtual){
   const contextActions=p.demoAssists??[];
-  const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^attack:/,/^defend$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/];
+  const rank=[/^request:no$/,/^approve:/,/^crewVote:[0-9]+:approve$/,/^curseAdvice:repair$/,/^serviceAdvice:repair$/];
+  if(p.demoMove)companionAction={kind:'choice',id:p.demoMove.id,slot:p.demoMove.slot};
   for(const pattern of rank){
+   if(companionAction)break;
    const option=contextActions.find(x=>pattern.test(x.id));
    if(option){companionAction={kind:'choice',id:option.id,...(option.slot?{slot:option.slot}:{})};break;}
   }

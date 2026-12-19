@@ -150,8 +150,22 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        if(signal.effect==='dual')effects={...effects,dualFrom:from};
        if(signal.effect==='curse')effects={...effects,curseFrom:from};
      }
+     let eventState=r.world.events;
+     const last=eventState.log.at(-1);
+     if(which==='open'&&last&&last.turn===w.campaign.turn&&eventState.log.length>m.events.log.length&&
+        (/^[PN]/.test(last.id)||['S02','S06','S07','S10'].includes(last.id))){
+       const changes=(['fuel','materials','medical','hull'] as const).flatMap(key=>{
+         const before=w.campaign.ship[key],after=full.campaign.ship[key];return before===after?[]:[{key,before,after}];
+       });
+       const affected=full.campaign.slots.filter(slot=>{
+         const old=w.campaign.slots.find(x=>x.id===slot.id);
+         return old&&(old.hp!==slot.hp||old.equipment.join()!==slot.equipment.join());
+       }).length;
+       const duration=last.id==='S02'||last.id==='S07'?5:last.id==='S06'||last.id==='S10'?3:null;
+       eventState={...eventState,log:[...eventState.log.slice(0,-1),{...last,automaticReport:{changes,affected,duration}}]};
+     }
      return pack({...full,effects},
-       {...m,events:r.world.events,marks:which==='advance'?[...m.marks,String(input)]:m.marks});
+       {...m,events:eventState,marks:which==='advance'?[...m.marks,String(input)]:m.marks});
    });
  }
  const eventWorld=()=>{const w=now();return {campaign:w.campaign,random:w.random,catalog:w.catalog,events:mod().events};};
@@ -185,6 +199,8 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        return label?[label]:[];
      })??[],
      consequence:result?.summary??null,
+     automaticEvent:result&&(/^[PN]/.test(result.id)||['S02','S06','S07','S10'].includes(result.id))?result.id:null,
+     automaticReport:result?.automaticReport??null,
      instruction:m.events.pending?'Chi deve rispondere trova la scelta sul proprio telefono. Quando tutte le risposte necessarie sono arrivate, la plancia mostrerà l’esito.':null,
    };
  }
@@ -387,8 +403,15 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          if(!b.used.includes(live.id))for(const skill of skills)
            if(skill==='engineer'||skill==='communications'||skill==='security')ability(skill,enemy.id,'il '+foe);
        }
-       if(!b.used.includes(live.id))for(const ally of b.active)for(const skill of skills)
-         if(skill==='medic'||(skill==='commander'||skill==='firstOfficer')&&ally!==live.id)ability(skill,ally,name(ally));
+       if(!b.used.includes(live.id))for(const ally of b.active)for(const skill of skills){
+         if(skill==='medic'){
+           const target=w.campaign.slots.find(s=>s.id===ally);
+           const cost=live.role==='ensign'?2:1;
+           // Before choices seal, do not offer a cure that cannot help even
+           // in isolation. Simultaneous competition still uses the shared ledger.
+           if(target&&target.hp<target.maxHp&&(m.exp?.medical??0)>=cost)ability(skill,ally,name(ally));
+         }else if((skill==='commander'||skill==='firstOfficer')&&ally!==live.id)ability(skill,ally,name(ally));
+       }
        }
        if(!chosen&&(!m.exp?.retreat||!combatRoundSealed(b)))for(const path of m.exp?.dungeon.paths.filter(x=>(!x.hidden||m.exp?.revealed.includes(x.id))&&
            (!x.gate||m.exp?.resolved.includes(x.gate)))??[]){
@@ -401,7 +424,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        for(const dest of r.destinations)q('move:'+dest,(destination(dest)==='l’ingresso'?'Torna all’ingresso':'Entra nella '+roomName(dest)));
        for(const deposit of r.deposits)q('gather:'+deposit.id,'Raccogli '+resources[deposit.resource]);
        for(const item of r.drops){q('recover:'+item,'Recupera '+itemLabel(item)+' nel bottino');q('recoverEquip:'+item,'Recupera ed equipaggia: '+itemLabel(item));}
-       if(r.event){q('interact',interactions[r.event]);if(r.event==='locker')q('interactEquip','Equipaggia ciò che trovi');}
+       if(r.event&&r.interactionAllowed){q('interact',interactions[r.event]);if(r.event==='locker')q('interactEquip','Equipaggia ciò che trovi');}
        if((personal(player)?.medical??0)>0)
          for(const x of w.campaign.slots.filter(s=>s.life==='active'&&s.location!=='ship'&&s.location.room===r.room&&s.hp<s.maxHp))
            q('planetHeal:'+x.id,'Cura '+x.label+' nella stanza');
@@ -591,7 +614,64 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    }
    return result;
  }
+ /** Return only a single legal bot choice, never expose the human's sealed choice. */
+ function demoExpeditionPlan(player:ID,human:ID){
+   const w=now(),m=mod(),e=m.exp;
+   if(player===human||!e||e.status!=='active'||!['encounter','return'].includes(w.campaign.phase))return undefined;
+   const leader=w.campaign.slots.find(s=>s.controller===human&&operational(w.campaign,s)&&s.location!=='ship'&&e.visited.includes(s.location.room));
+   const leaderRoom=leader?.location==='ship'?undefined:leader?.location.room;
+   const humanWasHere=w.campaign.slots.some(s=>s.controller===human&&Object.values(e.entries).some(ids=>ids.includes(s.id)));
+   const home=e.dungeon.rooms[0]?.id;
+   const returning=e.retreat||(!leaderRoom&&humanWasHere);
+   const target=returning?home:leaderRoom;
+   const distance=new Map<ID,number>();
+   function route(to:ID|undefined){
+     distance.clear();
+     if(!to)return;
+     distance.set(to,0);
+     const queue=[to];
+     for(let i=0;i<queue.length;i++){
+       const room=queue[i]!,depth=distance.get(room)!+1;
+       for(const path of e!.dungeon.paths){
+         if((path.hidden&&!e!.revealed.includes(path.id))||(path.gate&&!e!.resolved.includes(path.gate)))continue;
+         const next=path.a===room?path.b:path.b===room?path.a:undefined;
+         if(next&&e!.visited.includes(next)&&!distance.has(next)){distance.set(next,depth);queue.push(next);}
+       }
+     }
+   }
+   for(const bot of w.campaign.slots){
+     if(bot.controller!==player||!operational(w.campaign,bot)||bot.location==='ship')continue;
+     const here=bot.location.room;
+     const legal=phoneChoices(player,bot.id).filter(c=>!c.disabled).map(c=>c.id);
+     const choose=(id:string)=>legal.includes(id)?{id,slot:bot.id}:undefined;
+     const toward=(kind:string,to:ID|undefined)=>{
+       route(to);
+       const limit=distance.get(here)??Infinity;
+       const next=legal.filter(id=>id.startsWith(kind+':')&&(distance.get(id.slice(kind.length+1))??Infinity)<limit)
+         .sort((a,b)=>distance.get(a.slice(kind.length+1))!-distance.get(b.slice(kind.length+1))!)[0];
+       return next?choose(next):undefined;
+     };
+     const battle=m.battles.find(x=>x.active.includes(bot.id));
+     if(battle){
+       if(combatRoundSealed(battle)||battle.choices.some(c=>c.slot===bot.id))continue;
+       const together=leader&&battle.active.includes(leader.id);
+       const tact=together?battle.choices.find(c=>c.slot===leader!.id)?.action:undefined;
+       if(together&&!tact&&!returning&&!battle.forcedRetreat)continue;
+       const flee=returning||battle.forcedRetreat||tact?.kind==='flee';
+       const attack=legal.find(id=>id.startsWith('attack:'));
+       const plan=flee?((tact?.kind==='flee'?choose('flee:'+tact.room):undefined)??toward('flee',home)??(battle.forcedRetreat?undefined:choose('defend'))):
+         tact?.kind==='defend'?choose('defend'):
+         (tact?.kind==='attack'?choose('attack:'+tact.target):undefined)??(attack?choose(attack):choose('defend'));
+       if(plan)return plan;
+       continue;
+     }
+     if(returning&&here===home){const plan=choose('return');if(plan)return plan;}
+     if(here!==target){const plan=toward('move',target);if(plan)return plan;}
+   }
+   return undefined;
+ }
  /** Work from the public map and a closed list of commands, never render a phone sheet on the table. */
+ const sharedEvents=new Set(['door','machine','teleport','trap','contaminated']);
  let tableRevision=-1,tableCache:TableControls;
  function tableControls():TableControls {
    if(tableRevision===game.revision())return tableCache;
@@ -626,7 +706,11 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        actions.push({id:'gather-public',label:'Raccogli risorsa'});
      // Environmental mechanisms without private loot or clues. Use a generic
      // control so its availability neither enumerates nor names hidden objects.
-     if(!battle&&w.campaign.phase==='encounter'&&!m.exp?.retreat)actions.push({id:'environment-public',label:'Interagisci con l’ambiente',confirm:true});
+     if(!battle&&m.exp?.dungeon.connected&&w.campaign.phase==='encounter'&&!m.exp.retreat){
+       const interaction=options.find(c=>c.id==='interact');
+       const event=personal(s.controller)?.rooms.find(r=>r.slot===s.id)?.event;
+       if(!room.mechanism||interaction&&event&&sharedEvents.has(event))actions.push({id:'environment-public',label:room.mechanism&&interaction?interaction.label:'Interagisci con l’ambiente',confirm:true});
+     }
      return [{slot:s.id,player:s.controller,name:s.label,room:here,actions}];
    });
    const canDecline=groupActions.some(c=>c.id==='decline');
@@ -635,7 +719,6 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      ...(launch&&actor?{launch:{player:actor,...launch,canDecline}}:{}),
      groups:groupActions.length&&actor?[{player:actor,name:name(actor),actions:groupActions}]:[],units:unit};
  }
- const sharedEvents=new Set(['door','machine','teleport','trap','contaminated']);
  function isTableChoice(player:ID,slot:ID|undefined,id:string):boolean{
    const controls=tableControls();
    if(controls.groups.some(g=>g.player===player&&g.actions.some(x=>x.id===id)))return true;
@@ -753,7 +836,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    const m=mod(),w=now();if(!m.exp)return {rooms:[],paths:[]};
    const map=expeditionPublic(w.campaign,m.exp,ctx(w,m));
    const rooms:PublicRoom[]=map.rooms.map(r=>r.known?
-     {visibility:'known',id:r.id,title:'Stanza '+((r.row-1)*6+r.column),occupants:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.label??'Membro equipaggio'),occupantRoles:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.role??'ensign'),column:r.column,row:r.row,hint:r.hasResources?'Risorse rilevate':undefined,
+     {visibility:'known',id:r.id,title:'Stanza '+((r.row-1)*6+r.column),occupants:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.label??'Membro equipaggio'),occupantRoles:r.occupants.map(id=>w.campaign.slots.find(s=>s.id===id)?.role??'ensign'),column:r.column,row:r.row,mechanism:r.mechanism,hint:r.hasResources?'Risorse rilevate':undefined,
        enemies:Array.from({length:r.enemies},(_,i)=>'Nemico '+(i+1))} as PublicRoom:
      {visibility:'unexplored',id:r.id,column:r.column,row:r.row});
    return {rooms,paths:map.paths};
@@ -765,7 +848,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    roster:()=>now().campaign.players.map(({id,name})=>({id,name})),
    equipmentLabel:(id:ID)=>{const item=now().catalog.find(x=>x.id===id);return item?({weapon:'Arma',armor:'Armatura',accessory:'Accessorio'}[item.slot]+' · '+({common:'comune',rare:'raro',veryRare:'molto raro'}[item.rarity])):'Equipaggiamento';},
    playerName:(id:ID)=>now().campaign.players.find(p=>p.id===id)?.name??'Giocatore',
-   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,publicMessages,publicEncounter,personalMessages,publicDungeon,privateExpeditionBrief,
+   phaseLabel:()=>now().campaign.localSolo&&now().campaign.phase==='mutiny'?'Procedura individuale':phaseName[now().campaign.phase],boardChoices,boardAction,phoneChoices,phoneAction,parallelChoices,demoExpeditionPlan,publicMessages,publicEncounter,personalMessages,publicDungeon,privateExpeditionBrief,
    canPropose,tableControls,tableAction,isTableChoice,publicSignals:()=>publicSignals(now()),
    propose:(p:ID,d:string)=>submit(p,{kind:'propose',destination:d as Coordinate}),
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
@@ -777,6 +860,10 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    dispatch:(p:ID,slots:readonly ID[],medical:number)=>expedition(p,{kind:'dispatch',slots,medical}),
    continueAutomatic,
    automaticStep,autoAvailable:()=>automatic.has(now().campaign.phase),
+   planetCommunications:(): 'active'|'interrupted'|null=>{
+     const exp=mod().exp;
+     return exp?.status==='active'?(exp.dungeon.connected?'active':'interrupted'):null;
+   },
    dungeonTheme:()=>{const m=mod(),w=now();return m.exp?expeditionPublic(w.campaign,m.exp,ctx(w,m)).theme:null;},
    terminalView:()=>{
      const w=now(), m=mod();if(!w.campaign.outcome)return null;

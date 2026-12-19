@@ -12,8 +12,9 @@ export type Offer=Readonly<{id:EventId;leader:ID|null;deputy:ID|null;advice:stri
   options:readonly string[];candidates:readonly ID[];target:ID|null;item:Item|null;round:number;maximum:number;
   votes:Readonly<Record<ID,string>>;actors:Readonly<Record<ID,ID>>;history:readonly Readonly<Record<ID,string>>[];
   stolen:Resources|null; prisoner:ID|null}>;
+export type AutomaticEventReport=Readonly<{changes:readonly {key:'fuel'|'materials'|'medical'|'hull';before:number;after:number}[];affected:number;duration:number|null}>;
 export type SpaceEvents=Readonly<{encounterTurn:number;pending:Offer|null;timed:readonly Timed[];
-  log:readonly Readonly<{id:EventId;turn:number;summary:string}>[];service:'repair'|'heal'|null;serviceTurn:number}>;
+  log:readonly Readonly<{id:EventId;turn:number;summary:string;automaticReport?:AutomaticEventReport}>[];service:'repair'|'heal'|null;serviceTurn:number}>;
 export type SpaceWorld<S>=Readonly<{campaign:Campaign;random:S;catalog:readonly Item[];events:SpaceEvents}>;
 export type SpaceContext<S>=Readonly<{random:RandomPort<S>;rewardPool?:readonly Pick<Item,'slot'|'rarity'>[];
   canGrantHint?:boolean; canGrantPrivateHint?:boolean;deputy?:ID;activeNavigation?:readonly ('mirror'|'dual'|'curse')[];
