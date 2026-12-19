@@ -49,7 +49,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   prompt:await text(tablet.locator('#post16-next')),
   participation:await text(tablet.locator('#managed-phase'))
  });
- const tableLabels=['Inizia il primo turno','Apri il turno seguente','Prosegui dopo l’apertura','Vai all’ammutinamento','Apri la consultazione','Chiudi le candidature dopo il confronto','Consolida esito','Prepara spedizione','Estrai evento','Prosegui','Concludi incontro','Intercetta trasmissione','Vai al rientro','Conferma fine turno','Verifica condizioni finali','Consolida il turno'];
+ const tableLabels=['Inizia il primo turno','Apri il turno seguente','Applica le sostituzioni dovute','Consolida la successione militare','Prosegui dopo l’apertura','Vai all’ammutinamento','Prosegui senza votazione','Apri la consultazione','Chiudi le candidature dopo il confronto','Consolida esito','Prepara spedizione','Estrai evento','Prosegui','Concludi incontro','Vai alle attività di bordo','Intercetta trasmissione','Vai al rientro','Conferma fine turno','Verifica assenza di conferme','Verifica condizioni finali','Consolida il turno'];
  const stocks=async()=>Object.fromEntries(await tablet.locator('.f5-resources:visible').first().locator('div.f5-panel').evaluateAll(nodes=>nodes.map(el=>[el.querySelector('dt').textContent.trim(),Number(el.querySelector('dd').textContent.trim())])));
  const publicButtons=async()=> (await tablet.locator('#post16-main-area button:visible').allTextContents()).slice(0,30);
  try{
@@ -89,6 +89,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   }
   await tablet.locator('#begin-managed').click();
   trace({type:'crew',count:scenario.crew,method:'Chromium loopback, UI only, seed unchanged'});
+  const replacementAnswers=new WeakMap();
   const trackedEvents=new Set(), triedSectors=new Map(), mutinyObserved=new Set(), memory={risky:scenario.risky===true};
   while(Date.now()<timeoutAt){
    const observation=await status();
@@ -125,7 +126,27 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
     assert.fail('Nessuna progressione osservabile per 35 s su '+observation.scene+' al turno '+activeTurn);
    }
    let moved=false;
+   // At the turn opening, a player's displayed replacement selection
+   // precedes the tablet's application and the move to consultation.
+   const replacement=button(tablet,'Applica le sostituzioni dovute');
+   const needsReplacement=await replacement.isVisible().catch(()=>false);
+   if(needsReplacement){
+    for(const p of phones){
+     const choices=await button(p,/^Sostituzione /).all();
+     const done=replacementAnswers.get(p)??new Set();
+     replacementAnswers.set(p,done);
+     for(const choice of choices){
+      const label=await text(choice).catch(()=>'');
+      const token=activeTurn+':'+label;
+      if(!label||done.has(token))continue;
+      if(await tryClick(choice,'scelta personale di sostituzione')){done.add(token);moved=true;break;}
+     }
+     if(moved)break;
+    }
+    if(moved){await sleep(250);continue;}
+   }
    for(const label of tableLabels){
+    if(needsReplacement&&['Vai all’ammutinamento','Prosegui dopo l’apertura'].includes(label))continue;
     if(await tryClick(button(tablet,label),label)){moved=true;break;}
    }
    if(moved){await sleep(250);continue;}
