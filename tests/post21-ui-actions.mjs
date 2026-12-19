@@ -149,6 +149,10 @@ async function nextAction(tablet,phones,memory){
     [/Ingegnere/,/Sicurezza/,/Comandante/,/Medico/] :
     [/Sicurezza/,/Ingegnere/,/Comandante/,/Medico/], 'equipaggio della spedizione');
   if(who)return who;
+  const portrait=launch.locator('button[aria-pressed="false"]:visible:enabled').first();
+  if(await portrait.isVisible().catch(()=>false))return action(portrait,'equipaggio disponibile anche senza specialista');
+  const decline=await find(tablet,'Non scendere sul pianeta');
+  if(decline)return action(decline,'rinuncia allo sbarco senza equipaggio disponibile');
  }
  const expedition=await dungeonAction(tablet,phones,memory);if(expedition)return expedition;
  const publicTitle=await visibleText(tablet.locator('#post20-event-title'));
