@@ -1,5 +1,7 @@
 # POST-20 · Correzione eventi e verifica di giocabilità
 
+**Aggiornamento:** le verifiche residue sono documentate in [POST-20-C](COLLAUDO-20-C.md). Il seguito qui riportato è il resoconto storico della candidata intermedia.
+
 **Stato: candidata per revisione, non pronta per il rilascio.** Mancano le partite complete di 10 turni in demo con compagni virtuali e multiplayer ordinario con quattro telefoni. Non sono sostituite dai test automatici o dalle partite in singola.
 
 Base pubblicata: `ee643927b004cc9cd5e486c1264681a8e40d6481`, merge POST-19 (#23), [Pages eseguito con successo](https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/50426403425). Direttiva F01: revisione 3.14 di CONTINUITÀ. Rules, Firebase operativo, salvataggi esistenti, grafica dei dungeon e main invariati. Nessun deploy o costo.

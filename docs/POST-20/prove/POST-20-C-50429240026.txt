@@ -1,0 +1,14 @@
+Loopback is the only available interface; no external routes.
+# {"turn":1,"destination":"111","generation":1,"fuel":10,"virtuals":2}
+# Virtuale: pausa su perdita presenza simulata, ricollegamento e ripresa verificati
+# Il primo Prosegui non era applicato: ripetuto dalla scheda rimasta aperta
+# {"turn":2,"destination":"119","generation":2,"fuel":9,"virtuals":2}
+# {"turn":3,"destination":"121","generation":3,"fuel":8,"virtuals":2}
+# {"turn":4,"destination":"141","generation":4,"fuel":7,"virtuals":2}
+# {"turn":5,"destination":"145","generation":5,"fuel":6,"virtuals":2}
+# {"turn":6,"destination":"213","generation":6,"fuel":5,"virtuals":2}
+# {"turn":7,"destination":"215","generation":7,"fuel":4,"virtuals":2}
+# {"turn":8,"destination":"228","generation":8,"fuel":3,"virtuals":2}
+# {"turn":9,"destination":"241","generation":9,"fuel":2,"virtuals":2}
+# {"turn":10,"destination":"899","result":"vittoria"}
+ok 1 - POST-20-C · ten demo turns with two virtual companions, restart and victory
