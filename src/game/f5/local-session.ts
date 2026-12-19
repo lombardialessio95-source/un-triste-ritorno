@@ -257,6 +257,21 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          const advanced=events('advance',null,p);if(advanced)return advanced;
          if(now().campaign.phase==='terminal')return;
        }
+       // An entirely incapacitated crew can wait only for documented, finite holds.
+       // Advance one turn through penalties, debt, survival, expiry and journal.
+       if(p==='opening'&&commandAuthority(now().campaign).kind==='unavailable'){
+         return work(null,{kind:'waitForCrew'},current=>{
+           const state=current.campaign, data=read(current);
+           const living=state.slots.filter(s=>s.life!=='eliminated');
+           if(!data||state.phase!=='opening'||!living.length||!living.every(s=>
+             s.life==='active'&&s.unavailable&&s.location==='ship'&&
+             state.players.some(person=>person.id===s.controller&&!person.absent)&&
+             (data.events.timed.some(t=>t.slot===s.id&&t.until>=state.turn&&Number.isSafeInteger(t.until))||
+              data.people.custody.some(t=>t.slot===s.id&&t.expires>=state.turn&&Number.isSafeInteger(t.expires)))))
+             return 'command';
+           return {...current,campaign:{...state,phase:'mirrorPenalty'}};
+         });
+       }
        if(p==='opening'||p==='mutiny'&&(w.campaign.localSolo||w.campaign.turn===1)||p==='emergency'||p==='encounter'||p==='passiveIntercept'||p==='return'||
          p==='mirrorPenalty'||p==='alienDebt'||p==='hiddenFuel'||p==='expiry')return f1({kind:'complete',step:p});
        return reason('fase');
@@ -320,7 +335,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      const adviser=deputy(w,m)?.controller;
      const advice=curse?m.curseAdvice:m.advice;
      const advised=!!adviser&&advice?.official===adviser;
-     if(w.campaign.crewFormat&&player===a&&!adviser&&!solitary){
+     if(player===a&&!adviser&&!solitary){
        const people=new Set<ID>();
        for(const s of eligibleDeputies(w))if(!people.has(s.controller)){
          people.add(s.controller);q('emergencyDeputy:'+s.id,'Nomina come sostituto: '+name(s.id));
@@ -379,6 +394,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
            (!x.gate||m.exp?.resolved.includes(x.gate)))??[]){
          const to=path.a===r.room?path.b:path.b===r.room?path.a:null;if(to&&(!m.exp?.retreat||m.exp.visited.includes(to)))q('flee:'+to,(destination(to)==='l’ingresso'?'Fuggi verso l’ingresso':'Fuggi verso '+destination(to)));
        }
+     }else if(m.exp?.retreat){
+       for(const dest of r.destinations)q('move:'+dest,'Ritirati verso '+destination(dest));
+       if(r.canReturn)q('return','Rientra sulla nave');
      }else{
        for(const dest of r.destinations)q('move:'+dest,(destination(dest)==='l’ingresso'?'Torna all’ingresso':'Entra nella '+roomName(dest)));
        for(const deposit of r.deposits)q('gather:'+deposit.id,'Raccogli '+resources[deposit.resource]);
@@ -436,7 +454,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      case 'emergencyDeputy':return key?work(player,{kind:name,slot:key},w=>{
        const m=read(w)!;
        const required=curseDue(w,m)||!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal');
-       if(w.campaign.phase!=='emergency'||!w.campaign.crewFormat||commander(w.campaign)!==player||
+       if(w.campaign.phase!=='emergency'||commander(w.campaign)!==player||
          !required||deputy(w,m)||!eligibleDeputies(w).some(s=>s.id===key))return 'autorità';
        return pack(w,{...m,emergencyDeputy:key});
      }):reason('sostituto');
