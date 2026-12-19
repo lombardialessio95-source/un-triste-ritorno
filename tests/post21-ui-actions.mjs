@@ -156,10 +156,14 @@ async function nextAction(tablet,phones,memory){
   for(const phone of phones){
    const motive=agendas(memory).get(phone), hostile=['saboteur','deserter'].includes(motive);
    const mayRisk=memory.risky&&fuel!==null&&fuel>=4&&/segnale disperato|debito alieno|attacco pirata/i.test(publicTitle);
-   const visibleChoices=await phone.locator('#surface button:visible:enabled').allTextContents();
+   const panel=phone.locator('#surface[data-ready="true"] .f5-phone-actions');
+   const visibleChoices=await panel.locator('button:visible:enabled').allTextContents();
+   if(!visibleChoices.length)continue;
    const decisionScope=JSON.stringify([turn,publicTitle,visibleChoices]);
-   if(memory.eventAttempts?.get(phone)===decisionScope)continue;
-   const decision=await priorities(phone,[
+   const attempt=memory.eventAttempts?.get(phone);
+   const count=attempt?.scope===decisionScope?attempt.count:0;
+   if(count>=2||count===1&&Date.now()-attempt.at<1800)continue;
+   const decision=await priorities(panel,[
     ...(mayRisk?['Suggerisci: Accetta','Suggerisci: Insegui','Accetta','Insegui']:[]),
     ...(hostile&&/patto segreto/i.test(publicTitle)?['Tradisci']:[]),
     ...(hostile?['Conserva l’indizio in segreto']:[]),
@@ -170,7 +174,7 @@ async function nextAction(tablet,phones,memory){
     /^(Comandante|Primo ufficiale|Ingegnere|Comunicazioni|Medico|Sicurezza)(?: \/ .+)?$/i,
     ...(/verdetto/i.test(publicTitle)?[/^(Ada|Bruno|Carla|Dario|Elena|Fabio)$/]:[])
    ], 'risposta personale all’evento');
-   if(decision)return {...decision,publicTitle,eventPhone:phone,decisionScope};
+   if(decision)return {...decision,publicTitle,eventPhone:phone,decisionScope,count};
   }
  }
  for(const phone of phones){
@@ -198,6 +202,6 @@ export async function playAvailable({tablet,phones,click,trace,memory}){
  const pick=await nextAction(tablet,phones,memory);if(!pick)return false;
  if(pick.evidence){trace?.({type:'private-objective-rendered',category:'dossier personale visibile'});return false;}
  const done=pick.value===undefined?await click(pick.locator):await pick.locator.fill(pick.value).then(()=>true);
- if(done!==false){if(pick.optionalPhone)memory.optionalAttempts.set(pick.optionalPhone,pick.optionalTurn);if(pick.eventPhone)(memory.eventAttempts??=new WeakMap()).set(pick.eventPhone,pick.decisionScope);if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
+ if(done!==false){if(pick.optionalPhone)memory.optionalAttempts.set(pick.optionalPhone,pick.optionalTurn);if(pick.eventPhone)(memory.eventAttempts??=new WeakMap()).set(pick.eventPhone,{scope:pick.decisionScope,count:pick.count+1,at:Date.now()});if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle,retry:pick.count>0}:{})});return true;}
  return false;
 }
