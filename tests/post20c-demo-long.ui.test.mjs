@@ -89,7 +89,8 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
   // Controlled routing plan, read only from the seeded initial checkpoint.
   // The actual participants still click every sector, coordinate and jump.
   const galaxy=initial.domain.snapshot.galaxy;
-  const fixtureStops=Object.keys(galaxy.locations).filter(c=>galaxy.locations[c]==='merchant').sort().slice(0,8);
+  const fixtureStops=['119',...Object.keys(galaxy.locations).filter(c=>galaxy.locations[c]==='merchant').sort().slice(0,7)];
+  assert.equal(galaxy.locations[fixtureStops[0]],'event');
   assert.equal(fixtureStops.length,8);
   async function ordinaryInterception(){
    await hit(tablet,'Intercetta trasmissione');
@@ -122,10 +123,14 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
    await wait(async()=>await ready(phone)&&await tablet.getByRole('group',{name:'Settori galattici'}).isVisible(),'automatic votes accepted and captain has the map');
    assert.equal(await phone.getByLabel('Coordinata',{exact:true}).count(),0);
    if(n===1&&process.env.POST16_DEMO_SHOT)await phone.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-rotta.png')});
-   await hit(tablet,'Settore '+dest[0]);await hit(tablet,dest+' · candidata');
+   await hit(tablet,'Settore '+dest[0]);
+   const cell=tablet.getByRole('button',{name:new RegExp('^'+dest+' · (candidata|esclusa)$')});
+   await cell.click();
    await hit(tablet,'Conferma salto');
    if(n===10){
     await tablet.getByRole('heading',{name:'Esito: Vittoria',exact:true}).waitFor();
+    await wait(async()=> (await save()).domain.snapshot.campaign.outcome==='victory','finale consolidato');
+    assert.equal((await save()).domain.snapshot.campaign.turn,10);
     console.log(JSON.stringify({turn:n,destination:dest,result:'vittoria'}));
     if(process.env.POST20_DEMO_WIN_SHOT)await tablet.screenshot({path:process.env.POST20_DEMO_WIN_SHOT});
     return;
@@ -160,6 +165,23 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     }
     await hit(tablet,'Rientra sulla nave');
 
+   }
+   if(n===2){
+    await tablet.locator('#post20-event-title').filter({hasText:'Un segnale disperato'}).waitFor();
+    await tablet.locator('#post20-event-instruction').waitFor();
+    assert.equal(await tablet.getByRole('button',{name:'Prosegui',exact:true}).count(),0);
+    // The loyal automatic companion cannot invent an event recommendation.
+    // Open the first officer's ordinary phone frame and advise there.
+    await tablet.locator('#post17-tools-open').click();
+    const officerPanel=tablet.locator('#demo-frames details').first();
+    await officerPanel.locator('summary').click();
+    await hit(peers()[0],'Suggerisci: Rinuncia');
+    await officerPanel.locator('summary').click();
+    await tablet.locator('#post17-tools-close').click();
+    await hit(phone,'Rinuncia');
+    await tablet.locator('#post20-event-result').waitFor();
+    if(process.env.POST20_DEMO_WIN_SHOT)await tablet.screenshot({path:process.env.POST20_DEMO_WIN_SHOT.replace(/\.png$/,'-evento.png')});
+    await hit(tablet,'Prosegui');
    }
    await hit(tablet,'Termina attività di bordo');await ordinaryInterception();
    await hit(tablet,'Conferma fine turno');

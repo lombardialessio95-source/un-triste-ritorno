@@ -7,10 +7,9 @@ import { chromium } from 'playwright';
 
 const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const root=resolve(process.env.POST20_GAME_DIST??'dist');
-const route=['111','121','141','145','213','215','228','241','281','899'];
+const route=['111','119','141','145','213','215','228','241','281','899'];
 const names=['Ada','Bruno','Carla','Dario'];
-const portNumber=Number(process.env.POST20_EMULATOR_RTPORT??9000);
-const authPort=Number(process.env.POST20_EMULATOR_AUTHPORT??9099);
+const portNumber=9000,authPort=9099;
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
 const click=(page,name)=>button(page,name).click({timeout:15000});
 const until=async(condition,label,timeout=14000)=>{
@@ -83,16 +82,17 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
    await click(p,name);
    trace.push([await tablet.locator('#post17-turn').innerText().catch(()=>''),p===tablet?'plancia':names[phones.indexOf(p)],name]);
   };
-  const branch=async(...entries)=>until(async()=>{
-   for(const [p,label] of entries) {
-    const b=button(p,label);
-    if(await b.isVisible()&&await b.isEnabled()){
-     await action(p,label);
-     return true;
+  const branch=async(...entries)=>{
+   let selected;
+   await until(async()=>{
+    for(const entry of entries){
+     const b=button(...entry);
+     if(await b.isVisible()&&await b.isEnabled()){selected=entry;return true;}
     }
-   }
-   return false;
-  },'Manca il comando previsto: '+entries.map(([,label])=>label).join(', '));
+    return false;
+   },'Manca il comando previsto: '+entries.map(([,label])=>label).join(', '));
+   await action(...selected);
+  };
   for(const [i,coord] of route.entries()){
    const n=i+1;
    await action(tablet,n===1?'Inizia il primo turno':'Apri il turno seguente');
@@ -138,12 +138,33 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
     }
     await action(tablet,'Rientra sulla nave');
    }
+   if(n===2){
+    await tablet.locator('#post20-event-title').filter({hasText:'Un segnale disperato'}).waitFor();
+    assert.equal(await button(tablet,'Prosegui').isVisible(),false);
+    await action(phones[1],'Suggerisci: Rinuncia');
+    assert.equal(await button(tablet,'Prosegui').isVisible(),false);
+    await action(phones[0],'Rinuncia');
+    await tablet.locator('#post20-event-result').waitFor();
+    await action(tablet,'Prosegui');
+   }
    const approach=button(tablet,'Vai alle attività di bordo');
-   const done=button(tablet,'Termina attività di bordo');
    await branch([tablet,'Termina attività di bordo'],[tablet,'Vai alle attività di bordo']);
    if(trace.at(-1)[2]==='Vai alle attività di bordo')await action(tablet,'Termina attività di bordo');
    assert.equal(await approach.isVisible().catch(()=>false),false);
    await action(tablet,'Intercetta trasmissione');
+   const goBack=button(tablet,'Vai al rientro');
+   const puzzle=phones[3].getByRole('button',{name:/Decifra l’indizio/}).first();
+   await until(async()=>await goBack.isEnabled().catch(()=>false)||await puzzle.isVisible(),'Rientro o enigma personale atteso');
+   if(!await goBack.isEnabled().catch(()=>false)){
+    await puzzle.click();
+    await phones[3].getByRole('heading',{name:'Memorizza la sequenza'}).waitFor();
+    const digits=await phones[3].locator('.phone-puzzle .phone-puzzle-tiles li').allTextContents();
+    assert.ok(digits.length>0);
+    await action(phones[3],'Nascondi la sequenza');
+    for(const digit of digits)await action(phones[3],'Aggiungi '+digit);
+    await action(phones[3],'Conferma risposta');
+    await phones[3].locator('.phone-puzzle-result').filter({hasText:'Decifrazione riuscita'}).waitFor();
+   }
    await action(tablet,'Vai al rientro');
    await branch([tablet,'Conferma fine turno'],[phones[0],'Conferma fine turno']);
    await until(async()=>await button(tablet,'Apri il turno seguente').isEnabled(),'Turno '+n+' non consolidato');
