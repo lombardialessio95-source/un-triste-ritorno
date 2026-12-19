@@ -25,7 +25,7 @@ const portrait={commander:1,firstOfficer:2,engineer:3,communications:4,security:
 const endings={WIN:1,LOSS_FUEL:2,LOSS_HULL:3,LOSS_CREW:4,LOSS_DEBT:5} as const;
 let voiceURI='',volume=1,rate=1,sessionIndex=0;
 let soloPuzzle:PuzzleKind='memory';
-type Audio= {ingestGuide(turn:number,phase:string):boolean;ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
+type Audio= {setCuePlaying(value:boolean):void;ingestGuide(turn:number,phase:string):boolean;ingest(value:unknown):boolean;ingestSummary(value:unknown):boolean;enableFromGesture():boolean;
  repeatFromGesture():boolean;requestVoiceFromGesture(action:'activate'|'repeat'|'test'):void;suspend():void;release():void;disable():void;skip():boolean;cancel():void;
  changeEpoch(epoch:string):boolean;voices():readonly SpeechSynthesisVoice[];
  settings(opts:{voiceURI:string;volume:number;rate:number}):void;};
@@ -33,6 +33,8 @@ let local:Local|undefined;
 let disposeSurface:(()=>void)|undefined, screen:'tablet'|ID='tablet', sector:Digit='1';
 let selected:ID|undefined, selection:Coordinate|undefined;
 let narrator:Audio|null=null;
+document.addEventListener('post27-event-cue-start',()=>narrator?.setCuePlaying(true));
+document.addEventListener('post27-event-cue-end',()=>narrator?.setCuePlaying(false));
 let publicText='',localCampaignId:string|undefined;
 type ContextDraw=(value:unknown,muted?:boolean,skipped?:boolean)=>void;
 type ContextController={update(view:unknown,phase:string,id?:string):void;render(draw:ContextDraw):void;skip():void;repeat():void;toggle():void;reset():void};
@@ -197,7 +199,8 @@ function render() {
   const danger=aboard&&localDungeon.rooms.some(r=>r.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
   const scene=sceneFor(pub.phase,pub.destination,aboard,danger,localDungeon.rooms.length>0,!!(isSingle&&game.personalView(soloId)?.challenges.length));
   app.dataset.scene=scene;
-  localPlanetRadio.update(game.planetCommunications());app.append(localPlanetRadio.element);
+  const comm=game.planetCommunications();
+  localPlanetRadio.update(comm);app.append(localPlanetRadio.element);
   if(pub.phase!=='navigation')selection=undefined;
   scheduleLocalStep(game);
   const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
@@ -250,6 +253,7 @@ function render() {
       const landed=rooms.some(r=>r.visibility==='known'&&r.occupants?.length);
       const fight=rooms.some(r=>r.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
       if(!game.narration()&&!game.narrationSummary())narrator?.ingestGuide(pub.turn,pub.phase==='encounter'&&landed?(fight?'combat':'expedition'):pub.phase);
+      if(comm==='interrupted')narrator?.ingestGuide(pub.turn,'communicationsLost');
       if(publicText)controls.append(txt('p',publicText));
     }
     const card=game.publicEncounter();
@@ -335,7 +339,7 @@ function render() {
     if(contextual&&contextController&&!game.isPaused()){
       const guide=contextController, host=box('local-card');
       host.setAttribute('aria-label','Spiegazione del narratore');
-      const cue=aboard?(danger?'combat':'expedition'):pub.phase;
+      const cue=aboard?(danger?'combat':comm==='interrupted'?'communicationsLost':'expedition'):pub.phase;
       guide.update({turn:pub.turn,encounter:isSingle&&card?{...card,instruction:card.instruction?'Le scelte disponibili sono nei comandi di questa schermata.':null}:card},cue,localCampaignId??('trial-'+sessionIndex));
       const draw=contextual.mountContextGuide(host,{guideUrl:'./guida/index.html',
         onSkip:()=>{guide.skip();guide.render(draw);},onRepeat:()=>{guide.repeat();guide.render(draw);},onToggle:()=>{guide.toggle();guide.render(draw);}});
