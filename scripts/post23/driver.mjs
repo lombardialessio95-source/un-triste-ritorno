@@ -55,7 +55,7 @@ export async function runCampaign({seed,crew,players=crew,resources,strategy='ad
    if(!group.length)return;
    const opts=group.map((a,i)=>Object.freeze({id:String(i),...copy(a.o)}));
    const person=actor?people.get(actor):null;
-   const selection=(person?.policy??tablePolicy).choose({kind,publicView:copy(p),actorView:actor?copy(motor.personalView(actor)):null,options:opts,history:copy(person?{decisions:person.history,expeditionMoves,roomVisits,entrance,allowHostile:condition==='hostile'}:{decisions:history,expeditionMoves,roomVisits,entrance})});
+   const selection=(person?.policy??tablePolicy).choose({kind,publicView:copy(p),actorView:actor?copy(motor.personalView(actor)):null,options:opts,history:copy(person?{decisions:person.history,expeditionMoves,roomVisits,entrance,allowHostile:condition==='hostile'}:{decisions:history,expeditionMoves,roomVisits,entrance,...(tablePolicy.name==='esperta'?{sharedTeamHealth:group.flatMap(a=>a.o.health===undefined?[]:[a.o.health])}:{})})});
    const i=opts.indexOf(selection);
    if(i<0)throw Error('strategy returned unavailable option for '+kind);
    return group[i];
@@ -77,6 +77,19 @@ export async function runCampaign({seed,crew,players=crew,resources,strategy='ad
    const journal=pick.actor?people.get(pick.actor).history:history;
    journal.push(item);if(journal.length>80)journal.shift();
   };
+  // Cooperative participants may verbally share health at the table.
+  // Simulate this by sharing coarse bands only, never raw phone views.
+  const expert=tablePolicy.name==='esperta';
+  const health=new Map(), professions=new Map();
+  function reportHealth(){
+   health.clear();professions.clear();
+   for(const id of ids)for(const c of motor.personalView(id)?.characters??[]){
+    professions.set(c.id,c.role);
+    const str=c.stats?.find(x=>x.label==='PV')?.value;
+    const [hp,max]=String(str??'').split('/').map(Number);
+    if(Number.isFinite(hp)&&max>0){const r=hp/max;health.set(c.id,r<=.24?.24:r<=.40?.40:r>=.65?.75:.55);}
+   }
+  }
   for(;actions<maxActions;){
    const p=motor.publicView(), host=motor.hostView(), tc=host.publicControls;
    turns=p.turn;phase=p.phase;
@@ -97,6 +110,7 @@ export async function runCampaign({seed,crew,players=crew,resources,strategy='ad
    const usable=a=>{const key=optionalKey(a,p),limit=/^(equip|unequip|buy|sell|lot|planetBuy|planetSell|planetLot)$/.test(a.o.action)?2:1;return !failed.has(JSON.stringify([a.actor,a.command]))&&(!key||(optionalCounts.get(key)??0)<limit);};
    const boards=p.choices.filter(c=>!c.disabled).map(c=>action('board',{label:c.label,action:c.id},{id:c.id})).filter(usable);
    let pick;
+   if(expert&&(tc.units.length||tc.launch))reportHealth();
    if(boards.some(b=>['begin','planet','event','round','journal','survival','replacement','succession','unstaffed','passive','mutiny-open','mutiny-apply'].includes(b.command.id)))
     pick=boards.find(b=>['begin','planet','event','round','journal','survival','replacement','succession','unstaffed','passive','mutiny-open','mutiny-apply'].includes(b.command.id));
    if(!pick&&tc.route){
@@ -120,21 +134,21 @@ export async function runCampaign({seed,crew,players=crew,resources,strategy='ad
       if(a&&usable(a)){pick=a;cursor=(ids.indexOf(id)+1)%ids.length;break;}
      }
      const options=[...pv.general.map(a=>[a,undefined]),...pv.choices.flatMap(c=>c.actions.map(a=>[a,c.slot]))];
-     const legal=options.filter(([a])=>!a.disabled).map(([a,slot])=>action('phone',{label:a.label,action:labelAction(a.id),role:pv.characters.find(x=>x.id===slot)?.role},{kind:'choice',id:a.id,...(slot?{slot}:{})},id)).filter(usable);
+     const legal=options.filter(([a])=>!a.disabled).map(([a,slot])=>action('phone',{label:a.label,action:labelAction(a.id),role:pv.characters.find(x=>x.id===slot)?.role,...(expert&&slot?{health:(()=>{const v=pv.characters.find(x=>x.id===slot)?.stats.find(s=>s.label==='PV')?.value;const [hp,max]=String(v??'').split('/').map(Number);return max>0?hp/max:undefined})()}: {})},{kind:'choice',id:a.id,...(slot?{slot}:{})},id)).filter(usable);
      if(legal.length){pick=choose('phone',p,legal,id);cursor=(ids.indexOf(id)+1)%ids.length;break;}
     }
    }
    if(!pick&&tc.launch&&!tc.units.length){
     const l=tc.launch, opts=l.slots, group=[];
     function sets(from,x){
-     if(x.length)for(const medical of [...new Set([0,Math.min(l.medical,2),Math.min(l.medical,4)])])group.push(action('launch',{label:x.map(s=>s.label).join(', ')+' · scorte '+medical,roles:x.map(s=>s.label),medical,action:'dispatch'},{kind:'public-launch',player:l.player,slots:x.map(s=>s.id),medical}));
+     if(x.length)for(const medical of [...new Set([0,Math.min(l.medical,2),Math.min(l.medical,4)])])group.push(action('launch',{label:x.map(s=>s.label).join(', ')+' · scorte '+medical,roles:x.map(s=>expert?professions.get(s.id)??s.label:s.label),medical,...(expert?{teamHealth:x.flatMap(s=>health.has(s.id)?[health.get(s.id)]:[])}:{}),action:'dispatch'},{kind:'public-launch',player:l.player,slots:x.map(s=>s.id),medical}));
      if(x.length<l.capacity)for(let i=from;i<opts.length;i++)sets(i+1,[...x,opts[i]]);
     }sets(0,[]);
     if(l.canDecline)group.push(action('launch',{label:'Non scendere sul pianeta',roles:[],action:'decline'},{kind:'public-action',actor:l.player,id:'decline'}));
     pick=choose('launch',p,group.filter(usable));
    }
    if(!pick){
-    const group=[...tc.units,...tc.groups].flatMap(u=>u.actions.map(a=>action('table',{label:a.label,action:labelAction(a.id),room:a.room,from:u.room,role:u.name},{kind:'public-action',actor:u.player,id:a.id,...(u.slot?{slot:u.slot}:{})}))).filter(usable);
+    const group=[...tc.units,...tc.groups].flatMap(u=>u.actions.map(a=>action('table',{label:a.label,action:labelAction(a.id),room:a.room,from:u.room,role:u.name,...(expert&&u.room===entrance&&health.has(u.slot)?{health:health.get(u.slot)}:{})},{kind:'public-action',actor:u.player,id:a.id,...(u.slot?{slot:u.slot}:{})}))).filter(usable);
     if(group.length)pick=expeditionMoves>=24?group.find(x=>x.o.action==='retreat')??choose('table',p,group):choose('table',p,group);
    }
    if(!pick&&boards.length)pick=choose('board',p,boards);

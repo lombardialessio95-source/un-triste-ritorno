@@ -1,8 +1,8 @@
 /** POST-23 policies: receives only the table/acting phone's released view and
  * the adapter's options. No engine import; no access to campaign seed/state.
  * RNG stream is supplied by the experiment separately from world generation. */
-export const STRATEGIES=Object.freeze(['casuale','prudente','esplorativa','investigativa','adattiva']);
-const aliases={random:'casuale',cautious:'prudente',prudent:'prudente',exploratory:'esplorativa',investigative:'investigativa',balanced:'adattiva',adaptive:'adattiva'};
+export const STRATEGIES=Object.freeze(['casuale','prudente','esplorativa','investigativa','adattiva','esperta']);
+const aliases={expert:'esperta',random:'casuale',cautious:'prudente',prudent:'prudente',exploratory:'esplorativa',investigative:'investigativa',balanced:'adattiva',adaptive:'adattiva'};
 export function policyRng(seed=0){
  let state=Number(seed)>>>0;
  return ()=>{state=(state+0x6d2b79f5)>>>0;let x=Math.imul(state^(state>>>15),1|state);
@@ -38,7 +38,8 @@ export function createStrategy(name,{seed=0,skill=.7}={}){
   prudente:{depth:3,risk:1,launch:1,comm:2},
   esplorativa:{depth:11,risk:7,launch:3,comm:1},
   investigativa:{depth:4,risk:2,launch:2,comm:8},
-  adattiva:{depth:7,risk:4,launch:2,comm:4}
+  adattiva:{depth:7,risk:4,launch:2,comm:4},
+  esperta:{depth:7,risk:3,launch:4,comm:9}
  };
  return {
    name,
@@ -68,12 +69,16 @@ export function createStrategy(name,{seed=0,skill=.7}={}){
     const depth=name==='adattiva'?(crisis?9:s.hull<35||s.medical<2?3:p.depth):p.depth;
     const objective=actorView?.messages?.find(x=>has(x.title,/obiettivo riservato/));
     const hostile=h.allowHostile===true&&!!objective&&has(objective.text,/sabotatore|disertore/);
+    const expert=name==='esperta';
+    const teamHealth=Array.isArray(h.sharedTeamHealth)?h.sharedTeamHealth:[];
+    const wounded=teamHealth.some(x=>x<=.40);
+    const critical=teamHealth.some(x=>x<=.24);
     const score=o=>{
      const x=labelOf(o),tag=kindOf(o);
      if(kind==='route'||tag==='route'){
       const c=String(o.coordinate??o.coord??x.match(/[1-9]{3}/)?.[0]??'');
       if(c&&eliminated(publicView,c))return -100;
-      if(name==='investigativa'||name==='adattiva'){
+      if(name==='investigativa'||name==='adattiva'||expert){
        // With uniform hidden geography there is no justified preferential
        // ordering among still-possible cells. Optional prior weights are
        // deliberately NOT accepted from the adapter.
@@ -85,7 +90,34 @@ export function createStrategy(name,{seed=0,skill=.7}={}){
       if(has(x,/non scendere|rinuncia/))return s.hull<20&&!crisis?60:-40;
       const n=(o.roles??[]).length||1;
       const engineer=role(o,/ingegnere|engineer/),security=role(o,/sicurezza|security/),medic=role(o,/medic/),comm=role(o,/comunicaz|communications/);
+      if(expert){
+       const health=o.teamHealth??[];
+       const weak=health.filter(v=>v<=.40).length;
+       const healthy=health.filter(v=>v>=.65).length;
+       const med=Math.min(o.medical??0,4);
+       const desired=Math.min(s.medical,weak?4:2);
+       return 26+n*4+healthy*2-weak*20+(engineer?(crisis?24:12):0)
+        +(security?12:0)+(medic?10:0)+(comm?4:0)
+        +8*Math.min(med,desired)-4*Math.max(0,med-desired);
+      }
       return 25-Math.abs(n-p.launch)*4+(engineer?(crisis?28:12):0)+(security?p.risk:0)+(medic?(s.medical>0?4:0):0)+(comm?p.comm:0);
+     }
+     if(expert){
+      const verb=o.action;
+      const low=o.health!==undefined&&o.health<=.35;
+      const retreat=critical||wounded&&moves>=2||moves>=(crisis?9:6);
+      if(verb==='gather-public')return critical?88:115;
+      if(verb==='return')return retreat?120:32;
+      if(verb==='retreat')return critical?108:wounded?76:12;
+      if(verb==='flee')return low||critical?105:12;
+      if(verb==='defend')return low?98:22;
+      if(verb==='move'&&retreat&&distance.has(o.room)&&distance.get(o.room)<(distance.get(o.from)??Infinity))
+       return 99-distance.get(o.room);
+      if(verb==='move'&&critical)return 8;
+      if(has(x,/ripara lo scafo/))return s.hull<=80&&s.materials>0?93:7;
+      if(has(x,/cura l.equipaggio|cura .+/))return s.medical>0&&(low||wounded)?103:39;
+      if(has(x,/condividi l.indizio|decifra|intercetta trasmissione/))return hostile&&has(x,/condividi/)?-6:98;
+      if(has(x,/compra .*carburante/))return s.fuel<15?95:38;
      }
      if(has(x,/raccogli.*carburante/))return 100;
      if(has(x,/raccogli|recupera l.equipaggiamento/))return 78;
