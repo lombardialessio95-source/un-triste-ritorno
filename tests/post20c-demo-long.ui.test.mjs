@@ -158,8 +158,16 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     await hit(tablet,'Entra nella stanza 2');await at(2);await hit(tablet,'Entra nella stanza 3');await at(3);await hit(tablet,'Raccogli risorsa');
     await hit(tablet,'Entra nella stanza 4');await at(4);
     if(process.env.POST16_DEMO_SHOT){await tablet.getByRole('button',{name:'Attacca il nemico 1',exact:true}).waitFor();await tablet.screenshot({path:process.env.POST16_DEMO_SHOT.replace(/\.png$/,'-combattimento.png')});}
-    await hit(tablet,'Attacca il nemico 1');
-    await hit(tablet,'Attacca il nemico 1');
+    const attack=tablet.getByRole('button',{name:'Attacca il nemico 1',exact:true});
+    const nextRoom=tablet.getByRole('button',{name:'Entra nella stanza 3',exact:true});
+    for(let round=0;round<6;round++){
+     await wait(async()=>await attack.isEnabled().catch(()=>false)||await nextRoom.isEnabled().catch(()=>false),'prossima scelta dello scontro');
+     if(await nextRoom.isEnabled().catch(()=>false))break;
+     const stamp=await phone.locator('#surface').getAttribute('data-stamp');
+     await hit(tablet,'Attacca il nemico 1');
+     await wait(async()=>await phone.locator('#surface').getAttribute('data-stamp')!==stamp,'round consolidato, nessun secondo tocco sullo stesso stato');
+    }
+    await nextRoom.waitFor();
     for(const [action,i] of [['Entra nella stanza 3',3],['Entra nella stanza 2',2],['Torna all’ingresso',1]]){
      await hit(tablet,action);await at(i);
     }
@@ -182,6 +190,18 @@ test('POST-20-C · ten demo turns with two virtual companions, restart and victo
     await tablet.locator('#post20-event-result').waitFor();
     if(process.env.POST20_DEMO_WIN_SHOT)await tablet.screenshot({path:process.env.POST20_DEMO_WIN_SHOT.replace(/\.png$/,'-evento.png')});
     await hit(tablet,'Prosegui');
+    // Simulate one virtual tab being frozen. Do not write presence directly:
+    // let the actual phone lifecycle handler retire its live connection.
+    const wing=peers()[0];
+    await wing.evaluate(()=>document.dispatchEvent(new Event('freeze')));
+    await wait(async()=>/in pausa/.test(await tablet.locator('#managed-phase').textContent()),'pausa dopo perdita presenza del virtuale');
+    await tablet.locator('#post17-tools-open').click();
+    await tablet.locator('#demo-frames details').first().locator('summary').click();
+    await wing.locator('#retry').click();
+    await wait(async()=>await ready(phone)&&await ready(wing),'ripresa del virtuale con riallineamento');
+    await tablet.locator('#demo-frames details').first().locator('summary').click();
+    await tablet.locator('#post17-tools-close').click();
+    console.log('Virtuale: pausa su perdita presenza simulata, ricollegamento e ripresa verificati');
    }
    await hit(tablet,'Termina attività di bordo');await ordinaryInterception();
    await hit(tablet,'Conferma fine turno');
