@@ -1,0 +1,135 @@
+{
+  "run": 50465251130,
+  "rows": 8000,
+  "hashFormat": "SHA-256 of decompressed NDJSON",
+  "shards": [
+    {
+      "shard": 0,
+      "path": "docs/POST-23/data/explore/shard-00.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763874,
+      "rows": 493,
+      "sha256": "0a3f2906eaf299e7ee12f19c34d5ae8634c51b5f8de6fe638f26ffd172d773f7"
+    },
+    {
+      "shard": 1,
+      "path": "docs/POST-23/data/explore/shard-01.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763839,
+      "rows": 494,
+      "sha256": "469f43cc2169199d2050225a33d7abdda1ae329676d0c51de642969b57980227"
+    },
+    {
+      "shard": 2,
+      "path": "docs/POST-23/data/explore/shard-02.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763721,
+      "rows": 522,
+      "sha256": "83bdfda5bef067bb69c86d38f0088ad16dd3895286f06ba58ec3dad6ba0bab85"
+    },
+    {
+      "shard": 3,
+      "path": "docs/POST-23/data/explore/shard-03.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763935,
+      "rows": 508,
+      "sha256": "463968e99e4db73e91923b3769ef6cbba68a62e599a7b9b6b32f3ab7a47d6e9b"
+    },
+    {
+      "shard": 4,
+      "path": "docs/POST-23/data/explore/shard-04.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763754,
+      "rows": 496,
+      "sha256": "3f678250b8de8b23dc0e97a94011ae2a524f248bd578bb59eee4283e3ed0bc46"
+    },
+    {
+      "shard": 5,
+      "path": "docs/POST-23/data/explore/shard-05.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763719,
+      "rows": 464,
+      "sha256": "1b74476139219c82a443f15cd7660f7c2a75c38cca5ccabea79c3fc37e49e68e"
+    },
+    {
+      "shard": 6,
+      "path": "docs/POST-23/data/explore/shard-06.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763551,
+      "rows": 503,
+      "sha256": "2e91251697b1a2c6db631afa3419453dcd77cb91caf8ee3b6d9130ddebd85838"
+    },
+    {
+      "shard": 7,
+      "path": "docs/POST-23/data/explore/shard-07.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763724,
+      "rows": 530,
+      "sha256": "c86c547ccd0b8e93c6f6b17cda0a09f7109c85ba3476bdc47d56739c96df45a9"
+    },
+    {
+      "shard": 8,
+      "path": "docs/POST-23/data/explore/shard-08.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763730,
+      "rows": 523,
+      "sha256": "ef2be44f00b63cbae48c71a6b0c1c7a29db83d32530d191c0fd697b7a0f24ead"
+    },
+    {
+      "shard": 9,
+      "path": "docs/POST-23/data/explore/shard-09.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763720,
+      "rows": 509,
+      "sha256": "743e3638dc673173c320ee2997248a259a9990d7b91a50cbe3eb28f769abd11b"
+    },
+    {
+      "shard": 10,
+      "path": "docs/POST-23/data/explore/shard-10.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763895,
+      "rows": 513,
+      "sha256": "5eca78e219e41a4acce34858b1f53fffae9dbf1cce08965574a419198e2bbf56"
+    },
+    {
+      "shard": 11,
+      "path": "docs/POST-23/data/explore/shard-11.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763708,
+      "rows": 451,
+      "sha256": "15f186a1fdb36d1620862166fe4707043778210bcba90a03dea915c29ff0c52d"
+    },
+    {
+      "shard": 12,
+      "path": "docs/POST-23/data/explore/shard-12.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763771,
+      "rows": 495,
+      "sha256": "14df87b4825186e1170ba8ddbb1fbe21b9db2ba698de9517b3d77550bd8738d6"
+    },
+    {
+      "shard": 13,
+      "path": "docs/POST-23/data/explore/shard-13.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763798,
+      "rows": 493,
+      "sha256": "05127e0642789a2c268f4a31861e0542702f1137ba820cb79d8823c1a2d789f9"
+    },
+    {
+      "shard": 14,
+      "path": "docs/POST-23/data/explore/shard-14.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763930,
+      "rows": 484,
+      "sha256": "0a77c881c7a36b515c7d5893ebbc3894beed2db100010c9baec92de7bb8173c9"
+    },
+    {
+      "shard": 15,
+      "path": "docs/POST-23/data/explore/shard-15.ndjson.gz",
+      "run": 50465251130,
+      "job": 155713763955,
+      "rows": 522,
+      "sha256": "a99989d2294f381d9950540032fc4d1581cd7ff40bf0da13027758a6f8f4f9db"
+    }
+  ]
+}

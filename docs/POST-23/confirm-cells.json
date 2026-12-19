@@ -1,0 +1,57 @@
+[
+  {
+    "crew": 4,
+    "strategy": "adaptive",
+    "resources": {
+      "fuel": 20,
+      "materials": 10,
+      "medical": 0
+    },
+    "skill": "medium",
+    "condition": "ordinary"
+  },
+  {
+    "crew": 4,
+    "strategy": "adaptive",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    },
+    "skill": "medium",
+    "condition": "ordinary"
+  },
+  {
+    "crew": 5,
+    "strategy": "adaptive",
+    "resources": {
+      "fuel": 40,
+      "materials": 20,
+      "medical": 20
+    },
+    "skill": "medium",
+    "condition": "ordinary"
+  },
+  {
+    "crew": 5,
+    "strategy": "adaptive",
+    "resources": {
+      "fuel": 100,
+      "materials": 100,
+      "medical": 100
+    },
+    "skill": "medium",
+    "condition": "ordinary"
+  },
+  {
+    "crew": 5,
+    "strategy": "prudent",
+    "resources": {
+      "fuel": 75,
+      "materials": 30,
+      "medical": 30
+    },
+    "skill": "medium",
+    "condition": "ordinary"
+  }
+]
