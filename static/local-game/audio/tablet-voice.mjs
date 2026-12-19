@@ -70,7 +70,7 @@ export function setupTabletVoice({test,toggle,repeat,online,text,status},win=win
         const landed=rooms.some(r=>r?.visibility==='known'&&Array.isArray(r.occupants)&&r.occupants.length);
         const fight=rooms.some(r=>r?.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
         const cue=view.phase==='encounter'&&landed?(fight?'combat':'expedition'):view.phase;
-        if(storyGuides.has(cue))narrator.ingestGuide(view.turn,cue);
+        narrator.ingestGuide(view.turn,cue,storyGuides.has(cue));
       }
       if(view.publicSignals?.status==='received'&&Number.isSafeInteger(view.publicSignals.pending)&&view.publicSignals.pending>0)
         narrator.ingestGuide(view.turn,'signalReceived');

@@ -159,9 +159,9 @@ export class Narrator {
   activateGuideFromGesture(){
     return this.last ? this.repeatFromGesture() : this.enableFromGesture();
   }
-  ingestGuide(turn,phase){
+  ingestGuide(turn,phase,audible=true){
     if(this.device!=='tablet'||!this.epoch||!Number.isSafeInteger(turn)||turn<1||turn>99999||typeof phase!=='string'||!own(guides,phase))return false;
-    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase],cue:['combat','signalReceived'].includes(phase)?'alert':'guide'});
+    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase],cue:['combat','signalReceived'].includes(phase)?'alert':'guide'},audible);
   }
   ingest(event) { const msg=publicMessage(event);return this.acceptPublic(msg&&{...msg,cue:cueFor(event.key)}); }
   // This narrow entry takes the actual, already-public event summary from the
@@ -174,13 +174,14 @@ export class Narrator {
     return this.acceptPublic({id:JSON.stringify([event.epoch,event.occurrence,event.key,'summary']),
       epoch:event.epoch,text:event.text,cue:cueFor(event.key)});
   }
-  acceptPublic(msg) {
+  acceptPublic(msg,audible=true) {
     if(this.closed || this.suspended || !msg || this.epoch!==msg.epoch || this.seen.has(msg.id) || this.seen.size>=this.limit) return false;
     this.seen.add(msg.id);this.last=msg;
     this.render(msg.text); // always available, never waits for a browser callback
     if(this.enabled && this.device==='tablet' && this.port) {
       // Keep the newest pending guidance, never bury an event under obsolete instructions.
       this.queue=this.queue.filter(line=>line.cue!=='guide');
+      if(!audible)return true;
       if(this.queue.length<32){this.queue.push(msg);this.pump();}
       else this.status('Coda piena: l’ultimo messaggio è disponibile come testo.');
     }
