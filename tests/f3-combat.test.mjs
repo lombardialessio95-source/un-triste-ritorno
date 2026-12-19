@@ -95,10 +95,12 @@ test('reinforcement waits, independent battles contend for one shared medical re
   const lethal=seal(createBattle('lethal','left',[foe('n1'),foe('n2')],['a','b']),r,[
     ['a',{kind:'defend'}],['b',{kind:'defend'}]
   ]);
-  // With enough attack to kill the preferred defender before the second enemy, the
-  // unresolved sequential/snapshot choice affects the alternate victim.
+  // POST-24: both enemies target the same defender before damage is applied.
   const stronger={...lethal,enemies:lethal.enemies.map(e=>({...e,attack:50}))};
-  assert.deepEqual(resolveBattles([request(stronger,r)],0,port,0),{outcome:'blocked',reason:'CB-B03'});
+  const simultaneous=resolveBattles([request(stronger,r)],0,port,0);
+  assert.equal(simultaneous.outcome,'resolved');
+  assert.deepEqual(simultaneous.rounds[0].dead,['a']);
+  assert.equal(simultaneous.rounds[0].hp.find(x=>x.id==='b').hp,100);
 });
 
 import { createCampaign } from '../dist/game/f1/campaign.js';
