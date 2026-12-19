@@ -1,3 +1,4 @@
+import {initialResourcesForm} from './f5/initial-resources-form.js';
 import {endingNames,objectiveName} from '../game/f5/ending-copy.js';
 import type {Objective} from '../game/f4/people-state.js';
 import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
@@ -260,6 +261,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const history=el('post19-signals-history'),list=el('post19-signals-log');history.hidden=!signal.journal.length;
   list.replaceChildren(...signal.journal.map(note=>{const li=document.createElement('li');li.textContent=note;return li;}));
  }
+ const procedureStatus=document.createElement('section');
+ procedureStatus.hidden=true;
+ procedureStatus.setAttribute('role','status');
+ procedureStatus.setAttribute('aria-label','Scelte e procedure in attesa');
+ el('post16-next').after(procedureStatus);
+ let currentProcedureStatus='';
  let currentDungeonProjection='',currentBoardProjection='',gameOwner:GameplayWire|undefined;
  let lastControls:PublicControls|undefined,lastControlTurn=-1,lastControlPhase='';
  function drawGame(){
@@ -274,6 +281,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
   if(!el('game-admin').hidden)drawAdmin();
   const next=el('post16-next');next.hidden=!playing;
+  if(!playing)procedureStatus.hidden=true;
   const owner=wire;
   if(!owner||!playing){
    el('post20-event').hidden=true;el('post17-event-art').hidden=true;el('post17-route').hidden=true;tabletTarget=undefined;routeOwner=undefined;
@@ -339,7 +347,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const brief=el('post17-expedition-brief');
   if(landed){
    const summary='Scafo '+p.ship.hull+' · Carburante '+p.ship.fuel+' · Materiali '+p.ship.materials+' · Scorte mediche '+p.ship.medical;
-   const lines=[summary,...p.messages.slice(-12).map(x=>x.title+': '+x.text)].join('\n');
+   const lines=[summary,...p.messages.filter(message=>message.title!=='Attesa plancia').slice(-12).map(x=>x.title+': '+x.text)].join('\n');
    if(brief.textContent!==lines)brief.textContent=lines;
   }
   drawSignals(p.publicSignals,true);
@@ -356,6 +364,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
    p.phase==='operations'?'L’equipaggio può agire dai telefoni. Quando ha finito, prosegui dalla plancia.':
    p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
+  const procedureMessages=p.messages.filter(message=>message.title==='Attesa plancia');
+  const procedureKey=JSON.stringify(procedureMessages);
+  procedureStatus.hidden=synchronization==='paused'||!procedureMessages.length;
+  if(procedureKey!==currentProcedureStatus){
+   currentProcedureStatus=procedureKey;
+   const list=document.createElement('ul');
+   for(const message of procedureMessages){const line=document.createElement('li');line.textContent=message.text;list.append(line);}
+   procedureStatus.replaceChildren(list);
+  }
   if(next.textContent!==who)next.textContent=who;
   if(!landed){
    const ending=p.phase==='terminal'?p.terminal:null;
@@ -371,7 +388,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
     showGalaxy:['boundary','navigation'].includes(p.phase),
     resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
     galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
-    messages:['event','summary','end','trade'].includes(scene)?[...endingMessages,...p.messages.slice(-12)]:[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
+    messages:['event','summary','end','trade'].includes(scene)?[...endingMessages,...p.messages.filter(message=>message.title!=='Attesa plancia').slice(-12)]:[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
    } as const satisfies TabletScreen;
    const key=canonical([boardModel,!!route]);
    const host=el('game-board');
@@ -466,7 +483,9 @@ function namesFields(){
   const player=document.createElement('div');player.className='player-entry';player.append(label,field);playerFields.append(player);
  }
 }
+const startingResources=initialResourcesForm(el('initial-resources'));
 function showStep(next:number){
+ startingResources.active(next===3);
  step=next;
  for(const [i,id] of ['step-name','step-count','step-players','step-review'].entries())el(id).hidden=next!==i;
  el('wizard-step').textContent=demo?'Passo '+(step===0?1:step)+' di 3':'Passo '+(step+1)+' di 4';
@@ -656,7 +675,7 @@ async function catalog(preselect?:string){
   draw();
  }catch{if(scope.active&&view==='resume'&&serial===catalogRun)el('catalog-status').textContent=demo?'Non riesco a leggere le demo. Riprova.':'Non riesco a leggere le campagne. Riprova o carica una copia.';}
 }
-button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;el<HTMLSelectElement>('post19-puzzle').value='memory';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
+button('choose-new').onclick=()=>{message('');input('campaign-name').value='';count.value='3';crewSelection=undefined;startingResources.reset();el<HTMLSelectElement>('post19-puzzle').value='memory';filledNames.fill('');if(demo){filledNames[1]=companionNames[0];filledNames[2]=companionNames[1];}screen('wizard');showStep(0);};
 button('choose-resume').onclick=()=>{message('');void catalog();};
 button('choose-import').onclick=()=>{message('');screen('import','import-title');};
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(b=>b.onclick=()=>{message('');screen('home','choose-new');});
@@ -674,10 +693,12 @@ el<HTMLFormElement>('wizard-form').onsubmit=e=>{
  if(demo&&step===0){showStep(2);return;}
  if(demo&&step===2&&companionNames.some(n=>n.toLowerCase()===filledNames[0]?.toLowerCase())){message('Scegli un nome diverso da quello dei compagni.');return;}
  if(step<3){showStep(step+1);return;}
+ let resources:ReturnType<typeof startingResources.read>;
+ try{resources=startingResources.read();}catch{message('Controlla i valori delle risorse iniziali.');return;}
  run(async()=>{
   const n=Number(count.value),selectedPuzzle=el<HTMLSelectElement>('post19-puzzle').value;
   const puzzle:PuzzleKind=selectedPuzzle==='number'||selectedPuzzle==='symbols'||selectedPuzzle==='logic'?selectedPuzzle:'memory';
-  const p=await prepareGame(filledNames.slice(0,n),undefined,undefined,puzzle,undefined,undefined,crewSelection);
+  const p=await prepareGame(filledNames.slice(0,n),undefined,undefined,puzzle,undefined,undefined,crewSelection,resources);
   const domain=p.checkpoint.domain!;
   const checkpoint=await genesisDomain(p.checkpoint.campaignId,p.checkpoint.players!,domain.version,
    {...domain.snapshot as Record<string,Json>,campaignLabel:{name:input('campaign-name').value.trim(),createdAt:Date.now()}},p.checkpoint.checkpointId);

@@ -1,3 +1,4 @@
+import type { InitialResources } from './initial-resources.js';
 export const roles = ['commander','firstOfficer','security','engineer','communications','medic'] as const;
 export type Principal = typeof roles[number];
 export type Specialty = Exclude<Principal,'commander'>;
@@ -47,6 +48,7 @@ export type Campaign = Readonly<{
   crewDecisions?: CrewDecisions;
 }>;
 export type Setup = Readonly<{
+  initialResources?: InitialResources;
   id:ID; players:readonly Readonly<{id:ID;name:string}>[];
   assignments:readonly Readonly<{id:ID;holder:ID;label:string;role:Role;specialty?:Specialty;extraProfession?:Specialty}>[];
   /** Explicit catalog, no default for the indicative values in rule 31. */

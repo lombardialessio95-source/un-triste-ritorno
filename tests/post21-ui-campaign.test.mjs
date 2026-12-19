@@ -91,7 +91,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   trace({type:'crew',count:scenario.crew,method:'Chromium loopback, UI only, seed unchanged'});
   const replacementAnswers=new WeakMap();
   const trackedEvents=new Set(), triedSectors=new Map(), mutinyObserved=new Set(), memory={risky:scenario.risky===true};
-  while(Date.now()<timeoutAt){
+  gameLoop: while(Date.now()<timeoutAt){
    const observation=await status();
    if(observation.turn>0&&observation.turn!==activeTurn){
     activeTurn=observation.turn;trace({type:'turn',scene:observation.scene,status:'opened',stock:await stocks()});
@@ -159,6 +159,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
      if(await vote.isVisible()&&await vote.isEnabled())votes.push(vote);
     }
     if(votes.length>=2){
+     if((await status()).turn!==activeTurn)continue gameLoop;
      const clicks=await Promise.all(votes.map(vote=>tryClick(vote)));
      once.add('simultaneous-poll');
      trace({type:'interruption',evidence:'Consultazione: '+clicks.filter(Boolean).length+' tocchi concorrenti su telefoni indipendenti; l’ordine di consegna non è presunto.'});
@@ -167,8 +168,11 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
    }
    for(const p of phones){
     const vote=await consultationChoice(p,memory);
-    if(vote&&activeTurn===1)assert.fail('Consultazione imprevista nel primo turno');
-    if(vote&&await tryClick(vote,'risposta alla consultazione')){mutinyObserved.add(activeTurn);moved=true;break;}
+    if(!vote)continue;
+    const confirmedTurn=(await status()).turn;
+    if(confirmedTurn!==activeTurn)continue gameLoop;
+    assert.notEqual(confirmedTurn,1,'Consultazione imprevista nel primo turno');
+    if(await tryClick(vote,'risposta alla consultazione')){mutinyObserved.add(confirmedTurn);moved=true;break;}
    }
    if(moved){await sleep(250);continue;}
    for(const p of phones){if(await tryClick(button(p,/^Approva [1-9]{3}$/).first(),'conferma personale doppio comando')){moved=true;break;}}

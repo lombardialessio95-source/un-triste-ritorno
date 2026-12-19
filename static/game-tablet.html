@@ -11,7 +11,16 @@
 <link rel="apple-touch-icon" href="./art/orbita-apple.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./local-game/identity.css">
-</head>
+<style>
+.initial-resources{margin-block:1rem;padding:1rem;border:1px solid #57677c;border-radius:.75rem}
+.initial-resources>label{margin-inline-end:.6rem}
+.initial-resources-custom:not([hidden]){display:grid;gap:.55rem;margin-block-start:.8rem}
+.initial-resources-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.initial-resources-row label{flex:1 1 11rem}
+.initial-resources-row button,.initial-resources-row input{min-block-size:44px}
+.initial-resources-row button{min-inline-size:44px}
+.initial-resources-row input{inline-size:5rem}
+</style></head>
 <body>
 <main class="plancia">
 <header class="top"><h1><img class="utr-wordmark" src="./art/logo.webp" width="960" height="321" alt="Un triste ritorno"></h1><button type="button" id="tablet-fullscreen">Schermo intero</button></header>
@@ -28,7 +37,7 @@
   <div id="step-name"><label for="campaign-name">Nome della campagna</label><input id="campaign-name" maxlength="60" placeholder="Es. Rotta verso casa"></div>
   <div id="step-count" hidden><label for="player-count">Numero di giocatori</label><select id="player-count"></select></div>
   <div id="step-players" hidden><p>Scrivi il nome di ogni persona che gioca.</p><div id="player-fields"></div></div>
-  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><div id="review-crew"></div><details><summary>Opzioni di decifrazione</summary><label for="post19-puzzle">Tipo di minigioco</label><select id="post19-puzzle"><option value="memory">Memoria</option><option value="number">Progressione numerica</option><option value="symbols">Sequenza di simboli</option><option value="logic">Schema logico</option></select></details></div>
+  <div id="step-review" hidden><p id="review-title"></p><ol id="review-list"></ol><div id="review-crew"></div><div id="initial-resources"></div><details><summary>Opzioni di decifrazione</summary><label for="post19-puzzle">Tipo di minigioco</label><select id="post19-puzzle"><option value="memory">Memoria</option><option value="number">Progressione numerica</option><option value="symbols">Sequenza di simboli</option><option value="logic">Schema logico</option></select></details></div>
   <div class="actions"><button class="primary" type="submit" id="new-campaign">Continua</button><button type="button" id="wizard-back">Indietro</button></div>
  </form>
 </section>

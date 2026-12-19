@@ -15,7 +15,7 @@ import { newPeople, observePeople, peoplePersonal, peoplePublic, reducePeople, e
 import type { People, PeopleAction, ResolutionCause } from '../f4/people-state.js';
 import { EVENTS, emptySpaceEvents, openSpaceEvent, publicSpaceEvent, privateSpaceEvent, resolveSpaceEvent, advanceSpaceEvents, suppressesMutiny, permitsBoardService, chooseBoardService, decideCurseRepair } from '../f4/events.js';
 import { markAct, ordinarySignal, publicSignals } from './local-signals.js';
-import { commandAuthority, crewBallots, participantStatus, replacementOptions, resolveSuccession } from '../f1/crew.js';
+import { commandAuthority, crewBallots, participantStatus, replacementOptions, replaceCrew, resolveSuccession } from '../f1/crew.js';
 import { fullProfession, operational, positive, roles } from '../f1/model.js';
 import type { AdministrativeChange, Campaign, ID, Principal, Setup, Specialty } from '../f1/index.js';
 import type { Choice, PublicRoom } from '../../ui/f5/index.js';
@@ -188,6 +188,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      instruction:m.events.pending?'Chi deve rispondere trova la scelta sul proprio telefono. Quando tutte le risposte necessarie sono arrivate, la plancia mostrerà l’esito.':null,
    };
  }
+ function replacementsDue(s:Campaign){
+   return s.phase==='opening'&&s.slots.some(x=>x.life==='awaitingReplacement'&&x.diedTurn!==null&&x.diedTurn<s.turn);
+ }
  function boardChoices():Choice[] {
    const w=now(), m=mod(), p=w.campaign.phase, vote=peoplePublic(w.campaign,m.people).mutiny;
    const pending=commandAuthority(w.campaign);
@@ -195,7 +198,9 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    switch(p) {
      case 'boundary':return w.campaign.crewDecisions?.administration?[c('resolveAdmin','Verifica la maggioranza amministrativa')]:
        [c('begin',w.campaign.initialBoundary?'Inizia il primo turno':'Apri il turno seguente')];
-     case 'opening':return [...(w.campaign.slots.some(x=>x.life==='awaitingReplacement')?[c('replacement','Applica le sostituzioni dovute')]:[]),c('step',(w.campaign.localSolo||w.campaign.turn===1)?'Prosegui dopo l’apertura':'Vai all’ammutinamento')];
+     case 'opening':return replacementsDue(w.campaign)?
+       (replaceCrew(w.campaign,[],setup.baseHp).state===w.campaign?[]:[c('replacement','Applica le sostituzioni dovute')]):
+       [c('step',(w.campaign.localSolo||w.campaign.turn===1)?'Prosegui dopo l’apertura':'Vai all’ammutinamento')];
      case 'mutiny':return (w.campaign.localSolo||w.campaign.turn===1)?[c('step','Prosegui senza votazione')]:!vote?[c('mutiny-open','Apri la consultazione')]:vote.stage==='nominations'?
        [c('mutiny-election','Chiudi le candidature dopo il confronto')]:['passed','retained','elected'].includes(vote.stage)?[c('mutiny-apply','Consolida esito')]:[];
      case 'navigation':case 'terminal':return [];
@@ -670,6 +675,42 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  function publicMessages() {
    const w=now(),m=mod(), lines:{title:string;text:string}[]=[];
    const e=publicEvent();
+   const campaign=w.campaign, decisions=campaign.crewDecisions;
+   const roster=(ids:readonly ID[],done:ReadonlySet<ID>)=>{
+     const entries=campaign.players.filter(player=>ids.includes(player.id));
+     lines.push({title:'Attesa plancia',text:'Risposte ricevute: '+entries.filter(player=>done.has(player.id)).length+'/'+entries.length});
+     for(const player of entries)lines.push({title:'Attesa plancia',text:(done.has(player.id)?'✓ ': '⌛ ')+player.name});
+   };
+   if(replacementsDue(campaign)){
+     const eligible=campaign.players.filter(player=>replacementOptions(campaign,player.id).length>0);
+     const done=new Set(eligible.filter(player=>replacementOptions(campaign,player.id).every(option=>
+       decisions?.replacements.some(entry=>entry.slot===option.slot&&entry.player===player.id))).map(player=>player.id));
+     lines.push({title:'Attesa plancia',text:boardChoices().some(choice=>choice.id==='replacement')?
+       'Sostituzioni obbligatorie: applicale dalla plancia.':'Sostituzioni obbligatorie: completa le scelte sul telefono.'});
+     if(eligible.some(player=>!done.has(player.id)))roster(eligible.map(player=>player.id),done);
+     else if(crewBallots(campaign).some(ballot=>ballot.id.startsWith('replacement:')))
+       lines.push({title:'Attesa plancia',text:'La votazione è in corso sui telefoni.'});
+   }
+   const mutiny=m.people.mutiny;
+   if(campaign.phase==='mutiny'&&mutiny?.turn===campaign.turn){
+     // No participant-level metadata for the secret election or preliminary
+     // request: a tally alone is sufficient and contains no vote values.
+     if(mutiny.stage==='request')lines.push({title:'Attesa plancia',text:'Consultazione: '+mutiny.requests.length+'/'+Math.max(0,mutiny.electorate.length-1)+' risposte.'});
+     if(mutiny.stage==='election')lines.push({title:'Attesa plancia',text:'Votazione: '+mutiny.ballots.length+'/'+mutiny.electorate.length+' risposte.'});
+     if(mutiny.stage==='nominations')lines.push({title:'Attesa plancia',text:'Candidature aperte sui telefoni.'});
+   }
+   if(e.pending){
+     const offer=m.events.pending;
+     // D12/D13 disclosure is deliberately aggregate. Other events may reveal
+     // a private role or decision via the identity or number of participants.
+     if(offer&&(offer.id==='D12'||offer.id==='D13')&&offer.candidates.length>=3)
+       lines.push({title:'Attesa plancia',text:'Risposte ricevute: '+Object.keys(offer.votes).length+'/'+offer.candidates.length});
+     else lines.push({title:'Attesa plancia',text:'Le risposte previste si danno sui telefoni.'});
+   }
+   if(campaign.phase==='commanderConfirm'){
+     const captain=commander(campaign);
+     if(captain)lines.push({title:'Attesa plancia',text:(campaign.players.find(player=>player.id===captain)?.name??'Comandante')+': conferma la fine del turno dal telefono.'});
+   }
    if(e.pending)lines.push({title:e.pending.title,text:'Procedura in corso. Consultare il terminale autorizzato.'});
    if(e.result?.turn===w.campaign.turn)lines.push({title:e.result.title,text:e.result.summary});
    const vote=peoplePublic(w.campaign,m.people).mutiny;
