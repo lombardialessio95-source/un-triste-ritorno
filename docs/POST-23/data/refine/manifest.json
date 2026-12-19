@@ -1,0 +1,152 @@
+{
+  "run": 50467579987,
+  "phase": "refine",
+  "rows": 512,
+  "hashFormat": "SHA-256 of decompressed NDJSON",
+  "shards": [
+    {
+      "phase": "refine",
+      "shard": 0,
+      "path": "docs/POST-23/data/refine/shard-00.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090824,
+      "rows": 39,
+      "sha256": "c33114b03371b19bad6df39a9a7dadd1b8521437e86846a5f91849912870952d"
+    },
+    {
+      "phase": "refine",
+      "shard": 1,
+      "path": "docs/POST-23/data/refine/shard-01.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090889,
+      "rows": 29,
+      "sha256": "20e75db312010542f949421bd43483f78e18712110ad4d6867b18c7d84da7f91"
+    },
+    {
+      "phase": "refine",
+      "shard": 2,
+      "path": "docs/POST-23/data/refine/shard-02.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090983,
+      "rows": 43,
+      "sha256": "12dacd9c2088d3affba9b88cd4ca55fd3dbb8060f8ce36468a99e90448221225"
+    },
+    {
+      "phase": "refine",
+      "shard": 3,
+      "path": "docs/POST-23/data/refine/shard-03.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090865,
+      "rows": 37,
+      "sha256": "b575bf3f366c56876cb2a4aa30aaf607d33d6811bfad8e280521be4ae945b78a"
+    },
+    {
+      "phase": "refine",
+      "shard": 4,
+      "path": "docs/POST-23/data/refine/shard-04.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090897,
+      "rows": 30,
+      "sha256": "2acb7f43ba862ad895e5f45559cbc188b88694d8898045e4cdb2390406e035f8"
+    },
+    {
+      "phase": "refine",
+      "shard": 5,
+      "path": "docs/POST-23/data/refine/shard-05.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090634,
+      "rows": 25,
+      "sha256": "949562037b10b6bac3bb8e20938c0d57b9ad6c167e1dbcab0eaf0168bb0db234"
+    },
+    {
+      "phase": "refine",
+      "shard": 6,
+      "path": "docs/POST-23/data/refine/shard-06.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090980,
+      "rows": 35,
+      "sha256": "7e083a88a71cb5c49f1ca19467c26e9cf4b32460072d4dfdc314e0a20c369ac3"
+    },
+    {
+      "phase": "refine",
+      "shard": 7,
+      "path": "docs/POST-23/data/refine/shard-07.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090852,
+      "rows": 29,
+      "sha256": "cfe839bbbd91d9d6d4040cfacfc454cfec1a824c9b64b3d3b9845134af75d863"
+    },
+    {
+      "phase": "refine",
+      "shard": 8,
+      "path": "docs/POST-23/data/refine/shard-08.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090821,
+      "rows": 26,
+      "sha256": "e9808a823253c81327266bef4eb4ff301bbc20a2bda3c1ec45bc31e1ec33ecda"
+    },
+    {
+      "phase": "refine",
+      "shard": 9,
+      "path": "docs/POST-23/data/refine/shard-09.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090819,
+      "rows": 39,
+      "sha256": "0004df7a234074d3bd9ecf3f702c109b778ac9f80d14bfee710783e16ab85299"
+    },
+    {
+      "phase": "refine",
+      "shard": 10,
+      "path": "docs/POST-23/data/refine/shard-10.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090921,
+      "rows": 28,
+      "sha256": "9f5e4c9fc887ea99894908f5157b52e080fe42811effbd9b6777f6ff9bf20d81"
+    },
+    {
+      "phase": "refine",
+      "shard": 11,
+      "path": "docs/POST-23/data/refine/shard-11.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090881,
+      "rows": 22,
+      "sha256": "d40b4da5fcc4107f8769151a2fc2a4e275ed8f477afcffc28d574470cedc3db8"
+    },
+    {
+      "phase": "refine",
+      "shard": 12,
+      "path": "docs/POST-23/data/refine/shard-12.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090899,
+      "rows": 33,
+      "sha256": "147d23d4e2623f1569504cbfd7879caffbdab0050d9f81e274d3b6441a1ffcbc"
+    },
+    {
+      "phase": "refine",
+      "shard": 13,
+      "path": "docs/POST-23/data/refine/shard-13.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090942,
+      "rows": 38,
+      "sha256": "b67762a5c16f44ecea42c3a7904b164b514cb1fae2d53e1b4f84aea3a93afe54"
+    },
+    {
+      "phase": "refine",
+      "shard": 14,
+      "path": "docs/POST-23/data/refine/shard-14.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090814,
+      "rows": 27,
+      "sha256": "4d28b0832c53d845061a02cb3a60ec86f684bc0345e391ab89f21a289953c3f9"
+    },
+    {
+      "phase": "refine",
+      "shard": 15,
+      "path": "docs/POST-23/data/refine/shard-15.ndjson.gz",
+      "run": 50467579987,
+      "job": 155721090937,
+      "rows": 32,
+      "sha256": "9bea5a0d6139780b78888ea9d775827ada75409e94eaded77e37f17868267617"
+    }
+  ]
+}
