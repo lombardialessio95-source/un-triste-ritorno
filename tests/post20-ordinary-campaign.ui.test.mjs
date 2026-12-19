@@ -126,6 +126,7 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
     const map=tablet.locator('#game-dungeon');
     const at=i=>until(async()=>await map.locator('svg title').filter({hasText:new RegExp('^Stanza '+i+' · Equipaggio: Comandante')}).count()===1,'La miniatura non raggiunge la stanza '+i);
     await at(1);
+    if(process.env.POST26_ORDINARY_MOVES)await until(async()=>await phones[0].locator('[data-planet-communications="active"]').count()===1&&await tablet.locator('[data-planet-communications="active"]').count()===1,'radio attiva confermata su telefono e plancia');
     await action(tablet,'Scegli Comandante / Medico dall’equipaggio');
     if(process.env.POST26_ORDINARY_MOVES){
      const label='Entra nella stanza 2';
@@ -140,7 +141,15 @@ test('POST-20-C: normale, quattro telefoni, dieci turni effettivi fino alla vitt
     }
     await action(tablet,'Raccogli risorsa');
     await action(tablet,'Entra nella stanza 4');await at(4);
-    for(let i=0;i<2;i++)await action(tablet,'Attacca il nemico 1');
+    const nextRoom=button(tablet,'Entra nella stanza 3'),attack=button(tablet,'Attacca il nemico 1');
+    for(let round=0;round<6;round++){
+     await until(async()=>await nextRoom.isEnabled().catch(()=>false)||await attack.isEnabled().catch(()=>false),'azione del round o rientro');
+     if(await nextRoom.isEnabled().catch(()=>false))break;
+     const stamp=await phones[0].locator('#surface').getAttribute('data-stamp');
+     await action(tablet,'Attacca il nemico 1');
+     await until(async()=>await phones[0].locator('#surface').getAttribute('data-stamp')!==stamp,'round confermato sul telefono');
+    }
+    await nextRoom.waitFor();
     for(const [label,room] of [['Entra nella stanza 3',3],['Entra nella stanza 2',2],['Torna all’ingresso',1]]){
      await action(tablet,label);await at(room);
     }

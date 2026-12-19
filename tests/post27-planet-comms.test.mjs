@@ -43,5 +43,6 @@ test('POST-27: la radio non rivela il tipo di pianeta dal salvataggio prima dell
  const cp=startLocal(reducedSetup(['Ada','Bruno','Carla']),'memory',{seed:32,epoch:'test'}).checkpoint();
  const motor=new SessionMotor(cp.snapshot,'test');
  assert.equal(motor.publicView().planetCommunications,null);
+ assert.deepEqual(motor.phoneSharedView(),{phase:'boundary',turn:1,planetCommunications:null});
  assert.equal(Object.hasOwn(motor.personalView('p0'),'planetCommunications'),false);
 });

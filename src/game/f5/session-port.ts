@@ -38,7 +38,7 @@ export class SessionMotor implements GameplayPort{
  parallelChoices(player:string){return this.motor.parallelChoices(player);}
  checkpoint(){return this.motor.checkpoint();}
  hostView(){return {administration:this.motor.administration(),clockActive:this.motor.puzzleClockActive(),autoAvailable:this.motor.autoAvailable(),autoStep:this.motor.automaticStep(),publicControls:this.motor.tableControls()};}
- phoneSharedView(){const {phase,turn}=this.motor.publicView('1');return {phase,turn};}
+ phoneSharedView(){const {phase,turn}=this.motor.publicView('1');return {phase,turn,planetCommunications:this.motor.planetCommunications()};}
  publicView(){
   const m=this.motor,p=m.publicView('1'),d=m.publicDungeon();
   return {turn:p.turn,phase:p.phase,destination:p.destination,outcome:p.outcome,ship:p.ship,phaseLabel:m.phaseLabel(),
