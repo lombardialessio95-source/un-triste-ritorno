@@ -2,6 +2,11 @@
 .command-hero { position:relative; isolation:isolate; display:grid; align-items:center; box-sizing:border-box; max-width:100rem; min-height:100svh; padding:clamp(1rem,5vw,5rem); }
 .command-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#000 15%,#000d 38%,#0000 74%),linear-gradient(0deg,#000,transparent 22%),url("./art/nave.webp") center right / cover no-repeat,#000; pointer-events:none; }
 .command-content { width:min(100%,36rem); }
+.command-top { display:flex; gap:.35rem .7rem; flex-wrap:wrap; align-items:center; justify-content:space-between; width:min(100%,28rem); }
+.command-top .command-eyebrow { margin:0; }
+.command-top .utr-fullscreen { margin:0; min-height:44px; padding:.45rem .72rem; color:#e8f4f2; border-color:#6a8a8b; background:#10191d; }
+.command-top .utr-fullscreen:focus-visible { outline:2px solid #ffc369; outline-offset:2px; }
+#utr-fullscreen-status:not([hidden]) { margin:.35rem 0 0; color:#f3cfaa; font-size:.88rem; }
 .command-eyebrow { text-transform:uppercase; font-weight:700; letter-spacing:.19em; font-size:.72rem; color:#b5c7c9; }
 .command-eyebrow span { display:inline-block; width:.5rem; height:.5rem; margin-inline-end:.45rem; border-radius:50%; background:#ff8075; box-shadow:0 0 .65rem #ff8075a0; }
 .command-content h1 { margin:.6rem 0; }
