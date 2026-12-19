@@ -1,0 +1,13 @@
+{
+  "attempts": 16145,
+  "phase": {
+    "confirm": {
+      "loss": 5741,
+      "win": 804
+    },
+    "explore": {
+      "loss": 9200,
+      "win": 400
+    }
+  }
+}

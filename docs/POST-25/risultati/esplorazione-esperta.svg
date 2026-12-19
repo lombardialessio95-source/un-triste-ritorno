@@ -1,0 +1,405 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="2340">
+<title>Vittorie e margine degli esiti non risolti</title>
+<rect width="100%" height="100%" fill="white"/><text x="15" y="25" font-size="18">POST-25 · explore · vittorie per configurazione</text>
+<text x="15" y="49" font-size="14">Punto: vittorie / tentativi. Linea: minimo–massimo se tutti gli esiti aperti fossero persi o vinti.</text>
+<text x="15" y="90" font-size="13">3 · esperta · 5/5/5 · n=20</text>
+<path d="M350 86h590" stroke="#e1e5eb"/>
+<path d="M379.5 86H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="86" r="5" fill="#132f47"/>
+<text x="386.5" y="98" font-size="11">5.0%</text>
+<text x="15" y="118" font-size="13">3 · esperta · 10/10/10 · n=20</text>
+<path d="M350 114h590" stroke="#e1e5eb"/>
+<path d="M350.0 114H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="114" r="5" fill="#132f47"/>
+<text x="357.0" y="126" font-size="11">0.0%</text>
+<text x="15" y="146" font-size="13">3 · esperta · 15/10/10 · n=20</text>
+<path d="M350 142h590" stroke="#e1e5eb"/>
+<path d="M350.0 142H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="142" r="5" fill="#132f47"/>
+<text x="357.0" y="154" font-size="11">0.0%</text>
+<text x="15" y="174" font-size="13">3 · esperta · 15/15/15 · n=20</text>
+<path d="M350 170h590" stroke="#e1e5eb"/>
+<path d="M350.0 170H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="170" r="5" fill="#132f47"/>
+<text x="357.0" y="182" font-size="11">0.0%</text>
+<text x="15" y="202" font-size="13">3 · esperta · 20/0/10 · n=20</text>
+<path d="M350 198h590" stroke="#e1e5eb"/>
+<path d="M350.0 198H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="198" r="5" fill="#132f47"/>
+<text x="357.0" y="210" font-size="11">0.0%</text>
+<text x="15" y="230" font-size="13">3 · esperta · 20/10/0 · n=20</text>
+<path d="M350 226h590" stroke="#e1e5eb"/>
+<path d="M350.0 226H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="226" r="5" fill="#132f47"/>
+<text x="357.0" y="238" font-size="11">0.0%</text>
+<text x="15" y="258" font-size="13">3 · esperta · 20/10/10 · n=20</text>
+<path d="M350 254h590" stroke="#e1e5eb"/>
+<path d="M350.0 254H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="254" r="5" fill="#132f47"/>
+<text x="357.0" y="266" font-size="11">0.0%</text>
+<text x="15" y="286" font-size="13">3 · esperta · 20/10/20 · n=20</text>
+<path d="M350 282h590" stroke="#e1e5eb"/>
+<path d="M350.0 282H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="282" r="5" fill="#132f47"/>
+<text x="357.0" y="294" font-size="11">0.0%</text>
+<text x="15" y="314" font-size="13">3 · esperta · 20/15/15 · n=20</text>
+<path d="M350 310h590" stroke="#e1e5eb"/>
+<path d="M350.0 310H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="310" r="5" fill="#132f47"/>
+<text x="357.0" y="322" font-size="11">0.0%</text>
+<text x="15" y="342" font-size="13">3 · esperta · 20/20/10 · n=20</text>
+<path d="M350 338h590" stroke="#e1e5eb"/>
+<path d="M350.0 338H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="338" r="5" fill="#132f47"/>
+<text x="357.0" y="350" font-size="11">0.0%</text>
+<text x="15" y="370" font-size="13">3 · esperta · 20/20/20 · n=20</text>
+<path d="M350 366h590" stroke="#e1e5eb"/>
+<path d="M350.0 366H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="366" r="5" fill="#132f47"/>
+<text x="357.0" y="378" font-size="11">0.0%</text>
+<text x="15" y="398" font-size="13">3 · esperta · 25/15/15 · n=20</text>
+<path d="M350 394h590" stroke="#e1e5eb"/>
+<path d="M350.0 394H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="394" r="5" fill="#132f47"/>
+<text x="357.0" y="406" font-size="11">0.0%</text>
+<text x="15" y="426" font-size="13">3 · esperta · 30/10/10 · n=20</text>
+<path d="M350 422h590" stroke="#e1e5eb"/>
+<path d="M350.0 422H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="422" r="5" fill="#132f47"/>
+<text x="357.0" y="434" font-size="11">0.0%</text>
+<text x="15" y="454" font-size="13">3 · esperta · 30/15/15 · n=20</text>
+<path d="M350 450h590" stroke="#e1e5eb"/>
+<path d="M350.0 450H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="450" r="5" fill="#132f47"/>
+<text x="357.0" y="462" font-size="11">0.0%</text>
+<text x="15" y="482" font-size="13">3 · esperta · 30/20/20 · n=20</text>
+<path d="M350 478h590" stroke="#e1e5eb"/>
+<path d="M350.0 478H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="478" r="5" fill="#132f47"/>
+<text x="357.0" y="490" font-size="11">0.0%</text>
+<text x="15" y="510" font-size="13">3 · esperta · 40/20/20 · n=20</text>
+<path d="M350 506h590" stroke="#e1e5eb"/>
+<path d="M350.0 506H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="506" r="5" fill="#132f47"/>
+<text x="357.0" y="518" font-size="11">0.0%</text>
+<text x="15" y="538" font-size="13">3 · esperta · 50/25/25 · n=20</text>
+<path d="M350 534h590" stroke="#e1e5eb"/>
+<path d="M350.0 534H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="534" r="5" fill="#132f47"/>
+<text x="357.0" y="546" font-size="11">0.0%</text>
+<text x="15" y="566" font-size="13">3 · esperta · 75/30/30 · n=20</text>
+<path d="M350 562h590" stroke="#e1e5eb"/>
+<path d="M350.0 562H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="562" r="5" fill="#132f47"/>
+<text x="357.0" y="574" font-size="11">0.0%</text>
+<text x="15" y="594" font-size="13">3 · esperta · 100/50/50 · n=20</text>
+<path d="M350 590h590" stroke="#e1e5eb"/>
+<path d="M350.0 590H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="590" r="5" fill="#132f47"/>
+<text x="357.0" y="602" font-size="11">0.0%</text>
+<text x="15" y="622" font-size="13">3 · esperta · 100/100/100 · n=20</text>
+<path d="M350 618h590" stroke="#e1e5eb"/>
+<path d="M350.0 618H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="618" r="5" fill="#132f47"/>
+<text x="357.0" y="630" font-size="11">0.0%</text>
+<text x="15" y="650" font-size="13">4 · esperta · 5/5/5 · n=20</text>
+<path d="M350 646h590" stroke="#e1e5eb"/>
+<path d="M350.0 646H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="646" r="5" fill="#132f47"/>
+<text x="357.0" y="658" font-size="11">0.0%</text>
+<text x="15" y="678" font-size="13">4 · esperta · 10/10/10 · n=20</text>
+<path d="M350 674h590" stroke="#e1e5eb"/>
+<path d="M350.0 674H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="674" r="5" fill="#132f47"/>
+<text x="357.0" y="686" font-size="11">0.0%</text>
+<text x="15" y="706" font-size="13">4 · esperta · 15/10/10 · n=20</text>
+<path d="M350 702h590" stroke="#e1e5eb"/>
+<path d="M379.5 702H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="702" r="5" fill="#132f47"/>
+<text x="386.5" y="714" font-size="11">5.0%</text>
+<text x="15" y="734" font-size="13">4 · esperta · 15/15/15 · n=20</text>
+<path d="M350 730h590" stroke="#e1e5eb"/>
+<path d="M379.5 730H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="730" r="5" fill="#132f47"/>
+<text x="386.5" y="742" font-size="11">5.0%</text>
+<text x="15" y="762" font-size="13">4 · esperta · 20/0/10 · n=20</text>
+<path d="M350 758h590" stroke="#e1e5eb"/>
+<path d="M350.0 758H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="758" r="5" fill="#132f47"/>
+<text x="357.0" y="770" font-size="11">0.0%</text>
+<text x="15" y="790" font-size="13">4 · esperta · 20/10/0 · n=20</text>
+<path d="M350 786h590" stroke="#e1e5eb"/>
+<path d="M350.0 786H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="786" r="5" fill="#132f47"/>
+<text x="357.0" y="798" font-size="11">0.0%</text>
+<text x="15" y="818" font-size="13">4 · esperta · 20/10/10 · n=20</text>
+<path d="M350 814h590" stroke="#e1e5eb"/>
+<path d="M379.5 814H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="814" r="5" fill="#132f47"/>
+<text x="386.5" y="826" font-size="11">5.0%</text>
+<text x="15" y="846" font-size="13">4 · esperta · 20/10/20 · n=20</text>
+<path d="M350 842h590" stroke="#e1e5eb"/>
+<path d="M379.5 842H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="842" r="5" fill="#132f47"/>
+<text x="386.5" y="854" font-size="11">5.0%</text>
+<text x="15" y="874" font-size="13">4 · esperta · 20/15/15 · n=20</text>
+<path d="M350 870h590" stroke="#e1e5eb"/>
+<path d="M379.5 870H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="870" r="5" fill="#132f47"/>
+<text x="386.5" y="882" font-size="11">5.0%</text>
+<text x="15" y="902" font-size="13">4 · esperta · 20/20/10 · n=20</text>
+<path d="M350 898h590" stroke="#e1e5eb"/>
+<path d="M379.5 898H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="898" r="5" fill="#132f47"/>
+<text x="386.5" y="910" font-size="11">5.0%</text>
+<text x="15" y="930" font-size="13">4 · esperta · 20/20/20 · n=20</text>
+<path d="M350 926h590" stroke="#e1e5eb"/>
+<path d="M350.0 926H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="926" r="5" fill="#132f47"/>
+<text x="357.0" y="938" font-size="11">0.0%</text>
+<text x="15" y="958" font-size="13">4 · esperta · 25/15/15 · n=20</text>
+<path d="M350 954h590" stroke="#e1e5eb"/>
+<path d="M379.5 954H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="954" r="5" fill="#132f47"/>
+<text x="386.5" y="966" font-size="11">5.0%</text>
+<text x="15" y="986" font-size="13">4 · esperta · 30/10/10 · n=20</text>
+<path d="M350 982h590" stroke="#e1e5eb"/>
+<path d="M379.5 982H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="982" r="5" fill="#132f47"/>
+<text x="386.5" y="994" font-size="11">5.0%</text>
+<text x="15" y="1014" font-size="13">4 · esperta · 30/15/15 · n=20</text>
+<path d="M350 1010h590" stroke="#e1e5eb"/>
+<path d="M379.5 1010H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1010" r="5" fill="#132f47"/>
+<text x="386.5" y="1022" font-size="11">5.0%</text>
+<text x="15" y="1042" font-size="13">4 · esperta · 30/20/20 · n=20</text>
+<path d="M350 1038h590" stroke="#e1e5eb"/>
+<path d="M350.0 1038H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1038" r="5" fill="#132f47"/>
+<text x="357.0" y="1050" font-size="11">0.0%</text>
+<text x="15" y="1070" font-size="13">4 · esperta · 40/20/20 · n=20</text>
+<path d="M350 1066h590" stroke="#e1e5eb"/>
+<path d="M350.0 1066H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1066" r="5" fill="#132f47"/>
+<text x="357.0" y="1078" font-size="11">0.0%</text>
+<text x="15" y="1098" font-size="13">4 · esperta · 50/25/25 · n=20</text>
+<path d="M350 1094h590" stroke="#e1e5eb"/>
+<path d="M379.5 1094H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1094" r="5" fill="#132f47"/>
+<text x="386.5" y="1106" font-size="11">5.0%</text>
+<text x="15" y="1126" font-size="13">4 · esperta · 75/30/30 · n=20</text>
+<path d="M350 1122h590" stroke="#e1e5eb"/>
+<path d="M350.0 1122H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1122" r="5" fill="#132f47"/>
+<text x="357.0" y="1134" font-size="11">0.0%</text>
+<text x="15" y="1154" font-size="13">4 · esperta · 100/50/50 · n=20</text>
+<path d="M350 1150h590" stroke="#e1e5eb"/>
+<path d="M379.5 1150H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1150" r="5" fill="#132f47"/>
+<text x="386.5" y="1162" font-size="11">5.0%</text>
+<text x="15" y="1182" font-size="13">4 · esperta · 100/100/100 · n=20</text>
+<path d="M350 1178h590" stroke="#e1e5eb"/>
+<path d="M379.5 1178H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1178" r="5" fill="#132f47"/>
+<text x="386.5" y="1190" font-size="11">5.0%</text>
+<text x="15" y="1210" font-size="13">5 · esperta · 5/5/5 · n=20</text>
+<path d="M350 1206h590" stroke="#e1e5eb"/>
+<path d="M350.0 1206H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1206" r="5" fill="#132f47"/>
+<text x="357.0" y="1218" font-size="11">0.0%</text>
+<text x="15" y="1238" font-size="13">5 · esperta · 10/10/10 · n=20</text>
+<path d="M350 1234h590" stroke="#e1e5eb"/>
+<path d="M379.5 1234H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1234" r="5" fill="#132f47"/>
+<text x="386.5" y="1246" font-size="11">5.0%</text>
+<text x="15" y="1266" font-size="13">5 · esperta · 15/10/10 · n=20</text>
+<path d="M350 1262h590" stroke="#e1e5eb"/>
+<path d="M379.5 1262H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1262" r="5" fill="#132f47"/>
+<text x="386.5" y="1274" font-size="11">5.0%</text>
+<text x="15" y="1294" font-size="13">5 · esperta · 15/15/15 · n=20</text>
+<path d="M350 1290h590" stroke="#e1e5eb"/>
+<path d="M438.5 1290H438.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="438.5" cy="1290" r="5" fill="#132f47"/>
+<text x="445.5" y="1302" font-size="11">15.0%</text>
+<text x="15" y="1322" font-size="13">5 · esperta · 20/0/10 · n=20</text>
+<path d="M350 1318h590" stroke="#e1e5eb"/>
+<path d="M379.5 1318H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1318" r="5" fill="#132f47"/>
+<text x="386.5" y="1330" font-size="11">5.0%</text>
+<text x="15" y="1350" font-size="13">5 · esperta · 20/10/0 · n=20</text>
+<path d="M350 1346h590" stroke="#e1e5eb"/>
+<path d="M409.0 1346H409.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="409.0" cy="1346" r="5" fill="#132f47"/>
+<text x="416.0" y="1358" font-size="11">10.0%</text>
+<text x="15" y="1378" font-size="13">5 · esperta · 20/10/10 · n=20</text>
+<path d="M350 1374h590" stroke="#e1e5eb"/>
+<path d="M379.5 1374H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1374" r="5" fill="#132f47"/>
+<text x="386.5" y="1386" font-size="11">5.0%</text>
+<text x="15" y="1406" font-size="13">5 · esperta · 20/10/20 · n=20</text>
+<path d="M350 1402h590" stroke="#e1e5eb"/>
+<path d="M379.5 1402H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1402" r="5" fill="#132f47"/>
+<text x="386.5" y="1414" font-size="11">5.0%</text>
+<text x="15" y="1434" font-size="13">5 · esperta · 20/15/15 · n=20</text>
+<path d="M350 1430h590" stroke="#e1e5eb"/>
+<path d="M438.5 1430H438.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="438.5" cy="1430" r="5" fill="#132f47"/>
+<text x="445.5" y="1442" font-size="11">15.0%</text>
+<text x="15" y="1462" font-size="13">5 · esperta · 20/20/10 · n=20</text>
+<path d="M350 1458h590" stroke="#e1e5eb"/>
+<path d="M379.5 1458H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1458" r="5" fill="#132f47"/>
+<text x="386.5" y="1470" font-size="11">5.0%</text>
+<text x="15" y="1490" font-size="13">5 · esperta · 20/20/20 · n=20</text>
+<path d="M350 1486h590" stroke="#e1e5eb"/>
+<path d="M379.5 1486H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1486" r="5" fill="#132f47"/>
+<text x="386.5" y="1498" font-size="11">5.0%</text>
+<text x="15" y="1518" font-size="13">5 · esperta · 25/15/15 · n=20</text>
+<path d="M350 1514h590" stroke="#e1e5eb"/>
+<path d="M438.5 1514H438.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="438.5" cy="1514" r="5" fill="#132f47"/>
+<text x="445.5" y="1526" font-size="11">15.0%</text>
+<text x="15" y="1546" font-size="13">5 · esperta · 30/10/10 · n=20</text>
+<path d="M350 1542h590" stroke="#e1e5eb"/>
+<path d="M379.5 1542H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1542" r="5" fill="#132f47"/>
+<text x="386.5" y="1554" font-size="11">5.0%</text>
+<text x="15" y="1574" font-size="13">5 · esperta · 30/15/15 · n=20</text>
+<path d="M350 1570h590" stroke="#e1e5eb"/>
+<path d="M438.5 1570H438.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="438.5" cy="1570" r="5" fill="#132f47"/>
+<text x="445.5" y="1582" font-size="11">15.0%</text>
+<text x="15" y="1602" font-size="13">5 · esperta · 30/20/20 · n=20</text>
+<path d="M350 1598h590" stroke="#e1e5eb"/>
+<path d="M379.5 1598H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1598" r="5" fill="#132f47"/>
+<text x="386.5" y="1610" font-size="11">5.0%</text>
+<text x="15" y="1630" font-size="13">5 · esperta · 40/20/20 · n=20</text>
+<path d="M350 1626h590" stroke="#e1e5eb"/>
+<path d="M379.5 1626H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1626" r="5" fill="#132f47"/>
+<text x="386.5" y="1638" font-size="11">5.0%</text>
+<text x="15" y="1658" font-size="13">5 · esperta · 50/25/25 · n=20</text>
+<path d="M350 1654h590" stroke="#e1e5eb"/>
+<path d="M379.5 1654H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1654" r="5" fill="#132f47"/>
+<text x="386.5" y="1666" font-size="11">5.0%</text>
+<text x="15" y="1686" font-size="13">5 · esperta · 75/30/30 · n=20</text>
+<path d="M350 1682h590" stroke="#e1e5eb"/>
+<path d="M409.0 1682H409.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="409.0" cy="1682" r="5" fill="#132f47"/>
+<text x="416.0" y="1694" font-size="11">10.0%</text>
+<text x="15" y="1714" font-size="13">5 · esperta · 100/50/50 · n=20</text>
+<path d="M350 1710h590" stroke="#e1e5eb"/>
+<path d="M409.0 1710H409.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="409.0" cy="1710" r="5" fill="#132f47"/>
+<text x="416.0" y="1722" font-size="11">10.0%</text>
+<text x="15" y="1742" font-size="13">5 · esperta · 100/100/100 · n=20</text>
+<path d="M350 1738h590" stroke="#e1e5eb"/>
+<path d="M409.0 1738H409.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="409.0" cy="1738" r="5" fill="#132f47"/>
+<text x="416.0" y="1750" font-size="11">10.0%</text>
+<text x="15" y="1770" font-size="13">6 · esperta · 5/5/5 · n=20</text>
+<path d="M350 1766h590" stroke="#e1e5eb"/>
+<path d="M350.0 1766H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1766" r="5" fill="#132f47"/>
+<text x="357.0" y="1778" font-size="11">0.0%</text>
+<text x="15" y="1798" font-size="13">6 · esperta · 10/10/10 · n=20</text>
+<path d="M350 1794h590" stroke="#e1e5eb"/>
+<path d="M350.0 1794H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1794" r="5" fill="#132f47"/>
+<text x="357.0" y="1806" font-size="11">0.0%</text>
+<text x="15" y="1826" font-size="13">6 · esperta · 15/10/10 · n=20</text>
+<path d="M350 1822h590" stroke="#e1e5eb"/>
+<path d="M350.0 1822H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1822" r="5" fill="#132f47"/>
+<text x="357.0" y="1834" font-size="11">0.0%</text>
+<text x="15" y="1854" font-size="13">6 · esperta · 15/15/15 · n=20</text>
+<path d="M350 1850h590" stroke="#e1e5eb"/>
+<path d="M350.0 1850H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1850" r="5" fill="#132f47"/>
+<text x="357.0" y="1862" font-size="11">0.0%</text>
+<text x="15" y="1882" font-size="13">6 · esperta · 20/0/10 · n=20</text>
+<path d="M350 1878h590" stroke="#e1e5eb"/>
+<path d="M350.0 1878H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1878" r="5" fill="#132f47"/>
+<text x="357.0" y="1890" font-size="11">0.0%</text>
+<text x="15" y="1910" font-size="13">6 · esperta · 20/10/0 · n=20</text>
+<path d="M350 1906h590" stroke="#e1e5eb"/>
+<path d="M379.5 1906H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1906" r="5" fill="#132f47"/>
+<text x="386.5" y="1918" font-size="11">5.0%</text>
+<text x="15" y="1938" font-size="13">6 · esperta · 20/10/10 · n=20</text>
+<path d="M350 1934h590" stroke="#e1e5eb"/>
+<path d="M379.5 1934H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="1934" r="5" fill="#132f47"/>
+<text x="386.5" y="1946" font-size="11">5.0%</text>
+<text x="15" y="1966" font-size="13">6 · esperta · 20/10/20 · n=20</text>
+<path d="M350 1962h590" stroke="#e1e5eb"/>
+<path d="M350.0 1962H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1962" r="5" fill="#132f47"/>
+<text x="357.0" y="1974" font-size="11">0.0%</text>
+<text x="15" y="1994" font-size="13">6 · esperta · 20/15/15 · n=20</text>
+<path d="M350 1990h590" stroke="#e1e5eb"/>
+<path d="M350.0 1990H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="1990" r="5" fill="#132f47"/>
+<text x="357.0" y="2002" font-size="11">0.0%</text>
+<text x="15" y="2022" font-size="13">6 · esperta · 20/20/10 · n=20</text>
+<path d="M350 2018h590" stroke="#e1e5eb"/>
+<path d="M379.5 2018H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="2018" r="5" fill="#132f47"/>
+<text x="386.5" y="2030" font-size="11">5.0%</text>
+<text x="15" y="2050" font-size="13">6 · esperta · 20/20/20 · n=20</text>
+<path d="M350 2046h590" stroke="#e1e5eb"/>
+<path d="M350.0 2046H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="2046" r="5" fill="#132f47"/>
+<text x="357.0" y="2058" font-size="11">0.0%</text>
+<text x="15" y="2078" font-size="13">6 · esperta · 25/15/15 · n=20</text>
+<path d="M350 2074h590" stroke="#e1e5eb"/>
+<path d="M379.5 2074H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="2074" r="5" fill="#132f47"/>
+<text x="386.5" y="2086" font-size="11">5.0%</text>
+<text x="15" y="2106" font-size="13">6 · esperta · 30/10/10 · n=20</text>
+<path d="M350 2102h590" stroke="#e1e5eb"/>
+<path d="M379.5 2102H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="2102" r="5" fill="#132f47"/>
+<text x="386.5" y="2114" font-size="11">5.0%</text>
+<text x="15" y="2134" font-size="13">6 · esperta · 30/15/15 · n=20</text>
+<path d="M350 2130h590" stroke="#e1e5eb"/>
+<path d="M379.5 2130H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="2130" r="5" fill="#132f47"/>
+<text x="386.5" y="2142" font-size="11">5.0%</text>
+<text x="15" y="2162" font-size="13">6 · esperta · 30/20/20 · n=20</text>
+<path d="M350 2158h590" stroke="#e1e5eb"/>
+<path d="M350.0 2158H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="2158" r="5" fill="#132f47"/>
+<text x="357.0" y="2170" font-size="11">0.0%</text>
+<text x="15" y="2190" font-size="13">6 · esperta · 40/20/20 · n=20</text>
+<path d="M350 2186h590" stroke="#e1e5eb"/>
+<path d="M350.0 2186H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="2186" r="5" fill="#132f47"/>
+<text x="357.0" y="2198" font-size="11">0.0%</text>
+<text x="15" y="2218" font-size="13">6 · esperta · 50/25/25 · n=20</text>
+<path d="M350 2214h590" stroke="#e1e5eb"/>
+<path d="M409.0 2214H409.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="409.0" cy="2214" r="5" fill="#132f47"/>
+<text x="416.0" y="2226" font-size="11">10.0%</text>
+<text x="15" y="2246" font-size="13">6 · esperta · 75/30/30 · n=20</text>
+<path d="M350 2242h590" stroke="#e1e5eb"/>
+<path d="M350.0 2242H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="2242" r="5" fill="#132f47"/>
+<text x="357.0" y="2254" font-size="11">0.0%</text>
+<text x="15" y="2274" font-size="13">6 · esperta · 100/50/50 · n=20</text>
+<path d="M350 2270h590" stroke="#e1e5eb"/>
+<path d="M379.5 2270H379.5" stroke="#0f6198" stroke-width="4"/>
+<circle cx="379.5" cy="2270" r="5" fill="#132f47"/>
+<text x="386.5" y="2282" font-size="11">5.0%</text>
+<text x="15" y="2302" font-size="13">6 · esperta · 100/100/100 · n=20</text>
+<path d="M350 2298h590" stroke="#e1e5eb"/>
+<path d="M350.0 2298H350.0" stroke="#0f6198" stroke-width="4"/>
+<circle cx="350.0" cy="2298" r="5" fill="#132f47"/>
+<text x="357.0" y="2310" font-size="11">0.0%</text>
+</svg>

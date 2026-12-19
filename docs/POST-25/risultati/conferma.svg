@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="576">
+<title>Vittorie e margine degli esiti non risolti</title>
+<rect width="100%" height="100%" fill="white"/><text x="15" y="25" font-size="18">POST-25 · confirm · vittorie per configurazione</text>
+<text x="15" y="49" font-size="14">Punto: vittorie / tentativi. Linea: minimo–massimo se tutti gli esiti aperti fossero persi o vinti.</text>
+<text x="15" y="90" font-size="13">3 · prudent · 25/15/15 · n=385</text>
+<path d="M350 86h590" stroke="#e1e5eb"/>
+<path d="M388.31168831168833 86H388.31168831168833" stroke="#0f6198" stroke-width="4"/>
+<circle cx="388.31168831168833" cy="86" r="5" fill="#132f47"/>
+<text x="395.31168831168833" y="98" font-size="11">6.5%</text>
+<text x="15" y="118" font-size="13">3 · prudent · 100/100/100 · n=385</text>
+<path d="M350 114h590" stroke="#e1e5eb"/>
+<path d="M397.5064935064935 114H397.5064935064935" stroke="#0f6198" stroke-width="4"/>
+<circle cx="397.5064935064935" cy="114" r="5" fill="#132f47"/>
+<text x="404.5064935064935" y="126" font-size="11">8.1%</text>
+<text x="15" y="146" font-size="13">4 · esperta · 30/15/15 · n=385</text>
+<path d="M350 142h590" stroke="#e1e5eb"/>
+<path d="M385.24675324675326 142H385.24675324675326" stroke="#0f6198" stroke-width="4"/>
+<circle cx="385.24675324675326" cy="142" r="5" fill="#132f47"/>
+<text x="392.24675324675326" y="154" font-size="11">6.0%</text>
+<text x="15" y="174" font-size="13">4 · prudent · 25/15/15 · n=385</text>
+<path d="M350 170h590" stroke="#e1e5eb"/>
+<path d="M400.57142857142856 170H400.57142857142856" stroke="#0f6198" stroke-width="4"/>
+<circle cx="400.57142857142856" cy="170" r="5" fill="#132f47"/>
+<text x="407.57142857142856" y="182" font-size="11">8.6%</text>
+<text x="15" y="202" font-size="13">4 · prudent · 30/15/15 · n=385</text>
+<path d="M350 198h590" stroke="#e1e5eb"/>
+<path d="M405.16883116883116 198H405.16883116883116" stroke="#0f6198" stroke-width="4"/>
+<circle cx="405.16883116883116" cy="198" r="5" fill="#132f47"/>
+<text x="412.16883116883116" y="210" font-size="11">9.4%</text>
+<text x="15" y="230" font-size="13">4 · prudent · 75/30/30 · n=385</text>
+<path d="M350 226h590" stroke="#e1e5eb"/>
+<path d="M440.4155844155844 226H440.4155844155844" stroke="#0f6198" stroke-width="4"/>
+<circle cx="440.4155844155844" cy="226" r="5" fill="#132f47"/>
+<text x="447.4155844155844" y="238" font-size="11">15.3%</text>
+<text x="15" y="258" font-size="13">4 · prudent · 100/100/100 · n=385</text>
+<path d="M350 254h590" stroke="#e1e5eb"/>
+<path d="M423.5584415584416 254H423.5584415584416" stroke="#0f6198" stroke-width="4"/>
+<circle cx="423.5584415584416" cy="254" r="5" fill="#132f47"/>
+<text x="430.5584415584416" y="266" font-size="11">12.5%</text>
+<text x="15" y="286" font-size="13">5 · esperta · 15/15/15 · n=385</text>
+<path d="M350 282h590" stroke="#e1e5eb"/>
+<path d="M376.05194805194805 282H376.05194805194805" stroke="#0f6198" stroke-width="4"/>
+<circle cx="376.05194805194805" cy="282" r="5" fill="#132f47"/>
+<text x="383.05194805194805" y="294" font-size="11">4.4%</text>
+<text x="15" y="314" font-size="13">5 · esperta · 40/20/20 · n=385</text>
+<path d="M350 310h590" stroke="#e1e5eb"/>
+<path d="M388.31168831168833 310H388.31168831168833" stroke="#0f6198" stroke-width="4"/>
+<circle cx="388.31168831168833" cy="310" r="5" fill="#132f47"/>
+<text x="395.31168831168833" y="322" font-size="11">6.5%</text>
+<text x="15" y="342" font-size="13">5 · prudent · 40/20/20 · n=385</text>
+<path d="M350 338h590" stroke="#e1e5eb"/>
+<path d="M429.68831168831167 338H429.68831168831167" stroke="#0f6198" stroke-width="4"/>
+<circle cx="429.68831168831167" cy="338" r="5" fill="#132f47"/>
+<text x="436.68831168831167" y="350" font-size="11">13.5%</text>
+<text x="15" y="370" font-size="13">5 · prudent · 75/30/30 · n=385</text>
+<path d="M350 366h590" stroke="#e1e5eb"/>
+<path d="M457.27272727272725 366H457.27272727272725" stroke="#0f6198" stroke-width="4"/>
+<circle cx="457.27272727272725" cy="366" r="5" fill="#132f47"/>
+<text x="464.27272727272725" y="378" font-size="11">18.2%</text>
+<text x="15" y="398" font-size="13">5 · prudent · 100/50/50 · n=385</text>
+<path d="M350 394h590" stroke="#e1e5eb"/>
+<path d="M480.2597402597403 394H480.2597402597403" stroke="#0f6198" stroke-width="4"/>
+<circle cx="480.2597402597403" cy="394" r="5" fill="#132f47"/>
+<text x="487.2597402597403" y="406" font-size="11">22.1%</text>
+<text x="15" y="426" font-size="13">5 · prudent · 100/100/100 · n=385</text>
+<path d="M350 422h590" stroke="#e1e5eb"/>
+<path d="M460.3376623376623 422H460.3376623376623" stroke="#0f6198" stroke-width="4"/>
+<circle cx="460.3376623376623" cy="422" r="5" fill="#132f47"/>
+<text x="467.3376623376623" y="434" font-size="11">18.7%</text>
+<text x="15" y="454" font-size="13">5 · random · 50/25/25 · n=385</text>
+<path d="M350 450h590" stroke="#e1e5eb"/>
+<path d="M382.1818181818182 450H382.1818181818182" stroke="#0f6198" stroke-width="4"/>
+<circle cx="382.1818181818182" cy="450" r="5" fill="#132f47"/>
+<text x="389.1818181818182" y="462" font-size="11">5.5%</text>
+<text x="15" y="482" font-size="13">6 · prudent · 50/25/25 · n=385</text>
+<path d="M350 478h590" stroke="#e1e5eb"/>
+<path d="M443.4805194805195 478H443.4805194805195" stroke="#0f6198" stroke-width="4"/>
+<circle cx="443.4805194805195" cy="478" r="5" fill="#132f47"/>
+<text x="450.4805194805195" y="490" font-size="11">15.8%</text>
+<text x="15" y="510" font-size="13">6 · prudent · 100/50/50 · n=385</text>
+<path d="M350 506h590" stroke="#e1e5eb"/>
+<path d="M464.93506493506493 506H464.93506493506493" stroke="#0f6198" stroke-width="4"/>
+<circle cx="464.93506493506493" cy="506" r="5" fill="#132f47"/>
+<text x="471.93506493506493" y="518" font-size="11">19.5%</text>
+<text x="15" y="538" font-size="13">6 · prudent · 100/100/100 · n=385</text>
+<path d="M350 534h590" stroke="#e1e5eb"/>
+<path d="M458.8051948051948 534H458.8051948051948" stroke="#0f6198" stroke-width="4"/>
+<circle cx="458.8051948051948" cy="534" r="5" fill="#132f47"/>
+<text x="465.8051948051948" y="546" font-size="11">18.4%</text>
+</svg>
