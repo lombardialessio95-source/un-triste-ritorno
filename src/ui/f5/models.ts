@@ -22,7 +22,7 @@ export type PublicPath = Readonly<{a:string;b:string}>;
 export type PublicRoom =
   | Readonly<{ visibility: 'unexplored'; id?:string; column: number; row: number }>
   | Readonly<{ visibility: 'known'; id?:string; occupants?: readonly string[]; occupantRoles?: readonly CrewUniform[]; column: number; row: number; title: string;
-      hint?: string; enemies?: readonly string[] }>;
+      hint?: string; mechanism?: 'door'|'teleport'|'trap'; enemies?: readonly string[] }>;
 export type TabletScreen =
   | Readonly<{ view: 'menu'; intro: string; choices: readonly Choice[] }>
   | Readonly<{ view: 'lobby'; title: string; roomCode?: string; attendance: string;

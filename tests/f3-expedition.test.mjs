@@ -171,3 +171,35 @@ test('DU-A04: declining dispatch does not undo the visit committed at arrival',(
   assert.equal(declined.expedition.status,'declined');
   assert.equal(simulateJump(navigation,jump.galaxy,noEffects,'123',random,1),null);
 });
+
+test('POST-27: gated shortcuts, secret signals, specialist admissions and protected loot',()=>{
+ const raw=createDungeon('visit',1,favor,0).dungeon;
+ const entry=raw.rooms[0], dest=raw.rooms[5], gate='gate_test', path='edge_test', dep='deposit_test';
+ const setupSkills={door:['engineer','trap'],teleport:['engineer','trap'],trap:['security','door'],signal:['communications','door'],machine:['engineer','trap']};
+ for(const [type,[specialty]] of Object.entries(setupSkills)){
+  const s=roles.indexOf(specialty),other=roles.indexOf('medic');
+  const event={id:gate,type,specialty,...(type==='machine'?{}:{path})};
+  const dungeon={...raw,connected:true,rooms:[{...entry,event,deposits:type==='machine'?[{id:dep,resource:'materials',easy:false,gate}]:[]},...raw.rooms.slice(1)],
+   paths:[...raw.paths,...(type==='machine'?[]:[{id:path,a:entry.id,b:dest.id,...(type==='signal'?{hidden:true}:{gate})}])]};
+  let c={...createCampaign(setup),phase:'encounter'},e=prepareExpedition(dungeon);
+  const act=(p,a)=>{const x=expeditionAction(c,e,p,a,{catalog:[]});if(typeof x!=='string')({campaign:c,expedition:e}=x);return x;};
+  assert.notEqual(typeof act('p0',{kind:'dispatch',slots:['s'+s,'s'+other],medical:0}),'string',type);
+  const locate=()=>expeditionPublic(c,e).rooms.find(r=>r.id===entry.id);
+  const link=()=>expeditionPublic(c,e).paths.some(p=>p.a===entry.id&&p.b===dest.id);
+  assert.equal(link(),false,type);
+  assert.equal(locate().mechanism,['door','trap','teleport'].includes(type)?type:undefined,type);
+  assert.equal(expeditionPublic(c,{...e,dungeon:{...dungeon,connected:false}}).rooms[0].mechanism,undefined);
+  assert.equal(expeditionPersonal(c,e,'p'+other).rooms[0].interactionAllowed,false);
+  assert.equal(expeditionPersonal(c,e,'p'+s).rooms[0].interactionAllowed,true);
+  assert.equal(act('p'+other,{kind:'interact',actor:'s'+other}),'specialty',type);
+  if(type==='machine')assert.equal(act('p'+s,{kind:'gather',actor:'s'+s,deposit:dep}),'deposit');
+  assert.notEqual(typeof act('p'+s,{kind:'interact',actor:'s'+s}),'string',type);
+  assert.equal(act('p'+s,{kind:'interact',actor:'s'+s}),'interaction',type);
+  assert.equal(locate().mechanism,undefined,type);
+  assert.equal(link(),type!=='machine',type);
+  if(type==='machine'){
+   assert.notEqual(typeof act('p'+s,{kind:'gather',actor:'s'+s,deposit:dep}),'string');
+   assert.equal(act('p'+s,{kind:'gather',actor:'s'+s,deposit:dep}),'deposit');
+  }
+ }
+});

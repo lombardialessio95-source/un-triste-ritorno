@@ -75,6 +75,8 @@ const cueFor=key=>key==='OPEN'?'intro':key==='WIN'?'victory':
   key.startsWith('LOSS_')?'loss':key.startsWith('N')?'danger':key.startsWith('P')?'relief':'event';
 const guides=Object.freeze({
   boundary:'Inizio turno. Apri il turno dalla plancia.',
+  communicationsLost:'Comunicazioni planetarie interrotte. Nessun richiamo o rientro generale a distanza. Ciascuno rientra dalle proprie azioni; la nave aspetta tutti i superstiti.',
+  communicationsRestored:'Comunicazioni planetarie di nuovo operative.',
   opening:'Apertura. Segui i passaggi indicati sulla plancia.',
   mutiny:'Consultazione. Chi è chiamato a votare usi il proprio telefono o il proprio terminale.',
   emergency:'Procedure di bordo. Controlla sulla plancia se l’equipaggio deve intervenire.',
@@ -125,17 +127,17 @@ export class Narrator {
     if(wait?.retry!==undefined)this.clearTimer(wait.retry);
     wait?.stop?.();
   }
-  requestVoiceFromGesture(action, {unavailable='Nessuna voce italiana locale. Resta il testo.'}={}) {
+  requestVoiceFromGesture(action, {unavailable='Nessuna voce italiana locale. Resta il testo.',explanation}={}) {
     this.cancelVoiceDiscovery();
     if(this.closed || this.suspended || this.device!=='tablet'){
       this.status('Narrazione sospesa. Resta il testo.');return;
     }
     if(!this.port){this.status('Questo browser non offre la sintesi vocale. Resta il testo.');return;}
     if(action==='repeat'&&!this.last){this.status('Non c’è ancora una frase da riascoltare.');return;}
-    const run=()=>action==='test'?this.testFromGesture():action==='repeat'?this.repeatFromGesture():this.activateGuideFromGesture();
+    const run=()=>action==='explanation'?this.queueExplanation(explanation,true):action==='test'?this.testFromGesture():action==='repeat'?this.repeatFromGesture():this.activateGuideFromGesture();
     if(this.voices().length){run();return;}
     this.status('Sto cercando una voce italiana…');
-    const wait={};
+    const wait={action};
     this.voiceDiscovery=wait;
     const ready=()=>{
       if(this.voiceDiscovery!==wait||!this.voices().length)return false;
@@ -161,7 +163,7 @@ export class Narrator {
   }
   ingestGuide(turn,phase,audible=true){
     if(this.device!=='tablet'||!this.epoch||!Number.isSafeInteger(turn)||turn<1||turn>99999||typeof phase!=='string'||!own(guides,phase))return false;
-    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:guides[phase],cue:['combat','signalReceived'].includes(phase)?'alert':'guide'},audible);
+    return this.acceptPublic({id:JSON.stringify([this.epoch,turn,'guide',phase]),epoch:this.epoch,text:phase==='boundary'?'Turno '+turn+'. '+guides[phase]:guides[phase],cue:['combat','signalReceived','communicationsLost','communicationsRestored'].includes(phase)?'alert':'guide'},audible);
   }
   ingest(event) { const msg=publicMessage(event);return this.acceptPublic(msg&&{...msg,cue:cueFor(event.key)}); }
   // This narrow entry takes the actual, already-public event summary from the
@@ -187,8 +189,21 @@ export class Narrator {
     }
     return true;
   }
+  setCuePlaying(active){this.cuePlaying=!!active;if(!this.cuePlaying)this.pump();}
+  skipExplanation(){
+    if(this.voiceDiscovery?.action==='explanation')this.cancelVoiceDiscovery();
+    this.queue=this.queue.filter(it=>it.cue!=='explanation');
+    if(this.active?.it.cue==='explanation'){this.cancelActive();this.paused=false;}
+    this.pump();
+  }
+  queueExplanation(text,explicit=false){
+    if(this.closed||this.suspended||typeof text!=='string'||!text.trim()||text.length>1400)return false;
+    if(!this.enabled&&(!explicit||!this.enableFromGesture()))return false;
+    if(this.queue.length>=32)return false;
+    this.queue.push({text,cue:'explanation'});this.pump();return true;
+  }
   pump() {
-    if(this.closed || this.suspended || this.paused || !this.enabled || this.active || !this.queue.length) return;
+    if(this.closed || this.suspended || this.paused || this.cuePlaying || !this.enabled || this.active || !this.queue.length) return;
     const voices=this.voices();
     const voice=voices.find(v=>v.voiceURI===this.voiceURI) ?? voices[0];
     if(!voice){this.disable();this.status('Voce italiana locale non disponibile: resta il testo.');return;}

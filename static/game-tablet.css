@@ -132,3 +132,44 @@
 #post20-event .post20-event-copy h2{margin-block:0 .4rem;color:#f2f7ff}
 #post20-event .post20-event-copy p{margin-block:.45rem;color:#dce7f3}
 #post20-event #post20-event-result:not([hidden]){border-inline-start:3px solid #98d7e8;padding-inline-start:.6rem;font-weight:650}
+
+/* POST-27: larger commands and stronger hierarchy without changing the controls. */
+.plancia #post16-main-area{font-size:clamp(1rem,1.5vw,1.125rem)}
+.plancia #post16-next{font-size:clamp(.94rem,1.65vw,1.12rem);line-height:1.35;font-weight:650}
+.plancia .f5-resources .f5-data{font-size:clamp(1.35rem,2.4vw,1.85rem)}
+.plancia .f5-choice .f5-button,.plancia #post17-expedition-actions button{min-height:48px;font-weight:650}
+.plancia .f5-dungeon-controls .f5-button{font-size:clamp(.93rem,1.5vw,1.06rem);min-height:48px}
+.plancia #post17-expedition-info summary{font-size:.92rem}
+.plancia #post16-roles:focus-within{outline:2px solid #94dfd2;outline-offset:-2px}
+@media (max-width:620px){
+ .plancia .f5-iso-hud details>ul{inset-inline-start:0;inset-inline-end:auto}
+ .plancia .f5-iso-hud summary{font-size:.78rem;padding-inline:.38rem;white-space:normal;height:auto}
+}
+
+/* Give the live SVG the remaining viewport. The map-specific HUD and the
+   closable expedition panel float over the scene, not beside it. */
+@media(orientation:landscape) and (min-width:560px){
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) .plancia{
+  padding:.15rem max(.25rem,env(safe-area-inset-right)) .15rem max(.25rem,env(safe-area-inset-left));gap:.15rem;
+ }
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-scene-header{padding-block:0}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-scene-header h2{font-size:clamp(1rem,2.2vw,1.45rem)}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post16-next{margin:0;padding:.22rem .45rem}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #game-dungeon .f5-iso-scene{border-radius:.35rem}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #game-dungeon .f5-dungeon-controls{
+  max-block-size:max(52px,23dvh);overscroll-behavior:contain;
+ }
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #game-dungeon .f5-dungeon-controls .f5-button{
+  margin:0;padding:.3rem .6rem;
+ }
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post16-footer{max-height:2rem}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post16-footer a{padding:.12rem .45rem}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:560px){
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) .plancia>.top .utr-wordmark{width:7rem}
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) .plancia>.top button,
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-scene-header button{
+  margin:.04rem;padding:.3rem .6rem;min-height:44px;
+ }
+ .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-expedition-info:not([hidden]){top:3.75rem}
+}

@@ -154,8 +154,8 @@ test('POST-20 Chromium: partita singola completa: sbarco, combattimento, eventi,
    await page.getByRole('img',{name:'Illustrazione pubblica dell’evento'}).waitFor();
    await page.getByText(title,{exact:true}).first().waitFor();
  }
- async function finishTurn(){
-   await hit('Prosegui');
+ async function finishTurn(label='Prosegui'){
+   await hit(label);
    await hit('Termina attività di bordo');
    await hit('Intercetta trasmissione');await hit('Vai al rientro');
    await hit('Conferma fine turno');
@@ -168,7 +168,7 @@ test('POST-20 Chromium: partita singola completa: sbarco, combattimento, eventi,
  assert.deepEqual(await savedTurn(),checkpoint1);
  await hit('Apri il turno seguente');await eventTurn('119','Il debito alieno');await hit('Rinuncia');await finishTurn();
  const checkpoint2=await savedTurn();assert.equal(checkpoint2[0],2);assert.notEqual(checkpoint2[1],checkpoint1[1]);
- await hit('Apri il turno seguente');await eventTurn('125','Tempesta ionica');await finishTurn();
+ await hit('Apri il turno seguente');await eventTurn('125','Tempesta ionica');await finishTurn('OK');
  const checkpoint3=await savedTurn();assert.equal(checkpoint3[0],3);assert.notEqual(checkpoint3[1],checkpoint2[1]);
  await page.reload();await hit('Riprendi partita singola');
  assert.deepEqual(await savedTurn(),checkpoint3);

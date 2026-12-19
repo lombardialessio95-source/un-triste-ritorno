@@ -26,3 +26,18 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
    on the galaxy map (reproduced in portrait tablet mode). */
 .post16-local-playing #status{pointer-events:none}
 .post16-local-playing #status:empty{display:none}
+
+/* POST-27: readable expedition actions and an edge-to-edge landscape map.
+   Personal actions remain below the plan, in their original reading order. */
+.post16-local-playing .local-surface .f5-choice .f5-button{min-height:48px;font-size:1.03rem;font-weight:650}
+.post16-local-playing .local-map .f5-iso-hud summary{white-space:normal;height:auto;min-height:44px}
+@media(orientation:landscape) and (min-width:560px){
+ .post16-local-playing #app:has(.local-map .f5-iso-scene){width:100%;padding-inline:.25rem}
+ .post16-local-playing .local-map .utr-f5{padding:.25rem;max-width:none}
+ .post16-local-playing .local-map .f5-iso-panel{padding:0}
+ .post16-local-playing .local-map .f5-iso-scene{height:clamp(200px,74dvh,1024px)!important}
+}
+@media(max-width:620px){
+ .post16-local-playing .local-map .f5-iso-hud details>ul{inset-inline-start:0;inset-inline-end:auto}
+ .post16-local-playing .local-map .f5-iso-hud summary{font-size:.78rem;padding-inline:.38rem}
+}
