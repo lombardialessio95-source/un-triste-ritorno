@@ -41,6 +41,11 @@ async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions
     await active.waitFor();
     assert.equal(await active.isEnabled(),false);
     assert.equal(await active.getAttribute('aria-pressed'),'true');
+    const field=p.getByRole('textbox',{name:'Link d’invito'});
+    await field.fill('https://example.invalid/game-phone.html#invito='+'a'.repeat(32));
+    await p.getByRole('button',{name:'Apri l’invito',exact:true}).click();
+    assert.match(await p.locator('#status').textContent(),/Incolla il link completo/);
+    assert.equal(p.url(),origin+'/game-phone.html');
    }else{
     await p.getByRole('button',{name:'Schermo intero',exact:true}).click();
    }

@@ -7,6 +7,11 @@ interface TabletDeviceControls extends FullscreenControls {
 }
 
 /** Shared by the tablet and phone. Does not change game state. */
+export function isStandaloneDisplay(){
+  const nav=navigator as Navigator & { standalone?: boolean };
+  return nav.standalone===true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
 export function setupFullscreen({
   fullscreenButton, fullscreenMessage,
 }: FullscreenControls) {
@@ -15,12 +20,10 @@ export function setupFullscreen({
     webkitFullscreenElement?: Element | null; webkitFullscreenEnabled?: boolean;
     webkitExitFullscreen?: () => void;
   };
-  const nav = navigator as Navigator & { standalone?: boolean };
-  const standalone = () => nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   const onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const fullscreenHint = onIOS
-    ? 'Puoi giocare lo stesso. Per usare più spazio, apri il gioco in Safari: Condividi → Aggiungi alla schermata Home → Apri come app web (se presente). Poi apri l’icona dalla Home. Per collegarti alla partita, conserva il link d’invito.'
+    ? 'Puoi giocare lo stesso. Per usare più spazio, apri il gioco in Safari: Condividi → Aggiungi alla schermata Home → Apri come app web (se presente). Poi apri l’icona dalla Home. Per collegarti alla partita, copia il link d’invito e incollalo in Entra dal telefono.'
     : 'Lo schermo intero non è disponibile qui. Puoi giocare lo stesso.';
   const nativeActive = () => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
 
@@ -31,7 +34,7 @@ export function setupFullscreen({
 
   function refreshFullscreen() {
     const active = nativeActive();
-    const installed = !active && standalone();
+    const installed = !active && isStandaloneDisplay();
     fullscreenButton.disabled = installed;
     fullscreenButton.textContent = active ? 'Esci dallo schermo intero' : installed ? 'Modalità app attiva' : 'Schermo intero';
     fullscreenButton.setAttribute('aria-pressed', String(active || installed));

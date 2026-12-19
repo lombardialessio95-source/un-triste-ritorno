@@ -4,7 +4,7 @@ import {phonePuzzle,type PhoneChallenge} from './f5/phone-puzzle.js';
 import type {PersonalMessage} from './f5/phone-diary.js';
 import {campaignInviteKey} from './game-invite.js';
 import {resolveInvite,type InviteEntry} from '../network/campaign-invite.js';
-import {setupFullscreen} from './game-tablet-device.js';
+import {isStandaloneDisplay,setupFullscreen} from './game-tablet-device.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
 import {requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
@@ -19,6 +19,22 @@ const say=(s:string)=>{status.textContent=s;};
 const seat=el<HTMLSelectElement>('phone-seat'),seatBox=el('phone-seats');
 const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry'),lookup=el<HTMLButtonElement>('lookup-invite');
 const invited=campaignInviteKey(location.hash);
+const openInvite=el<HTMLFormElement>('phone-standalone-invite');
+if(!invited&&isStandaloneDisplay()){
+ openInvite.hidden=false;
+ const field=el<HTMLInputElement>('phone-standalone-link');
+ openInvite.onsubmit=event=>{
+  event.preventDefault();
+  try{
+   const url=new URL(field.value.trim());
+   if(url.origin!==location.origin||url.pathname!==location.pathname||url.username||url.password||!campaignInviteKey(url.hash))throw Error('invite');
+   const target=new URL(location.href);
+   target.search=url.searchParams.get('demo')==='1'?'?demo=1':'';
+   target.hash=url.hash;
+   location.assign(target.href);
+  }catch{say('Incolla il link completo che ti ha inviato chi usa il tablet.');field.focus();}
+ };
+}
 const demoParams=new URLSearchParams(location.search),demo=demoParams.get('demo')==='1';
 let virtual:1|2|undefined;
 try{

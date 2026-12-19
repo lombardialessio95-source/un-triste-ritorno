@@ -40,6 +40,11 @@
    <button id="phone-fullscreen" type="button">Schermo intero</button>
   </header>
   <p id="phone-fullscreen-message" role="status" hidden></p>
+  <form id="phone-standalone-invite" class="phone-lobby" hidden novalidate>
+   <label for="phone-standalone-link">Link d’invito</label>
+   <input id="phone-standalone-link" type="url" inputmode="url" autocomplete="off" placeholder="Incolla qui il link del tablet">
+   <button type="submit">Apri l’invito</button>
+  </form>
   <form id="join-form" class="phone-lobby" novalidate>
    <p id="invite-hint">Apri il link che ti ha mandato chi usa il tablet.</p>
    <p id="phone-seats" hidden><label>Il tuo nome <select id="phone-seat"></select></label></p>
