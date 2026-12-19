@@ -1,3 +1,5 @@
+import {endingNames,objectiveName} from '../game/f5/ending-copy.js';
+import type {Objective} from '../game/f4/people-state.js';
 import {expeditionForm,type ExpeditionSheet} from './f5/expedition-form.js';
 import type {DungeonAction,DungeonUnit} from './f5/models.js';
 import type {DungeonCamera} from './f5/dungeon-iso.js';
@@ -113,7 +115,7 @@ type PublicControls={
 };
 type PublicSignals={pending:number;status?:'none'|'received'|'decoded'|'failed';operator?:string;
  journal:readonly string[];interception?:'received'|'none'};
-type BoardData={encounter?:{key:string|null;title:string;intro:string|null;options?:readonly string[];consequence:string|null;instruction:string|null}|null;publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
+type BoardData={terminal?:{ending:keyof typeof endingNames;traitor?:{player:string;objective:Objective;achieved:boolean|null}|null}|null;encounter?:{key:string|null;title:string;intro:string|null;options?:readonly string[];consequence:string|null;instruction:string|null}|null;publicSignals?:PublicSignals;narration?:{key?:unknown}|null;destination?:string|null;dungeonTheme?:string|null;turn:number;phase:string;phaseLabel:string;outcome:string|null;ship:{hull:number;fuel:number;materials:number;medical:number};sectors:{sector:string;cells:Extract<TabletScreen,{view:'board'}>['galaxy']['cells']}[];messages:{title:string;text:string}[];choices:{id:string;label:string;disabled?:boolean}[];dungeon:PublicRoom[];dungeonPaths?:readonly {a:string;b:string}[]};
 type Admin={players:{id:string;name:string;absent:boolean}[];slots:{id:string;label:string;role:string;holder:string;controller:string}[];pending:{change:AdministrativeChange}|null};
 let adminKey='';
 function drawAdmin(){
@@ -356,13 +358,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
   if(next.textContent!==who)next.textContent=who;
   if(!landed){
+   const ending=p.phase==='terminal'?p.terminal:null;
+   const secret=ending?.traitor;
+   const endingMessages=ending?[{title:'Conclusione',text:endingNames[ending.ending]},
+    {title:'Esito personale',text:secret?
+      (a?.consolidated.players?.find(player=>player.playerId===secret.player)?.name??'Un giocatore')+' · '+objectiveName(secret.objective)+
+      (secret.achieved===true?' · Obiettivo raggiunto':secret.achieved===false?' · Obiettivo non raggiunto':' · Obiettivo non determinato'):
+      'Non c’era un traditore permanente.'}]:[];
    const boardModel={
     view:'board',title:p.outcome==='victory'?'Esito: Vittoria':p.outcome==='defeat'?'Esito: Sconfitta':'Turno '+p.turn,phase:p.phaseLabel,
     session:{state:synchronization==='paused'?'paused':'active'},
     showGalaxy:['boundary','navigation'].includes(p.phase),
     resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
     galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
-    messages:['event','summary','end','trade'].includes(scene)?p.messages.slice(-12):[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
+    messages:['event','summary','end','trade'].includes(scene)?[...endingMessages,...p.messages.slice(-12)]:[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
    } as const satisfies TabletScreen;
    const key=canonical([boardModel,!!route]);
    const host=el('game-board');

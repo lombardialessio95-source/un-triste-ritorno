@@ -1,3 +1,4 @@
+import {objectiveInstructions} from './ending-copy.js';
 import { validReducedState } from '../f1/reduced-crew.js';
 import { newVoyage, newSoloVoyage, resumeVoyage } from '../f2/voyage.js';
 import type { Coordinate, Digit, PuzzleKind, PuzzleTiming, Voyage } from '../f2/index.js';
@@ -684,7 +685,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      const intro=EVENTS.find(row=>row.id===e.id)?.intro;
      out.push({id:'event:'+w.campaign.turn+':'+e.id,title:e.title,text:intro??'Controlla le scelte disponibili sul tuo telefono.'});
    }
-   if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:p.objective.objective+(p.objective.target?' · '+p.objective.target:'')});
+   if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:objectiveInstructions(p.objective.objective,w.campaign.slots.find(slot=>slot.id===p.objective?.target)?.label)});
    if(p?.card)out.push({id:'card:'+w.campaign.turn,title:'Carta riservata',text:p.card.statement});
    if(personal(player)?.specialWarning)out.push({id:'dungeon:'+w.campaign.turn,title:'Avviso riservato al comandante',text:'Dungeon speciale.'});
    return out;

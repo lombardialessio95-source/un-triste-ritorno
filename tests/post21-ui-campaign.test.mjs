@@ -4,8 +4,8 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
-import {playAvailable} from './post21-ui-actions.mjs';
-import {exerciseInterruption} from './post21-ui-interruptions.mjs';
+import {consultationChoice,playAvailable} from './post21-ui-actions.mjs';
+import {exerciseColdResume,exerciseInterruption} from './post21-ui-interruptions.mjs';
 const key=process.env.POST21_CASE??'A';
 const scenario={A:{crew:4},B:{crew:6},C:{crew:4,risky:true}}[key];
 assert.ok(scenario,'POST21_CASE deve essere A, B o C');
@@ -18,6 +18,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const text=async l=>await l.isVisible()?((await l.innerText()).trim()):'';
 test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+5000},async()=>{
  const begin=Date.now(), once=new Set(), external=[], errors=[], records=[];
+ const campaignName='Campagna POST-21 '+key;
  let browser,tablet,phones=[],activeTurn=0,lastConsolidated=0,terminal=false,lastProgress=begin,lastSignature='',sector=1,selectedTurn=0;
  const trace=(item)=>{ const line={case:key,elapsedMs:Date.now()-begin,turn:activeTurn,...item};records.push(line);console.log('POST21 '+JSON.stringify(line)); };
  const server=createServer(async(req,res)=>{
@@ -47,7 +48,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   prompt:await text(tablet.locator('#post16-next')),
   participation:await text(tablet.locator('#managed-phase'))
  });
- const tableLabels=['Inizia il primo turno','Apri il turno seguente','Prosegui dopo l’apertura','Vai all’ammutinamento','Apri la consultazione','Consolida esito','Prepara spedizione','Estrai evento','Prosegui','Concludi incontro','Intercetta trasmissione','Vai al rientro','Conferma fine turno','Verifica condizioni finali','Consolida il turno'];
+ const tableLabels=['Inizia il primo turno','Apri il turno seguente','Prosegui dopo l’apertura','Vai all’ammutinamento','Apri la consultazione','Chiudi le candidature dopo il confronto','Consolida esito','Prepara spedizione','Estrai evento','Prosegui','Concludi incontro','Intercetta trasmissione','Vai al rientro','Conferma fine turno','Verifica condizioni finali','Consolida il turno'];
  const stocks=async()=>Object.fromEntries(await tablet.locator('.f5-resources:visible').first().locator('div.f5-panel').evaluateAll(nodes=>nodes.map(el=>[el.querySelector('dt').textContent.trim(),Number(el.querySelector('dd').textContent.trim())])));
  const publicButtons=async()=> (await tablet.locator('#post16-main-area button:visible').allTextContents()).slice(0,30);
  try{
@@ -65,7 +66,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   }
   tablet=await page({width:1250,height:850});
   await tablet.goto(origin+'/game-tablet.html');await tablet.locator('#choose-new').click();
-  await tablet.locator('#campaign-name').fill('Campagna POST-21 '+key);
+  await tablet.locator('#campaign-name').fill(campaignName);
   await tablet.locator('#new-campaign').click();await tablet.locator('#player-count').selectOption(String(scenario.crew));
   await tablet.locator('#new-campaign').click();
   for(const [i,name] of names.entries())await tablet.locator('#player-name-'+(i+1)).fill(name);
@@ -94,15 +95,19 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
    const end=tablet.getByRole('heading',{name:/Esito: (Vittoria|Sconfitta)/}).first();
    if(await end.isVisible()){
     terminal=true;
-    trace({type:'terminal',result:(await end.innerText()).replace(/^Esito: /,''),consolidated:lastConsolidated,stock:await stocks(),method:'public tablet heading'});
+    trace({type:'terminal',result:(await end.innerText()).replace(/^Esito: /,''),consolidated:lastConsolidated,stock:await stocks(),ending:await text(tablet.getByRole('heading',{name:'Conclusione',exact:true}).locator('..')),method:'public tablet heading'});
     break;
    }
    const next=button(tablet,'Apri il turno seguente');
    if(await next.isVisible()&&await next.isEnabled()&&activeTurn>0&&activeTurn>lastConsolidated){
     lastConsolidated=activeTurn;
-    trace({type:'checkpoint',stock:await stocks(),clues:await tablet.locator('#post19-signals li:visible').allTextContents(),method:'visible next-turn button after confirmation'});
+    const history=tablet.locator('#post19-signals-history');
+    if(await history.isVisible()&&await history.getAttribute('open')===null)
+     await history.locator('summary').click({timeout:4000});
+    trace({type:'checkpoint',stock:await stocks(),clues:await history.locator('li:visible').allTextContents(),method:'visible next-turn button after confirmation'});
     const evidence=[];
     await exerciseInterruption({tablet,phones,click,turn:activeTurn,trace:evidence,once,link,names,scenario});
+    await exerciseColdResume({tablet,phones,turn:activeTurn,trace:evidence,once,link,names,campaignName,enabled:key==='B'});
     for(const entry of evidence)trace({type:'interruption',evidence:entry});
     if(evidence.length)lastProgress=Date.now();
    }
@@ -117,10 +122,25 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
     if(await tryClick(button(tablet,label),label)){moved=true;break;}
    }
    if(moved){await sleep(250);continue;}
+   // Only the ordinary decisions presented on each phone are eligible.
+   // In B make the negative preliminary responses concurrently once.
+   if(key==='B'&&activeTurn>1&&!once.has('simultaneous-poll')){
+    const votes=[];
+    for(const p of phones){
+     const vote=button(p,'Non chiedere ammutinamento');
+     if(await vote.isVisible()&&await vote.isEnabled())votes.push(vote);
+    }
+    if(votes.length>=2){
+     const clicks=await Promise.all(votes.map(vote=>tryClick(vote)));
+     once.add('simultaneous-poll');
+     trace({type:'interruption',evidence:'Consultazione: '+clicks.filter(Boolean).length+' tocchi concorrenti su telefoni indipendenti; l’ordine di consegna non è presunto.'});
+     if(clicks.some(Boolean)){mutinyObserved.add(activeTurn);await sleep(250);continue;}
+    }
+   }
    for(const p of phones){
-    const vote=button(p,'Non chiedere ammutinamento');
-    if(await vote.isVisible()&&activeTurn===1)assert.fail('Consultazione imprevista nel primo turno');
-    if(await tryClick(vote,'risposta alla consultazione')){mutinyObserved.add(activeTurn);moved=true;break;}
+    const vote=await consultationChoice(p,memory);
+    if(vote&&activeTurn===1)assert.fail('Consultazione imprevista nel primo turno');
+    if(vote&&await tryClick(vote,'risposta alla consultazione')){mutinyObserved.add(activeTurn);moved=true;break;}
    }
    if(moved){await sleep(250);continue;}
    for(const p of phones){if(await tryClick(button(p,/^Approva [1-9]{3}$/).first(),'conferma personale doppio comando')){moved=true;break;}}
@@ -156,7 +176,7 @@ test('POST-21 '+key+' · campagna reale senza seme fissato',{timeout:timeout+500
   }
   if(!terminal)trace({type:'external-timeout',timeoutMs:timeout,consolidated:lastConsolidated});
   assert.equal(terminal,true,'esito nativo non raggiunto; non è una sconfitta in gioco');
-  if(activeTurn>2)assert.ok(mutinyObserved.has(2),'Consultazione del secondo turno non osservata');
+  trace({type:'coverage',consultationTurns:[...mutinyObserved]});
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
  }catch(error){

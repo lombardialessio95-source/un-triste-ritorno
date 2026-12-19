@@ -101,6 +101,32 @@ async function dungeonAction(tablet,phones,memory){
  }
  return unseen?action(unseen[1],'esplorazione di un percorso di uscita'):null;
 }
+async function publicFuel(tablet){
+ const tile=tablet.locator('.f5-resources .f5-panel').filter({has:tablet.locator('dt').getByText('Carburante',{exact:true})}).first();
+ const n=await visibleText(tile.locator('dd'));
+ return /^\d+$/.test(n)?Number(n):null;
+}
+const agendas=memory=>memory.actorAgendas??=new WeakMap();
+async function ownDossier(phone,memory){
+ if(!memory.risky||agendas(memory).has(phone))return null;
+ const diary=phone.locator('.f5-phone-diary').first();
+ if(!await diary.isVisible().catch(()=>false))return null;
+ const summary=diary.locator('summary').first();
+ if(await diary.getAttribute('open')===null)return action(summary,'apertura diario personale');
+ const privateCard=diary.locator('.f5-message').filter({has:phone.getByRole('heading',{name:'Obiettivo riservato',exact:true})}).first();
+ const line=await visibleText(privateCard.locator('p'));
+ // This stays exclusively in that actor's WeakMap entry. Nothing from the
+ // card is returned, printed, serialized, or consulted by another phone.
+ const titles={sabotatore:'saboteur',disertore:'deserter',usurpatore:'usurper',assassino:'assassin',cospiratore:'conspirator'};
+ const label=line.match(/^[A-Za-z]+/)?.[0]?.toLowerCase()??'';
+ const own=titles[label]??(['saboteur','deserter','usurper','assassin','conspirator'].includes(label)?label:null);
+ agendas(memory).set(phone,own);
+ return line?{evidence:true}:null;
+}
+export async function consultationChoice(phone,memory={}){
+ const own=agendas(memory).get(phone);
+ return find(phone,memory.risky&&['usurper','conspirator'].includes(own)?'Chiedi ammutinamento':'Non chiedere ammutinamento');
+}
 async function nextAction(tablet,phones,memory){
  const turn=await visibleText(tablet.locator('#post17-turn'));
  if(turn&&turn!==memory.turn){memory.turn=turn;memory.expedition=new Map();}
@@ -109,24 +135,35 @@ async function nextAction(tablet,phones,memory){
   const decipher=await priorities(phone,[/^Decifra l’indizio \d+$/],'apertura indizio');
   if(decipher)return decipher;
  }
+ for(const phone of phones){
+  const dossier=await ownDossier(phone,memory);if(dossier)return dossier;
+  const ballots=await priorities(phone,[/^Candida /,/^Vota /], 'candidatura o voto personale');
+  if(ballots)return ballots;
+ }
+ const fuel=await publicFuel(tablet);
  const launch=tablet.locator('#post19-launch');
  const launchNow=await find(launch,'Invia e sbarca');
  if(launchNow)return action(launchNow,'invio spedizione');
  if(await launch.isVisible().catch(()=>false)&&await launch.getByRole('button',{name:'Invia e sbarca',exact:true}).isVisible().catch(()=>false)){
-  const who=await priorities(launch,[/Sicurezza/,/Comandante/,/Medico/], 'equipaggio della spedizione');
+  const who=await priorities(launch,fuel!==null&&fuel<=6?
+    [/Ingegnere/,/Sicurezza/,/Comandante/,/Medico/] :
+    [/Sicurezza/,/Ingegnere/,/Comandante/,/Medico/], 'equipaggio della spedizione');
   if(who)return who;
  }
  const expedition=await dungeonAction(tablet,phones,memory);if(expedition)return expedition;
  const publicTitle=await visibleText(tablet.locator('#post20-event-title'));
  if(publicTitle){
   for(const phone of phones){
-   const mayRisk=memory.risky&&/Un segnale disperato|Il debito alieno|L’attacco pirata|Attacco pirata/.test(publicTitle);
+   const motive=agendas(memory).get(phone), hostile=['saboteur','deserter'].includes(motive);
+   const mayRisk=memory.risky&&fuel!==null&&fuel>=4&&/segnale disperato|debito alieno|attacco pirata/i.test(publicTitle);
    const decision=await priorities(phone,[
     ...(mayRisk?['Suggerisci: Accetta','Suggerisci: Insegui','Accetta','Insegui']:[]),
+    ...(hostile&&/patto segreto/i.test(publicTitle)?['Tradisci']:[]),
+    ...(hostile?['Conserva l’indizio in segreto']:[]),
     /^Nomina come sostituto: /,/^Suggerisci: Rinuncia$/,/^Suggerisci: Ritirati$/,/^Suggerisci: /,
-    'Condividi l’indizio','Rinuncia','Ritirati','Prendi i materiali','Prendi il carburante',
-    'Ricevi le scorte mediche','Paga 4 scorte mediche','Collabora','Ritira l’offerta',
-    'Offri 0 unità di carburante','Disobbedisci','Accetta',/^Detieni /,
+    'Condividi l’indizio','Conserva l’indizio in segreto','Rinuncia','Ritirati','Prendi i materiali','Prendi il carburante',
+    'Prendi le scorte','Ricevi le scorte mediche','Paga 4 scorte mediche','Collabora','Tradisci','Ritira l’offerta',
+    'Offri 0 unità di carburante','Disobbedisci','Accetta','Insegui',/^Detieni /,/^Scegli .* di /,
     /^(Comandante|Primo ufficiale|Ingegnere|Comunicazioni|Medico|Sicurezza)(?: \/ .+)?$/i,
     ...(/verdetto/i.test(publicTitle)?[/^(Ada|Bruno|Carla|Dario|Elena|Fabio)$/]:[])
    ], 'risposta personale all’evento');
@@ -139,6 +176,12 @@ async function nextAction(tablet,phones,memory){
    /^Ripara lo scafo$/,/^Cura (?!il nemico).+$/,/^Equipaggia (?:Arma|Armatura|Accessorio) \(/], 'azione utile sul terminale');
   if(urgent)return urgent;
  }
+ if(fuel!==null&&fuel>=8&&!memory.marketDone){
+  for(const phone of phones){
+   const buy=await priorities(phone,[/^Compra (?:arma|armatura|accessorio)$/i], 'acquisto di equipaggiamento');
+   if(buy)return {...buy,markMarket:true};
+  }
+ }
  return null;
 }
 export async function chooseEncounterAction(tablet,phones,memory={}){
@@ -148,7 +191,8 @@ export async function chooseEncounterAction(tablet,phones,memory={}){
 export async function playAvailable({tablet,phones,click,trace,memory}){
  if(!memory){memory=sessions.get(tablet)??{};sessions.set(tablet,memory);}
  const pick=await nextAction(tablet,phones,memory);if(!pick)return false;
+ if(pick.evidence){trace?.({type:'private-objective-rendered',category:'dossier personale visibile'});return false;}
  const done=pick.value===undefined?await click(pick.locator):await pick.locator.fill(pick.value).then(()=>true);
- if(done!==false){trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
+ if(done!==false){if(pick.markMarket)memory.marketDone=true;trace?.({type:'action',category:pick.category,...(pick.publicTitle?{event:pick.publicTitle}:{})});return true;}
  return false;
 }
