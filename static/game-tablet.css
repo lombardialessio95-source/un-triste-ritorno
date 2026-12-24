@@ -173,3 +173,4 @@
  }
  .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-expedition-info:not([hidden]){top:3.75rem}
 }
+.plancia #invite-qr.pair:not(:empty){display:block;background:transparent;color:inherit;width:100%;box-sizing:border-box}

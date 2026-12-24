@@ -3,7 +3,7 @@ import type { Hint } from '../f2/galaxy.js';
 import type { Voyage } from '../f2/index.js';
 import type { Signal, SpaceContext } from '../f4/events.js';
 import { random } from './local-config.js';
-import { fullProfession, supports } from '../f1/model.js';
+import { fullProfession, supports, operational } from '../f1/model.js';
 type W=Voyage<number>;
 type PrivateHint=Readonly<{recipient:string;hint:Hint;turn:number}>;
 const kinds=['coordinate','prefix','digit'] as const;
@@ -21,9 +21,10 @@ export function publicSignals(w:W) {
  const decoded=w.clues.some(x=>x.decoded&&(x.attemptedTurn===turn||x.id.startsWith('shared_'+turn+'_')||x.id.startsWith('event_'+turn+'_')));
  const failed=w.clues.some(x=>!x.decoded&&x.attemptedTurn===turn);
  const status=decoded?'decoded':failed?'failed':incoming?'received':passive?'none':undefined;
- const available=w.campaign.slots.filter(s=>s.life==='active'&&s.location==='ship');
+ const available=w.campaign.slots.filter(s=>operational(w.campaign,s)&&s.location==='ship'&&s.usedTurn!==turn&&!w.challenges.some(ch=>ch.slot===s.id));
  const specialist=available.find(s=>fullProfession(s,'communications'))??available.find(s=>supports(s,'communications'));
- return {pending,...(status?{status}:{}),...(passive?{interception:intercepted?'received' as const:'none' as const}:{}),
+ const canTry=available.length>0&&w.clues.some(x=>!x.decoded&&x.attemptedTurn!==turn&&!w.challenges.some(ch=>ch.clue===x.id));
+ return {pending,...(canTry?{available:true}:{}),...(w.challenges.length?{busy:true}:{}),...(status?{status}:{}),...(passive?{interception:intercepted?'received' as const:'none' as const}:{}),
    ...(pending&&specialist?{operator:specialist.label}:{}),journal:w.clues.filter(x=>x.decoded).map(x=>title(x.hint))};
 }
 export function markAct(w:W):SpaceContext<number> {

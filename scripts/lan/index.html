@@ -1,0 +1,21 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partita locale · Un triste ritorno</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="menu.css">
+<body class="command-menu"><main class="command-hero"><div class="command-content">
+<p class="command-eyebrow">Un triste ritorno · Wi-Fi</p>
+<h1>Partita locale</h1>
+<p>Apri questa pagina una volta con Internet su ogni dispositivo, poi salvala nei preferiti. Usa sempre lo stesso browser, anche su iPhone.</p>
+<p id="state" role="status">Preparo il gioco per l’uso senza Internet…</p>
+<nav class="menu"><a class="menu-primary" href="game-tablet.html"><strong>Tablet</strong><small>Crea o riprendi la partita.</small></a>
+<a href="game-phone.html"><strong>Telefono</strong><small>Leggi il QR e mostra la risposta al tablet.</small></a>
+<details><summary>Come collegarsi</summary><p>Usate la stessa rete Wi-Fi privata. Evitate la rete ospiti. Se usate un hotspot, verificate che i dispositivi possano comunicare tra loro. Consentite la fotocamera e, se richiesto, l’accesso alla rete locale.</p>
+<p>Tenete il gioco in primo piano. Se il collegamento cade, aprite Strumenti sul tablet, collegate di nuovo il telefono e confermate il nome. Se necessario, riaprite la campagna salvata. Se il browser elimina i dati offline, preparate di nuovo questa pagina con Internet.</p></details>
+<a href="../index.html"><strong>Menu online</strong></a></nav></div></main>
+<script>
+const message=document.querySelector('#state');
+(async()=>{
+ if(!window.RTCPeerConnection||!window.CompressionStream||!navigator.mediaDevices)throw Error();
+ const r=await navigator.serviceWorker.register('./offline.js');
+ await navigator.serviceWorker.ready;
+ message.textContent='Questo dispositivo è pronto anche senza Internet. Collegatevi tutti allo stesso Wi-Fi.';
+})().catch(()=>message.textContent='Preparazione non riuscita. Controlla Internet, usa Safari o Chrome aggiornato e ricarica la pagina.');
+</script></body></html>

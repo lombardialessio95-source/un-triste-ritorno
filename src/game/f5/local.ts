@@ -1,3 +1,4 @@
+import {phonePuzzle} from '../../ui/f5/phone-puzzle.js';
 import {mountPlanetCommunications} from '../../ui/f5/planet-communications.js';
 import {createEventAlert} from '../../ui/f5/event-alert.js';
 import type {DungeonCamera} from '../../ui/f5/dungeon-iso.js';
@@ -372,20 +373,12 @@ function render() {
     const dispatch=game.dispatchOptions(player);
     if(dispatch)surface.prepend(expeditionForm(dispatch,!game.isPaused(),new Map(),(slots,medical)=>run(()=>game.dispatch(player,slots,medical)),isSingle,'Invia e sbarca'));
     for(const challenge of data?.challenges??[]){
-      const panel=box('local-card',txt('h2','Decifrazione'));
-      const value=challenge.puzzle;
-      if(challenge.remainingMs!==undefined)panel.append(txt('p','Tempo utile residuo: '+Math.ceil(challenge.remainingMs/1000)+' s'));
-      if('sequence' in value)panel.append(txt('p',value.sequence?.join(' ')??''));
-      if(value.prefix)panel.append(txt('p','Differenza costante: '+value.prefix.join(', ')+', …'));
-      if(value.before)panel.append(txt('p',value.before.map(x=>x.join(' precede ')).join('; ')));
-      if(challenge.stage==='reveal')panel.append(button('Pronto a rispondere',()=>run(()=>game.hide(challenge.clue)),game.isPaused()));
-      else {
-        const answer=document.createElement('input');
-        panel.append(field('Risposta (simboli o lettere separati da spazi)',answer),
-          button('Conferma risposta',()=>run(()=>game.answer(player,challenge.clue,value.kind==='number'
-            ?Number(answer.value):answer.value.trim().split(/\s+/))),game.isPaused()));
-      }
-      controls.append(panel);
+      const panel=phonePuzzle(challenge,new Map(),{
+        canSend:()=>!game.isPaused(),hide:key=>run(()=>game.hide(key)),
+        answer:(key,value)=>run(()=>game.answer(player,key,value))
+      });
+      panel.classList.add('local-card');
+      controls.prepend(panel);
     }
   }
   if(game.isPaused())controls.prepend(notice('In pausa: nessuna risoluzione avanza.'));

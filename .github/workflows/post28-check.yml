@@ -1,0 +1,26 @@
+name: POST-28 Wi-Fi e trasmissioni
+on:
+  push:
+    branches: ['feature/post28']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: WebRTC
+        run: node --test tests/post28.ui.test.mjs
+      - name: Multiplayer
+        if: always()
+        run: |
+          rm -f dist/game-firebase-config.mjs
+          node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database "node --test --test-concurrency=1 tests/post19-interception.ui.test.mjs tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-demo-long.ui.test.mjs"

@@ -26,6 +26,13 @@
   .phone-puzzle-result { border-left:3px solid #94dfd2; background:#10191d; padding:.6rem; }
   .f5-phone-notice[hidden],.f5-phone-diary [hidden] { display:none!important; }
  .terminal-private-brief{margin:.5rem 0;padding:.6rem .8rem;border:1px solid #536e72;border-radius:.6rem;background:#10191d}.terminal-private-brief h2{font-size:1.04rem;margin:.13rem 0}.terminal-private-brief p,.terminal-private-brief ul{margin:.25rem 0}
+main:has(.phone-puzzle),main:has(.phone-puzzle-result){display:flex;flex-direction:column}
+#extra:has(.phone-puzzle),#extra:has(.phone-puzzle-result){order:-1}
+#extra .phone-puzzle{border-color:#8adbc9;padding:1rem}
+.phone-puzzle-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.phone-puzzle button[data-puzzle-command]:enabled,.phone-puzzle-result{color:#052222;background:#a5ecdb;font-weight:700}
+#extra .phone-puzzle-result{color:#a5ecdb}
+.f5-phone-actions button{min-height:48px}
 </style>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="./art/orbita.svg" type="image/svg+xml">

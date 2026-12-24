@@ -27,6 +27,8 @@ import {showGameInvite,inviteQr,gameInviteUrl} from './game-invite.js';
 import {newInvite,publishInvite,readInviteState,saveInviteState,type InviteState,type InviteEntry} from '../network/campaign-invite.js';
 import {openingMessage,RoomOpeningError} from '../network/room-opening.js';
 import type {Transport,JoinRequest} from '../network/rooms.js';
+const wifi=location.pathname.endsWith('/lan/game-tablet.html');
+const wifiModule=()=>import(new URL('../connect.js',import.meta.url).href);
 const scope=new PageLifetime();
 const demo=new URLSearchParams(location.search).get('demo')==='1'&&window===window.top;
 const saveSpace=demo?'demo':'ordinary';
@@ -117,7 +119,7 @@ type PublicControls={
  groups:readonly {player:string;name?:string;actions:readonly DungeonAction[]}[];
  units:readonly DungeonUnit[];
 };
-type PublicSignals={pending:number;status?:'none'|'received'|'decoded'|'failed';operator?:string;
+type PublicSignals={pending:number;available?:boolean;busy?:boolean;status?:'none'|'received'|'decoded'|'failed';operator?:string;
  journal:readonly string[];interception?:'received'|'none'};
 const drawEventAlert=createEventAlert();
 let eventAlertOwner:unknown,eventAlertEpoch=0;
@@ -257,7 +259,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const msg=el('post19-signals-status');
   const notes:string[]=[];
   if(signal.pending)notes.push(signal.pending===1?'1 trasmissione in attesa di decifrazione':signal.pending+' trasmissioni in attesa di decifrazione');
-  if(signal.pending&&signal.operator)notes.push('Sul telefono di '+signal.operator);
+  if(signal.available&&signal.operator)notes.push('Consigliato: '+signal.operator+' (prova più facile)');
   const latest={none:'Nessun segnale intercettato',received:'Trasmissione ricevuta',decoded:'Indizio decifrato',failed:'Decifrazione non riuscita'} as const;
   if(signal.status)notes.push(latest[signal.status]);
   else if(signal.interception)notes.push(signal.interception==='received'?'Trasmissione intercettata':'Nessun segnale intercettato');
@@ -367,15 +369,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const action=p.choices?.[0]?.id;
   const who=synchronization==='paused'?'Partita in pausa. Attendi che il collegamento sia ripristinato.':
    !canPlay?'Sto aggiornando la plancia…':
-   landed?'Scegli una pedina sulla plancia. Le decisioni riservate restano sui telefoni.':
-   p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Attendi la consultazione o la conferma personale del secondo in comando.'):
+   p.publicSignals?.busy?'Decifrazione in corso. Chi ha iniziato deve completare la prova sul telefono.':
+   p.phase==='passiveIntercept'?(action==='passive'?'Premi «Intercetta trasmissione» per cercare un indizio.':
+     p.publicSignals?.available?'Sul telefono scegli un personaggio a bordo e tocca «Decifra». Per rimandare la prova, premi «Vai al rientro».':
+     p.publicSignals?.pending?'Nessun tentativo disponibile ora. Vai al rientro e riprova al prossimo turno.':'Premi «Vai al rientro» per proseguire.'):
+   landed?(fight?'Scegli una pedina e indica come combattere. Controlla il telefono per le scelte personali.':'Tocca una pedina per vedere le azioni. Per spostarti puoi usare anche il telefono.'):
+   p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Controllate i telefoni. Il secondo in comando potrebbe dover confermare la rotta.'):
    controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
-   scene==='event'&&encounter?.instruction?'Attendi le risposte previste.':
-   p.phase==='encounter'&&!action?'Controlla sulla plancia la prossima scelta. Le decisioni riservate restano sui telefoni.':
+   scene==='event'&&encounter?.instruction?'Leggete l’evento e seguite le istruzioni nella scheda.':
+   p.phase==='encounter'&&!action?'Controllate i telefoni per le decisioni personali.':
    p.phase==='commanderConfirm'?'Comandante: conferma la fine del turno.':
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
    p.phase==='operations'?'L’equipaggio può agire dai telefoni. Quando ha finito, prosegui dalla plancia.':
-   p.choices?.length?'Controlla la scelta corrente sulla plancia.':'Attendi il prossimo passaggio.';
+   p.phase==='terminal'?'Leggete l’esito della missione.':p.choices?.length===1?'Sulla plancia premi «'+p.choices[0]!.label+'».':p.choices?.length?'Scegli una delle azioni sulla plancia.':'Attendi la fine di questa fase.';
   const procedureMessages=p.messages.filter(message=>message.title==='Attesa plancia');
   const procedureKey=JSON.stringify(procedureMessages);
   procedureStatus.hidden=synchronization==='paused'||!procedureMessages.length;
@@ -575,7 +581,7 @@ function draw(){
  const active=!!a?.active,remote=!!m?.active,phase=m?.session.phase;
  el('session-title').textContent=remote&&phase==='waiting'?(demo?'Collega il tuo telefono':'Invita i giocatori'):remote?'La partita':resuming?'Riprendi la partita':'La campagna è pronta';
  el('session-name').textContent=campaignTitle;
- el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'La partita non è ancora online.';
+ el('managed-phase').textContent=remote?(phaseLabels[phase??'']??'Sto collegando i telefoni…'):busy?'Sto aprendo la partita…':'Apri la partita per collegare i telefoni.';
  document.querySelectorAll<HTMLButtonElement>('#home button,[data-home]').forEach(b=>b.disabled=busy);
  for(const id of ['new-campaign','wizard-back','import-backup'])button(id).disabled=busy||active;
  button('open-campaign').disabled=busy||active||!selected;
@@ -756,7 +762,7 @@ function resetRoom(){
 }
 async function openRoom(){
  if(!a?.active)return;
- if(!t)try{t=await scope.open(async()=>({openEmulator:async (role,active)=>(await import('../network/firebase-sdk.mjs')).openGame(role,active,demo?'host':undefined)}),'tablet');}catch(e){throw new RoomOpeningError(isSecureContext?'auth':'browser',e);}
+ if(!t)try{t=await scope.open(async()=>({openEmulator:async (role,active)=>(wifi?await wifiModule():await import('../network/firebase-sdk.mjs')).openGame(role,active,demo?'host':undefined)}),'tablet');}catch(e){throw new RoomOpeningError(isSecureContext?'auth':'browser',e);}
  scope.ensure();if(a.consolidated.schema!==4)throw Error('Not a campaign');
  const next=await ManagedSession.open(t,a,()=>{wire?.kick();draw();});
  if(!scope.active){await next.close();return;}
@@ -799,7 +805,11 @@ async function prepareInvite(rotation=false){
  await publishInvite(t,next.key,id,entry,pendingKey?current.key:undefined);
  await m.confirmGameplayAuthority();
  saveInviteState(id,owner,next);
- inviteState=next;inviteReady=true;inviteQr(next.key,el('invite-qr'));if(demo)launchDemoPeers();draw();
+ inviteState=next;inviteReady=true;if(wifi){
+   el('room-invite').querySelector('p')!.textContent='Partita locale · Usate la stessa rete Wi-Fi.';
+   button('share-invite').hidden=true;
+   (await wifiModule()).host(next.key,el('invite-qr'));
+ }else inviteQr(next.key,el('invite-qr'));if(demo)launchDemoPeers();draw();
 }
 button('start-room').onclick=()=>run(invitePlayers);
 button('share-invite').onclick=()=>{if(m?.active&&inviteReady&&inviteState)void showGameInvite(inviteState.key,input('invite-link'),el('invite-status'));};

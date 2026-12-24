@@ -226,7 +226,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          m.battles.some(b=>b.active.length&&b.active.length===b.choices.length)?[c('round','Risolvi i round pronti')]:[];
        if(w.destination==='event')return m.events.encounterTurn!==w.campaign.turn?[c('event','Estrai evento')]:isEventDone()?[c('step','Prosegui')]:[];
        return [c('step','Vai alle attività di bordo')];
-     case 'operations':return [c('finish','Termina attività di bordo')];
+     case 'operations':return w.challenges.length?[]:[c('finish','Termina attività di bordo')];
      case 'passiveIntercept':return w.passive.turn!==w.campaign.turn?[c('passive','Intercetta trasmissione')]:w.passive.waiting||w.challenges.length?[]:[c('step','Vai al rientro')];
      case 'commanderConfirm':return commander(w.campaign)?[]:[c('unstaffed','Verifica assenza di conferme')];
      case 'survival':return [c('survival','Verifica condizioni finali')];
@@ -448,7 +448,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      for(const x of w.catalog.filter(x=>live.equipment.includes(x.id)))q('unequip:'+x.slot,'Deposita '+itemName[x.slot]+' in armeria');
      for(const x of w.catalog.filter(x=>w.campaign.armory.includes(x.id)))q('equip:'+x.slot+':'+x.id,'Equipaggia '+itemLabel(x.id));
    }
-   if((p==='operations'||p==='passiveIntercept')&&live?.location==='ship')
+   if((p==='operations'||p==='passiveIntercept')&&live?.location==='ship'&&operational(w.campaign,live)&&live.usedTurn!==w.campaign.turn&&!w.challenges.some(ch=>ch.slot===live.id))
      for(const x of w.clues.filter(x=>!x.decoded&&x.attemptedTurn!==w.campaign.turn&&!w.challenges.some(k=>k.clue===x.id)))q('decrypt:'+x.id,'Decifra l’indizio '+(w.clues.indexOf(x)+1));
    if(p==='operations'){
      for(const dispute of w.armoryCases??[])if(dispute.turn===w.campaign.turn){

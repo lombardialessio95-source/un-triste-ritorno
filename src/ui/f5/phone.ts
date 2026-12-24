@@ -101,8 +101,8 @@ function view(ui: Elements, model: PhoneScreen, intents: PhoneIntents, signal: A
       actions.classList.add('f5-phone-actions');
       return wrap('div', 'f5-stack', panel(model.title, roster,mail.notice),
         ...(active ? [] : [session(model.session, intents.onReconnect)]),
-        ...(model.selected ? [character(ui, model.selected, signal)] : []),
         actions,
+        ...(model.selected ? [character(ui, model.selected, signal)] : []),
         ...(model.selected ? [equipment(ui, model.selected)] : []),mail.details);
     }
   }

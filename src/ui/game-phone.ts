@@ -20,9 +20,11 @@ const planetRadio=mountPlanetCommunications();surface.before(planetRadio.element
 const say=(s:string)=>{status.textContent=s;};
 const seat=el<HTMLSelectElement>('phone-seat'),seatBox=el('phone-seats');
 const form=el<HTMLFormElement>('join-form'),join=el<HTMLButtonElement>('join'),retry=el<HTMLButtonElement>('retry'),lookup=el<HTMLButtonElement>('lookup-invite');
-const invited=campaignInviteKey(location.hash);
+const wifi=location.pathname.endsWith('/lan/game-phone.html');
+const wifiModule=()=>import(new URL('../connect.js',import.meta.url).href);
+let invited=wifi?null:campaignInviteKey(location.hash);
 const openInvite=el<HTMLFormElement>('phone-standalone-invite');
-if(!invited&&isStandaloneDisplay()){
+if(!wifi&&!invited&&isStandaloneDisplay()){
  openInvite.hidden=false;
  const field=el<HTMLInputElement>('phone-standalone-link');
  openInvite.onsubmit=event=>{
@@ -153,9 +155,14 @@ function draw(){
   auto.textContent=companionManual?'Attiva pilota automatico':'Prendi controllo manuale';
   auto.onclick=()=>{companionManual=!companionManual;draw();};extra.append(auto);
  }
- const choices=p.choices.find(c=>c.slot===selected)?.actions??p.general;
+ const choices=[...(p.choices.find(c=>c.slot===selected)?.actions??p.general)].sort((a,b)=>Number(b.id.startsWith('decrypt:'))-Number(a.id.startsWith('decrypt:')));
+ const decoder=p.choices.find(c=>c.actions.some(x=>x.id.startsWith('decrypt:')));
+ if(decoder&&!choices.some(x=>x.id.startsWith('decrypt:'))&&!p.challenges.length){
+  const hint=document.createElement('button');hint.textContent='Decifra con '+p.characters.find(c=>c.id===decoder.slot)?.name;
+  hint.onclick=()=>{selected=decoder.slot;draw()};extra.append(hint);
+ }
  mounted.setDiaryScope(admission?.status==='accepted'?admission.playerId:null);
- mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>void send({kind:'choice',id,...(selected?{slot:selected}:{})})});
+ mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>{if(id.startsWith('abandonPuzzle:')&&!confirm('Se abbandoni, perderai il tentativo di questo turno. Vuoi continuare?'))return;void send({kind:'choice',id,...(selected?{slot:selected}:{})})}});
  if(data.public.phase==='navigation'||data.public.phase==='encounter'||data.public.phase==='commanderConfirm'){
   const note=document.createElement('p');note.className='terminal-shared-hint';
   note.textContent=data.public.phase==='navigation'?'La rotta si sceglie sulla plancia. Le eventuali autorizzazioni personali compaiono qui.':data.public.phase==='encounter'?'Quando puoi agire, sposta il tuo personaggio da qui. Le altre azioni comuni restano sulla plancia.':'Continua le azioni comuni sulla plancia.';
@@ -176,6 +183,7 @@ function draw(){
  }
  for(const clue of p.challenges)extra.append(phonePuzzle(clue,draft,{canSend:enabled,
    hide:clue=>void send({kind:'hide',clue}),answer:(clue,answer)=>void send({kind:'answer',clue,answer})}));
+ if(p.challenges.length&&!focus)extra.scrollIntoView({block:'start'});
  const result=[...p.messages].reverse().find(x=>/^(Decifrazione riuscita\.|Tentativo di decifrazione non riuscito\.)/.test(x.text));
  if(result&&!p.challenges.length){
   const report=document.createElement('p');report.className='phone-puzzle-result';report.setAttribute('role','status');
@@ -309,7 +317,10 @@ form.onsubmit=event=>{
   finally{joining=false;join.disabled=joined||closed;}
  })();
 };
-if(invited)void loadEntry();
+if(wifi)void wifiModule().then(mod=>mod.join(async (transport:Transport,key:string)=>{
+ invited=key;t=await scope.open(async()=>({openEmulator:async()=>transport}),'phone');void loadEntry();
+})).catch(()=>say('Riapri Partita locale con Internet per preparare il telefono.'));
+else if(invited)void loadEntry();
 retry.onclick=()=>{if(!member||!readiness){location.reload();return;}readiness.availability(true);void refresh();};
 document.addEventListener('visibilitychange',()=>readiness?.availability(document.visibilityState==='visible'));
 document.addEventListener('freeze',()=>readiness?.availability(false));
