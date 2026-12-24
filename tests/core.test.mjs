@@ -38,12 +38,24 @@ test('phone emitted entry imports no engine or saves', () => {
   const source = readFileSync('dist/ui/phone.js','utf8'); assert.ok(!source.includes('engine.js')); assert.ok(!source.includes('checkpoint.js'));
 });
 test('static views and black background included in build', () => {
-  for (const v of ['index','tablet','phone']) assert.match(readFileSync(`dist/${v}.html`,'utf8'), /F0-A/);
-  assert.match(readFileSync('dist/style.css','utf8'), /background: #000/);
+  const menu=readFileSync('dist/index.html','utf8');
+  assert.match(menu,/<title>Un triste ritorno<\/title>/);
+  for(const path of ['./game-tablet.html','./game-phone.html','./lan/index.html'])assert.ok(menu.includes('href="'+path+'"'));
+  for (const v of ['tablet','phone']) assert.match(readFileSync(`dist/${v}.html`,'utf8'), /F0-A/);
+  assert.match(readFileSync('dist/style.css','utf8'), /background:\s*#000;/);
 });
-test('emulator configuration is loopback-only and no production project in adapter', () => {
+test('loopback uses emulators only, production requires secure origin and explicit configuration', () => {
   const c=JSON.parse(readFileSync('firebase.json','utf8')); assert.equal(c.emulators.auth.host,'127.0.0.1'); assert.equal(c.emulators.database.host,'127.0.0.1');
-  const s=readFileSync('src/network/firebase-sdk.mjs','utf8'); assert.match(s,/demo-un-triste-ritorno/); assert.ok(!s.includes('un-triste-ritorno-c18a8'));
+  const s=readFileSync('src/network/firebase-sdk.mjs','utf8'); const [local,game]=s.split('export async function openGame(');
+  assert.match(local,/demo-un-triste-ritorno/);
+  assert.ok(!local.includes('un-triste-ritorno-c18a8'));
+  assert.ok(local.includes("connectAuthEmulator(auth, 'http://127.0.0.1:9099'"));
+  assert.ok(local.includes("connectDatabaseEmulator(db, '127.0.0.1', 9000)"));
+  const route=game.indexOf("if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return openEmulator(");
+  assert.ok(route>=0&&route<game.indexOf('await import('));
+  assert.match(game,/!globalThis.isSecureContext/);
+  assert.ok(game.includes('config?.enabled!==true')&&game.includes('config.projectId!==projectId'));
+  assert.ok(game.includes("const projectId='un-triste-ritorno-c18a8'"));
 });
 
 test('F0AT-E01 inherited required properties with unrelated own keys rejected without state change', () => {

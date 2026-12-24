@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.15 | 19 dicembre 2026 | POST-26 pubblicata. POST-27 definita dal proprietario, in attesa di riscontro.
+Revisione 3.16 | 24 dicembre 2026 | POST-27 integrata. POST-28 autorizzata per collaudo e pubblicazione.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1807,3 +1807,13 @@ Il proprietario ha richiesto il prompt unico. Inoltro, avvio e consegna da verif
 7. Comunicazioni planetarie. Il proprietario non ha visto un avviso chiaro e potrebbe non aver incontrato un pianeta senza segnale. Difetto da accertare. Verificare frequenza, interruzione, limitazioni informative e ripristino. Indicatore permanente verde «Comunicazioni attive» o rosso «Comunicazioni interrotte» su plancia e telefoni. Allerta con spiegazione delle limitazioni in caso di interruzione.
 
 Correggere i bug confermati. Collaudare demo, multiplayer e singola in entrambi gli orientamenti. Preservare regolamento, bilanciamento, dati riservati, sincronizzazione e salvataggi. Nessun costo, modifica Firebase o Rules, merge o pubblicazione autonoma. Consegnare candidata, rapporto sintetico, risultati e immagini. Il proprietario preferisce raccogliere le richieste progressivamente e ricevere al suo via un solo prompt breve copiabile da telefono.
+
+## Revisione 3.16 — 24 dicembre 2026 — POST-28
+
+POST-27 integrata con PR #26 su main e924590b07f765e6b18beefcdf8e29fd7295e8f8. Il proprietario ha autorizzato in autonomia sviluppo e pubblicazione di POST-28, senza coinvolgere Pippo. Il tablet è Android, tra i telefoni ci sono anche iPhone.
+
+[Guida e note di collaudo POST-28](POST-28.md). Applicazione candidata ea4515409cd01c85995f2fd0314c09895b39e1c9. Il menu affianca alla partita online la modalità Wi-Fi locale. Prima apertura con Internet su ogni browser, poi pagina salvata e abbinamento con due QR per telefono. La plancia conserva la campagna e gestisce i canali diretti WebRTC. Nessuna modifica alle Rules o alla configurazione operativa Firebase. Partita singola e demo restano accessibili.
+
+La plancia mostra la prossima azione e raccoglie le spiegazioni in un pannello. Rivisti testi e narrazione. Il minigioco viene portato in primo piano e dispone di comandi tattili anche in singola. Le azioni già consumate o impegnate nella decifrazione non vengono riproposte. Il bilanciamento rimane invariato.
+
+Verifiche locali della candidata in Chromium e Node, 80 prove di gioco e interfaccia e 47 prove di base. Due verifiche della fase F0 sono state aggiornate per distinguere il menu definitivo dalle pagine storiche e il trasporto online dagli emulatori. Workflow di integrazione su GitHub, ramo feature/post28. Prima prova 51623877471 superata con WebRTC e multiplayer emulato. Per la versione definitiva controllare anche la run 51624696174 e la pubblicazione Pages del commit integrato. Restano da verificare fisicamente fotocamere, gestione in background e rete Wi-Fi del gruppo.
