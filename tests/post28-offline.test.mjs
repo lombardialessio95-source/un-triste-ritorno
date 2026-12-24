@@ -37,7 +37,9 @@ for(const engine of process.env.WEBKIT?[chromium,webkit]:[chromium]){
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url+'index.html');await page.getByText(/Questo dispositivo è pronto/).waitFor();
    await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-   await context.setOffline(true);
+   // Remove the origin itself. WebKit’s simulated offline switch can abort navigation before the worker sees it.
+   server.closeAllConnections();await new Promise(ok=>server.close(ok));
+   if(engine===chromium)await context.setOffline(true);
    await page.goto(url+'game-phone.html');await page.getByText('Leggi il QR del tablet').waitFor();
    await page.goto(url+'game-tablet.html');await page.locator('#choose-new').click();
    await page.locator('#campaign-name').waitFor();
