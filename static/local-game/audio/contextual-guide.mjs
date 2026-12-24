@@ -1,25 +1,25 @@
 // Accept only the shared-board projection. Never pass a participant's phone view.
 const rules=Object.freeze({
- boundary:['Avvia il turno e risolvi prima le eventuali procedure obbligatorie. Il salvataggio non avanza quando la partita è in pausa.','turno'],
- opening:['Verifica i rientri e le sostituzioni richieste prima di procedere.','comando'],
- mutiny:['Chi può votare trova il voto sul proprio telefono. Il voto è per persona, non per personaggio; la plancia non mostra le scelte segrete.','politica'],
- emergency:['Completa la procedura richiesta prima del salto. Solo chi è autorizzato può confermare una scelta.','turno'],
- navigation:['Scegli una meta sulla plancia. Un salto costa un carburante; eventuali effetti in corso possono richiedere una seconda autorizzazione o cambiare l’arrivo.','navigazione'],
- encounter:['La destinazione determina il prossimo passo: evento, commercio o spedizione. Segui i comandi che compaiono sulla plancia.','eventi'],
- expedition:['Muovi soltanto lungo collegamenti disponibili. Puoi controllare i tuoi personaggi dal telefono; fate rientrare tutti i superstiti prima di chiudere.','esplorazione'],
- combat:['Ogni combattente sceglie un’azione per round. Si risolvono difese e supporto, cure, attacchi, quindi la fuga dei superstiti.','combattimento'],
- operations:['A bordo cura, riparazione e decifrazione sono alternative: ogni personaggio può usarne una per turno.','risorse'],
- passiveIntercept:['La plancia gestisce il tentativo d’intercettazione. Se arriva un indizio, chi lo riceve può decifrarlo sul proprio terminale.','indizi'],
- return:['Prima di chiudere controlla i rientri, i combattimenti e le procedure ancora aperte.','turno'],
- commanderConfirm:['Il comandante effettivo conferma la chiusura quando non ci sono decisioni obbligatorie in sospeso.','turno'],
- mirrorPenalty:['La plancia verifica le conseguenze del viaggio prima di consolidare il turno.','turno'],
- alienDebt:['I debiti in scadenza si risolvono prima del controllo finale del carburante.','turno'],
- hiddenFuel:['La plancia applica eventuali eccezioni ammesse prima del controllo di esaurimento.','turno'],
- survival:['La partita verifica la sopravvivenza di nave ed equipaggio dopo le procedure della destinazione.','fine'],
- expiry:['Gli effetti a durata limitata scadono secondo il turno indicato.','turno'],
- journal:['La plancia registra gli esiti pubblici e consolida il turno.','salvataggi'],
- terminal:['La plancia riepiloga l’esito e le informazioni autorizzate alla conclusione.','fine'],
- communicationsLost:['Senza comunicazioni non si può richiamare la squadra a distanza o ordinare il rientro generale. Ciascuno rientra dalle proprie azioni; la nave aspetta tutti i superstiti.','esplorazione'],
+ boundary:['Premi il pulsante di inizio turno sulla plancia. Se manca un giocatore, apri Strumenti per controllare i collegamenti.','turno'],
+ opening:['Controlla se qualcuno deve rientrare o sostituire un personaggio. Completa le richieste prima di scegliere la rotta.','comando'],
+ mutiny:['Vota sul telefono. Hai un solo voto anche se controlli più personaggi. Gli altri giocatori vedranno solo il risultato.','politica'],
+ emergency:['Prima del salto, controlla se la plancia richiede un intervento. Se la scelta spetta a te, troverai le opzioni sul telefono.','turno'],
+ navigation:['Scegli un settore, tocca una casella e conferma il salto. Di norma il viaggio costa un’unità di carburante. Alcuni eventi possono cambiare la destinazione o richiedere una seconda conferma.','navigazione'],
+ encounter:['Guarda dove siete arrivati. A seconda della destinazione potete esplorare, commerciare o affrontare un evento.','eventi'],
+ expedition:['Seleziona un personaggio e scegli una stanza collegata alla sua. Prima di partire, fate tornare sulla nave tutti i superstiti.','esplorazione'],
+ combat:['Scegli un’azione per ogni combattente. Il gioco applica prima le difese e gli aiuti, poi le cure e gli attacchi. Chi sopravvive può eseguire la fuga già scelta.','combattimento'],
+ operations:['Ogni personaggio a bordo può compiere una sola di queste azioni per turno. Può curare, riparare lo scafo oppure decifrare un indizio. Lascia libero un personaggio se vuoi tentare la decifrazione più tardi.','risorse'],
+ passiveIntercept:['Premi «Intercetta trasmissione». Se arriva un segnale, scegli sul telefono un personaggio a bordo che abbia ancora un’azione e tocca «Decifra». Se sbagli, l’indizio resterà disponibile dal prossimo turno.','indizi'],
+ return:['Controlla che tutti i superstiti siano tornati sulla nave e che non ci siano combattimenti in corso.','turno'],
+ commanderConfirm:['Il comandante può chiudere il turno dalla plancia dopo aver completato le scelte obbligatorie.','turno'],
+ mirrorPenalty:['Il gioco calcola gli effetti dello specchio sulla nave. Attendi il risultato.','turno'],
+ alienDebt:['Il gioco riscuote i debiti in scadenza. Controlla quanto carburante rimane.','turno'],
+ hiddenFuel:['Prima di verificare se la nave può ripartire, il gioco controlla se ci sono riserve di carburante da recuperare.','turno'],
+ survival:['Il gioco controlla se la nave e l’equipaggio possono proseguire il viaggio.','fine'],
+ expiry:['Il gioco rimuove gli effetti temporanei che terminano in questo turno.','turno'],
+ journal:['Il gioco aggiorna il diario e salva il turno. Aspetta che compaia il pulsante per iniziare il prossimo.','salvataggi'],
+ terminal:['La missione è finita. Leggete il risultato della partita e gli obiettivi rivelati.','fine'],
+ communicationsLost:['La radio non funziona. La nave non può richiamare la squadra. Ogni giocatore deve far rientrare i propri personaggi dal telefono.','esplorazione'],
 });
 const eventId=v=>typeof v==='string'&&/^[PDNS][0-9]{2}$/.test(v);
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
@@ -57,12 +57,15 @@ export function mountContextGuide(host,{guideUrl,onSkip,onRepeat,onToggle}){
  const rule=btn('Mostra regole',()=>{details.open=!details.open;rule.setAttribute('aria-expanded',String(details.open));});
  const details=element('details'), summary=element('summary','Regole di questa fase'),description=element('p'),link=element('a','Apri il manuale di bordo');
  link.target='_blank';link.rel='noopener';details.append(summary,description,link);
- host.append(actions,details);
+ const compact=host.id==='voice-context';
+ if(compact){
+  rule.remove();details.append(actions);host.append(details);
+ }else host.append(actions,details);
  let last=null;
  return (next,muted=false,skipped=false)=>{
   host.hidden=!next;if(!next){last=null;details.open=false;return;}
   if(last!==next.id){last=next.id;details.open=false;}rule.setAttribute('aria-expanded',String(details.open));
-  summary.textContent=next.heading;description.textContent=next.text;link.href=guideUrl+'#'+next.section;
+  summary.textContent=compact?'Regole e voce · '+next.heading:next.heading;description.textContent=next.text;link.href=guideUrl+'#'+next.section;
   skip.hidden=skipped;repeat.hidden=false;forget.hidden=!next.key;
   forget.textContent=muted?'Riattiva spiegazione evento':'Non spiegare più questo evento';
   forget.setAttribute('aria-pressed',String(muted));

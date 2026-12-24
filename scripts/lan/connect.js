@@ -16,7 +16,7 @@ function panel(el){
  }
  function button(label,fn){
   const b=document.createElement('button');b.textContent=label;b.type='button';
-  b.onclick=async()=>{b.disabled=true;try{await fn()}catch{status('Collegamento non riuscito. Controlla la rete e riprova con un nuovo codice.')}finally{b.disabled=false}};
+  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){if(e.message==='wifi')status('Nessuna rete locale disponibile. Controlla il Wi-Fi e i permessi di rete del browser.');else status('Collegamento non riuscito. Controlla la rete e riprova con un nuovo codice.')}finally{b.disabled=false}};
   commands.append(b);
  }
  function listen(prefix,accept){
@@ -71,7 +71,7 @@ async function pack(pc,desc){
   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timer);ok()}};
  });
  const {sdp}=pc.localDescription;
- if(!sdp.includes('a=candidate:'))throw Error();
+ if(!sdp.includes('a=candidate:'))throw Error('wifi');
  return btoa(String.fromCharCode(...await convert(new TextEncoder().encode(sdp))));
 }
 function peer(ui){
@@ -96,6 +96,7 @@ export function host(key,el){
   const pc=peer(ui),dc=pc.createDataChannel('partita');
   serve(dc,makeClient(key),key);
   dc.addEventListener('open',()=>{
+   if(pending===pc)pending=null;
    ui.display('');ui.status('Telefono collegato. Scegli il nome sul telefono e conferma la richiesta qui.');
    while(ui.commands.children.length>1)ui.commands.lastChild.remove();
   });
@@ -103,7 +104,7 @@ export function host(key,el){
   ui.status('1. Fai leggere questo QR al telefono. 2. Usa la fotocamera del tablet per leggere la risposta.');
   while(ui.commands.children.length>1)ui.commands.lastChild.remove();
   ui.listen('UT2:',async code=>{
-   await pc.setRemoteDescription(await unpack(code,'answer'));ui.status('Attendo il telefono…');
+   ui.status('Attendo il telefono…');await pc.setRemoteDescription(await unpack(code,'answer'));
   });
  });
 }
@@ -122,4 +123,9 @@ export function join(ready){
  });
 }
 export async function openGame(){return tablet}
-window.addEventListener('pagehide',()=>{stopScan();for(const pc of connections)pc.close()});
+function reset(){
+ stopScan();pending=null;for(const pc of connections)pc.close();connections.clear();
+}
+document.addEventListener('wifi-reset',reset);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan()});
+window.addEventListener('pagehide',reset);

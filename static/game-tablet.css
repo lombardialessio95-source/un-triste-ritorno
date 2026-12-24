@@ -174,3 +174,26 @@
  .post16-playing:is([data-scene=exploration],[data-scene=combat]) #post17-expedition-info:not([hidden]){top:3.75rem}
 }
 .plancia #invite-qr.pair:not(:empty){display:block;background:transparent;color:inherit;width:100%;box-sizing:border-box}
+/* One heading and one task for the current phase. */
+.post16-playing:not([data-scene=end]) #game-board .f5-brief[data-state=active],
+.post16-playing [data-planet-communications=none]{display:none}
+.post16-playing #post17-scene-header>div{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+#post17-turn{font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.post16-playing #post16-next{background:linear-gradient(100deg,#123235,#0e191d);border-radius:0 .55rem .55rem 0;padding:.75rem 1rem;margin:.35rem 0 .55rem}
+#voice-context.card{margin:.25rem 0;border:0;background:transparent;padding:0 .5rem}
+#voice-context summary{padding:.35rem 0;min-height:36px;font-size:.95rem;color:#b9d1d6}
+#voice-context details[open]{background:#102028;border-radius:.65rem;padding:.65rem}
+#game-board .f5-resources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#111b20;border-radius:.7rem;overflow:hidden}
+#game-board .f5-resources .f5-panel{background:none;border:0;border-radius:0;padding:.6rem 1rem}
+#game-board .f5-resources .f5-panel+.f5-panel{border-left:1px solid #35474c}
+#game-board .f5-decision{border:0;background:none;margin:0;padding:.5rem 0}
+#game-board .f5-decision h2{display:none}
+#game-board .f5-decision .f5-button:only-child,#post17-route-confirm:enabled{background:#a1e5d8;color:#072422;font-weight:700;min-height:50px}
+#game-board .f5-decision .f5-button:only-child{width:100%}
+#post19-signals p{font-size:1rem}
+#post19-signals:not([hidden]){padding:.55rem .8rem}
+@media(max-width:580px){#game-board .f5-resources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.post16-playing:not([data-scene=exploration]):not([data-scene=combat]){
+ background:linear-gradient(180deg,#000 5%,#000c 50%,#0009),url('./art/nave.webp') center right/cover fixed #000
+}
+#voice-context details:not([open]) summary{color:#d1e5e9}

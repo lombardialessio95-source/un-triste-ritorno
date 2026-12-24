@@ -15,7 +15,7 @@ const message=document.querySelector('#state');
 (async()=>{
  if(!window.RTCPeerConnection||!window.CompressionStream||!navigator.mediaDevices)throw Error();
  const r=await navigator.serviceWorker.register('./offline.js');
- await navigator.serviceWorker.ready;
+ await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,60000))]);
  message.textContent='Questo dispositivo è pronto anche senza Internet. Collegatevi tutti allo stesso Wi-Fi.';
 })().catch(()=>message.textContent='Preparazione non riuscita. Controlla Internet, usa Safari o Chrome aggiornato e ricarica la pagina.');
 </script></body></html>

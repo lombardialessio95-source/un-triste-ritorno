@@ -78,7 +78,7 @@ function observe(before:W,after:W,baseHp:Setup['baseHp']):W {
  }
  return pack(after,m);
 }
-const phaseName:Record<Campaign['phase'],string>={boundary:'Confine del turno',opening:'Apertura',mutiny:'Ammutinamento',
+const phaseName:Record<Campaign['phase'],string>={boundary:'Inizio del turno',opening:'Apertura',mutiny:'Ammutinamento',
  emergency:'Procedure di bordo',navigation:'Navigazione',encounter:'Incontro',operations:'Attività di bordo',passiveIntercept:'Intercettazione',
  return:'Rientro',commanderConfirm:'Conferma del comandante',mirrorPenalty:'Penalità dello specchio',alienDebt:'Debito alieno',
  hiddenFuel:'Recupero del carburante',survival:'Verifica di sopravvivenza',expiry:'Scadenze',journal:'Diario',terminal:'Partita conclusa'};
@@ -201,7 +201,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      consequence:result?.summary??null,
      automaticEvent:result&&(/^[PN]/.test(result.id)||['S02','S06','S07','S10'].includes(result.id))?result.id:null,
      automaticReport:result?.automaticReport??null,
-     instruction:m.events.pending?'Chi deve rispondere trova la scelta sul proprio telefono. Quando tutte le risposte necessarie sono arrivate, la plancia mostrerà l’esito.':null,
+     instruction:m.events.pending?'Controllate i telefoni. Quando tutti i giocatori coinvolti avranno risposto, vedrete qui il risultato.':null,
    };
  }
  function replacementsDue(s:Campaign){
@@ -440,7 +440,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      for(const lot of ['materials','medical'] as const)if(w.market.stock[lot])q('lot:'+lot,'Compra '+lots[lot]);
      for(const id of w.campaign.armory)q('sell:'+id,'Vendi '+itemLabel(id));
    }
-   if(p==='operations'&&live&&live.location==='ship'){
+   if(p==='operations'&&live&&live.location==='ship'&&!w.challenges.some(ch=>ch.slot===live.id)){
      if(permitsBoardService(m.events,w.campaign.turn,'repair')&&live.usedTurn!==w.campaign.turn&&w.campaign.ship.hull<100)q('repair','Ripara lo scafo');
      if(permitsBoardService(m.events,w.campaign.turn,'heal')&&live.usedTurn!==w.campaign.turn)
        for(const target of w.campaign.slots.filter(x=>x.life==='active'&&x.location==='ship'&&x.hp<x.maxHp))
@@ -468,6 +468,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  }
  function phoneAction(player:ID,slot:ID|undefined,id:string,selected?:Coordinate) {
    const [name,key,detail,member]=id.split(':');const withSlot=(f:(s:ID)=>string|undefined)=>slot?f(slot):reason('personaggio');
+   if((name==='repair'||name==='heal')&&now().challenges.some(ch=>ch.slot===slot))return reason('Completa prima la decifrazione.');
    switch(name){
      case 'eventAppoint':case 'eventConsult':case 'eventChoose':case 'eventTarget':case 'eventDetain':{
        const e=privateEvent(player);if(!e||!key)return reason('evento');

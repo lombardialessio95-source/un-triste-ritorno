@@ -33,11 +33,11 @@ export function phonePuzzle(challenge:PhoneChallenge,draft:Draft,intents:PuzzleI
  if(typeof remainingMs==='number'&&Number.isFinite(remainingMs)){
   const remaining=Math.max(0,Math.ceil(remainingMs/1000)), timer=text('p','Tempo residuo: '+remaining+' s');
   timer.setAttribute('role','timer');add(timer);
- }else add(text('p','Nessun conto alla rovescia per questa fase.'));
+ }
  const key='puzzle:'+clue+':'+stage;
  if((puzzle.kind==='memory'||puzzle.kind==='symbols')&&stage==='reveal'&&Array.isArray(puzzle.sequence)){
-  add(text('p','Osserva questi '+puzzle.sequence.length+(puzzle.kind==='memory'?' numeri':' simboli')+
-    ' nell’ordine da sinistra a destra. Quando sei pronto, nascondi la sequenza.'),
+  add(text('p','Memorizza questi '+puzzle.sequence.length+(puzzle.kind==='memory'?' numeri':' simboli')+
+    ' da sinistra a destra. Poi nascondi la sequenza e ricomponila.'),
     tiles(puzzle.sequence),action('Nascondi la sequenza',()=>intents.hide(clue),true));
   return section;
  }

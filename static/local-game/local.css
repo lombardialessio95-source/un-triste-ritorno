@@ -41,3 +41,6 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
  .post16-local-playing .local-map .f5-iso-hud details>ul{inset-inline-start:0;inset-inline-end:auto}
  .post16-local-playing .local-map .f5-iso-hud summary{font-size:.78rem;padding-inline:.38rem}
 }
+.phone-puzzle-tiles,.phone-puzzle-commands,.phone-puzzle-picker{display:flex;gap:.4rem;list-style:none;padding:0;flex-wrap:wrap;margin:.6rem 0}
+.phone-puzzle-tiles li,.phone-puzzle-picker button{display:grid;place-items:center;min-width:46px;min-height:46px;background:#133136;color:#a6f2e7;border-radius:.4rem;font-size:1.3rem}
+.phone-puzzle [data-puzzle-command]:enabled{background:#94dfd2;color:#05191b;font-weight:700}

@@ -33,6 +33,12 @@ main:has(.phone-puzzle),main:has(.phone-puzzle-result){display:flex;flex-directi
 .phone-puzzle button[data-puzzle-command]:enabled,.phone-puzzle-result{color:#052222;background:#a5ecdb;font-weight:700}
 #extra .phone-puzzle-result{color:#a5ecdb}
 .f5-phone-actions button{min-height:48px}
+[data-planet-communications=none],.utr-f5 .f5-brand{display:none}
+main:has(.phone-puzzle) .game-phone-heading,main:has(.phone-puzzle) #surface .f5-stack>section:not(.f5-phone-actions){display:none}
+#surface .f5-stack>.f5-panel{margin:0;border-color:#30474b}
+#surface .f5-phone-actions{background:#10282d;border-left:3px solid #94dfd2}
+#surface .f5-phone-actions .f5-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+#surface .f5-phone-actions button{white-space:normal}
 </style>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="./art/orbita.svg" type="image/svg+xml">

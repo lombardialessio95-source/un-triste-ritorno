@@ -7,7 +7,7 @@ export function mountPlanetCommunications(){
  element.style.cssText='padding:.35rem .65rem;margin:.35rem 0;border:1px solid currentColor;border-radius:.65rem;background:#0d171c';
  label.style.cssText='margin:0;font-weight:700;font-size:1rem';label.setAttribute('role','status');
  warning.style.cssText='margin:.3rem 0 0;font-size:.95rem;color:#ffe0e4';warning.setAttribute('role','alert');warning.hidden=true;
- const help='Nessun richiamo o rientro generale a distanza. Ogni personaggio deve rientrare dal proprio terminale. La nave aspetta tutti i superstiti.';
+ const help='Nessun richiamo o rientro generale a distanza. Fate rientrare i personaggi dal telefono. La nave aspetta tutti i superstiti.';
  element.append(label,warning);
  let previous:DisplayState;
  return {element,update(state:DisplayState){

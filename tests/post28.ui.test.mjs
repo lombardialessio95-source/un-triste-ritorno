@@ -6,22 +6,16 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('dist');
 const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
-const evidence=`
- import {openGame as original} from './firebase-sdk.mjs';
- export async function openGame(...args){const result=await original(...args);globalThis.post12proof=result;return result;}
-`;
 for(const scenario of [{seed:10,coord:'111',received:true}])
 test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
  const server=createServer(async(req,res)=>{
   try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
    res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');
-   if(p.endsWith('/network/post12-evidence.mjs'))return res.end(evidence);
-   const body=await readFile(p);
-   res.end(/\/ui\/game-(tablet|phone)\.js$/.test(p)?String(body).replace('../network/firebase-sdk.mjs','../network/post12-evidence.mjs'):body);
+   res.end(await readFile(p));
   }catch{res.writeHead(404).end();}
  });
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
- const options=process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns']}:{};
+ const options=process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:[]}:{};
  const errors=[],external=[];
  let tabletBrowser,phoneBrowser,tablet;
  const wait=async(fn,label)=>{const end=Date.now()+15000;while(!await fn().catch(()=>false)){
@@ -44,7 +38,7 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
   tablet=await tc.newPage();tablet.on('dialog',d=>d.accept());const phone=await pc.newPage();
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
 
-  tablet.on('console',m=>console.log(m.text()));await tablet.goto(origin+'/lan/game-tablet.html');await tablet.locator('#choose-new').click();
+  await tablet.goto(origin+'/lan/game-tablet.html');await tablet.locator('#choose-new').click();
   await tablet.locator('#campaign-name').fill('Spedizione ordinaria');
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
   const names=['Ada','Bruno','Carla'];
@@ -57,6 +51,7 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
    async function exchange(from,to,prefix){
     await from.waitForFunction(p=>document.querySelector('.pair textarea')?.value.startsWith(p),prefix,{timeout:10000});
     const code=await from.locator('.pair textarea').first().inputValue();
+    const decoded=await from.evaluate(async()=>{const svg=document.querySelector('.pair svg'),img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=720;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,720,720);return jsQR(ctx.getImageData(0,0,720,720).data,720,720)?.data});assert.equal(decoded,code);
     await to.locator('.pair details').evaluate(el=>el.open=true);
     await to.locator('.pair textarea').last().fill(code);
     await hit(to,'Usa codice');

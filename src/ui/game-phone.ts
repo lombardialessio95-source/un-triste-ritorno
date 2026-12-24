@@ -115,7 +115,7 @@ function draw(){
  surface.dataset.stamp=pub?.stamp??'';
  const visible=member&&!closed,can=enabled();
  surface.hidden=!visible;
- retry.hidden=!visible;
+ retry.hidden=!visible||can;
  const frame=projection.display(pub,priv,readiness?.generation,active&&visible);
  const p=frame?.data.personal;
  if(!frame||!p){
@@ -183,9 +183,9 @@ function draw(){
  }
  for(const clue of p.challenges)extra.append(phonePuzzle(clue,draft,{canSend:enabled,
    hide:clue=>void send({kind:'hide',clue}),answer:(clue,answer)=>void send({kind:'answer',clue,answer})}));
- if(p.challenges.length&&!focus)extra.scrollIntoView({block:'start'});
+ if(p.challenges.length){draft.set('decoding',true);if(!focus)extra.scrollIntoView({block:'start'});}
  const result=[...p.messages].reverse().find(x=>/^(Decifrazione riuscita\.|Tentativo di decifrazione non riuscito\.)/.test(x.text));
- if(result&&!p.challenges.length){
+ if(result&&!p.challenges.length&&draft.has('decoding')){
   const report=document.createElement('p');report.className='phone-puzzle-result';report.setAttribute('role','status');
   report.textContent=result.text;extra.append(report);
  }
