@@ -84,7 +84,7 @@ const guides=Object.freeze({
   encounter:'Salto concluso. Controllate cosa c’è ad aspettarci.',
   expedition:'Squadra a terra. Seguite la spedizione sulla mappa.',
   combat:'Contatto ostile. Equipaggio, ai posti.',
-  operations:'Sul telefono potete curare, riparare la nave o decifrare un indizio. Ogni personaggio ha una sola azione.',
+  operations:'Attività di bordo. Sul telefono potete curare, riparare la nave o decifrare un indizio. Ogni personaggio ha una sola azione.',
   passiveIntercept:'Premete Intercetta trasmissione sulla plancia per cercare un indizio.',
   signalReceived:'Ricevuta una trasmissione cifrata. Sul telefono scegliete un personaggio libero a bordo e toccate Decifra.',
   return:'Rientro. Controlla sulla plancia le operazioni ancora da completare.',
