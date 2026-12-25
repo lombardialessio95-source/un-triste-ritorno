@@ -1,3 +1,4 @@
+import {flightPath} from '../../ui/f5/flight.js';
 import {phonePuzzle} from '../../ui/f5/phone-puzzle.js';
 import {mountPlanetCommunications} from '../../ui/f5/planet-communications.js';
 import {createEventAlert} from '../../ui/f5/event-alert.js';
@@ -217,12 +218,17 @@ function render() {
         !window.confirm('Chiudere questa prova e ricominciare? I progressi della prova andranno persi.'))return;
       narrator?.cancel();local=undefined;publicText='';say('');menu();
     }));
-  if(isTablet)toolbar.append(button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
+  if(isTablet){
+    const audio=document.createElement('details');
+    audio.append(txt('summary','Voce narrante'),button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
     button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator),
     button('Riascolta',()=>narrator?.requestVoiceFromGesture('repeat'),!narrator));
+    toolbar.append(audio);
+  }
   const surface=box('local-panes local-surface');
   const controls=box('local-panes local-controls');
   app.append(toolbar,surface,controls);
+  if(isTablet&&!aboard)surface.append(flightPath(pub.phase));
   if(isTablet)surface.append(txt('h2',sceneTitle[scene]));
   if(isTablet) {
     toolbar.after(audioConfig());
@@ -263,14 +269,17 @@ function render() {
     const ships:readonly Resource[]=[{label:'Scafo',value:pub.ship.hull+' / 100',icon:'hull'},{label:'Carburante',value:String(pub.ship.fuel),icon:'fuel'},
       {label:'Materiali',value:String(pub.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(pub.ship.medical),icon:'medical'}];
     mounted.update({view:'board',title:pub.outcome?'Esito: '+(pub.outcome==='victory'?'vittoria':'sconfitta'):'Turno '+pub.turn,
-      phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:['boundary','navigation'].includes(pub.phase),galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
+      phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:pub.phase==='navigation',galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
       messages:game.publicMessages(),choices:card?.automaticEvent?game.boardChoices().filter(c=>c.id!=='step'):game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
       onCoordinate:pub.phase!=='navigation'?undefined:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala dalla plancia.':'Confermala dal terminale autorizzato.');}),
       onChoice:id=>run(()=>game.boardAction(id))});
     if(isSingle&&pub.phase==='navigation'&&game.canPropose(soloId)){
       const target=selection;
-      if(target&&pub.map.some(c=>c.id===target&&c.selectable))surface.append(button('Conferma salto',()=>run(()=>game.propose(soloId,target)),game.isPaused()));
+      if(target&&pub.map.some(c=>c.id===target&&c.selectable)){
+        const route=box('local-route',txt('strong','Destinazione '+target),button('Conferma salto',()=>run(()=>game.propose(soloId,target)),game.isPaused()));
+        boardArea.after(route);
+      }
     }
     const admin=game.administration();
     if(!isSingle&&admin&&!game.isPaused()){
@@ -341,7 +350,7 @@ function render() {
       const guide=contextController, host=box('local-card');
       host.setAttribute('aria-label','Spiegazione del narratore');
       const cue=aboard?(danger?'combat':comm==='interrupted'?'communicationsLost':'expedition'):pub.phase;
-      guide.update({turn:pub.turn,encounter:isSingle&&card?{...card,instruction:card.instruction?'Le scelte disponibili sono nei comandi di questa schermata.':null}:card},cue,localCampaignId??('trial-'+sessionIndex));
+      guide.update({turn:pub.turn,encounter:isSingle&&card?{...card,instruction:card.instruction?'Scegli come rispondere nella sezione Azioni.':null}:card},cue,localCampaignId??('trial-'+sessionIndex));
       const draw=contextual.mountContextGuide(host,{guideUrl:'./guida/index.html',
         onSkip:()=>{guide.skip();guide.render(draw);},onRepeat:()=>{guide.repeat();guide.render(draw);},onToggle:()=>{guide.toggle();guide.render(draw);}});
       guide.render(draw); controls.append(host);
@@ -378,7 +387,7 @@ function render() {
         answer:(key,value)=>run(()=>game.answer(player,key,value))
       });
       panel.classList.add('local-card');
-      controls.prepend(panel);
+      surface.prepend(panel);
     }
   }
   if(game.isPaused())controls.prepend(notice('In pausa: nessuna risoluzione avanza.'));

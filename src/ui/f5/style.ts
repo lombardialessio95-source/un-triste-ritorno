@@ -86,4 +86,27 @@ export const styles = `
 .utr-f5 .f5-dungeon-controls .f5-row{margin:.18rem 0}
 .utr-f5 .f5-dungeon-controls .f5-button{min-height:44px;padding:.3rem .55rem;font-size:.85rem}
 .utr-f5 .f5-dungeon-controls .f5-row:empty{display:none}
+
+.utr-f5 .f5-chart{container-type:inline-size;background:linear-gradient(130deg,#142837,#09131e 66%);border-color:#37556b;padding:.75rem}
+.utr-f5 .f5-chart .f5-muted{font-size:.92rem;line-height:1.55;color:#cee0ec}
+.utr-f5 .f5-sector{gap:3px;background:radial-gradient(ellipse at 70% 40%,#23648245,transparent 65%)}
+.utr-f5 .f5-sector .f5-button{border:1px solid #335169;border-radius:5px;font:600 .92rem/1.1 system-ui;font-variant-numeric:tabular-nums;background:#09203799;gap:.1rem}
+.utr-f5 .f5-sector [data-kind=candidate] span{color:#7de9ff;text-shadow:0 0 7px #64caff}
+.utr-f5 .f5-sector .f5-button[data-kind=current]{background:#423019;color:#ffda8b;border-color:#ffc369;opacity:1}
+.utr-f5 .f5-sector .f5-button[aria-pressed=true],.utr-f5 .f5-sectors .f5-button[aria-pressed=true]{background:#ffcf80;color:#142332;outline-color:#fff1bf}
+.utr-f5 .f5-sector [aria-pressed=true] span{color:inherit;text-shadow:none}
+.utr-f5 .f5-sector .f5-button:enabled:hover{border-color:white}
+.utr-f5 .f5-chart:has(.f5-scroll){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr}
+@container(min-width:740px){
+ .utr-f5 .f5-chart>.f5-scroll{grid-column:2;grid-row:1/5;min-width:0;width:calc(100cqw - 19rem);max-width:48rem;justify-self:center}
+ .utr-f5 .f5-chart>.f5-sectors{display:grid;grid-template-columns:repeat(3,1fr);width:18rem;align-self:start}
+ .utr-f5 .f5-chart>.f5-muted{width:17rem;align-self:start}
+}
+.utr-f5 .f5-phone-actions{border-color:#346579;background:linear-gradient(125deg,#132935,#0e181f)}
+.utr-f5 .f5-phone-actions h2{color:#a6e9e3}
+.utr-f5 .f5-event-guide{padding:.75rem .9rem;border-left:3px solid #ffcb78;background:#080f17;margin:.65rem 0;line-height:1.45}
+.utr-f5 .f5-event-guide strong{color:#ffcf80}
+.utr-f5 .f5-event-guide p{margin-bottom:0}
+.utr-f5 .f5-phone-actions .f5-button{min-height:48px;text-align:left;white-space:normal}
+.utr-f5 .f5-resources dd{color:#b0f3ea;font-size:1.25rem;font-weight:700}
 `;

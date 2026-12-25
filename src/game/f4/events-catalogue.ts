@@ -103,7 +103,7 @@ const entries=[
   [
     "D01",
     "Un segnale disperato",
-    "Una nave alla deriva trasmette una richiesta di soccorso. Intervenire costa due unità di carburante. Ignorarla non comporta costi aggiuntivi. Equipaggio, esprimete il vostro suggerimento."
+    "Una nave alla deriva chiede aiuto. Soccorrerla costa due unità di carburante. Se proseguiamo senza intervenire, non spenderemo nulla."
   ],
   [
     "D02",
@@ -128,12 +128,12 @@ const entries=[
   [
     "D06",
     "Il passeggero misterioso",
-    "Una capsula contiene un viaggiatore sconosciuto. Chiede di salire a bordo. Accoglierlo non richiede carburante; le sue intenzioni non sono note. Equipaggio, suggerite se accoglierlo."
+    "Un viaggiatore ci chiede di salire a bordo. Accoglierlo non costa carburante. Potrebbe aiutarci o mettere in pericolo la nave."
   ],
   [
     "D07",
     "Il patto segreto",
-    "Un intermediario propone un accordo a due membri dell'equipaggio. Consultate i terminali. Potete discutere prima di confermare. Se entrambi cooperate, la nave riceve tre ricambi e tre scorte mediche. Se uno tradisce e l'altro coopera, solo chi tradisce ottiene un equipaggiamento. Se entrambi tradiscono, nessuno riceve nulla."
+    "Due persone devono scegliere in segreto. Se entrambe collaborano, la nave riceve tre materiali e tre scorte mediche. Se una sola tradisce, riceve un equipaggiamento. Se entrambe tradiscono, nessuno ottiene nulla."
   ],
   [
     "D08",
@@ -153,7 +153,7 @@ const entries=[
   [
     "D11",
     "Il messaggio dal futuro",
-    "Una trasmissione sembra provenire dal futuro. Preannuncia un guasto. Quattro materiali consentono una manutenzione preventiva. Ignorare l'avvertimento non costa nulla, ma se il messaggio è autentico lo scafo perderà il venti per cento dell'integrità attuale. Equipaggio, esprimete il vostro suggerimento."
+    "Un messaggio dal futuro annuncia un guasto. Possiamo spendere quattro materiali per prevenirlo. Se ignoriamo un avvertimento autentico, perderemo il venti per cento dello scafo rimasto."
   ],
   [
     "D12",
@@ -168,7 +168,7 @@ const entries=[
   [
     "D14",
     "L'ultima parola",
-    "La stazione offre tre carburante oppure quattro scorte mediche e quattro materiali di riparazione. Questa volta riconosce come interlocutore il primo ufficiale, o chi ne fa le veci. Dopo il vostro voto consultivo, sarà lui a decidere."
+    "La stazione offre tre unità di carburante oppure quattro scorte mediche e quattro materiali. Dopo aver ascoltato il consiglio dell’equipaggio, deciderà il primo ufficiale o il suo sostituto."
   ],
   [
     "D15",
@@ -183,7 +183,7 @@ const entries=[
   [
     "S02",
     "Universo dello specchio",
-    "La navigazione è alterata. Per i prossimi cinque salti, la coordinata effettiva sarà casuale fra quelle ammissibili. Una coordinata palindroma interromperà l'anomalia. Se non accade entro il quinto salto, perderemo il dieci per cento del carburante residuo."
+    "Per cinque salti la nave sceglierà a caso una destinazione valida. L’anomalia finisce se la prima e l’ultima cifra della destinazione coincidono. In caso contrario, al quinto salto perderemo il dieci per cento del carburante rimasto."
   ],
   [
     "S03",
@@ -198,7 +198,7 @@ const entries=[
   [
     "S05",
     "Il debito alieno",
-    "Un creditore alieno propone sei unità di carburante adesso. Dovremo restituirne nove dopo cinque turni. Non riuscire a saldare il debito può costarci la campagna. Equipaggio, esprimete il vostro suggerimento."
+    "Possiamo ricevere subito sei unità di carburante. Dovremo restituirne nove dopo cinque turni. Se non saldiamo il debito, rischiamo di perdere la partita."
   ],
   [
     "S06",

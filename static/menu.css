@@ -18,3 +18,14 @@
 .menu summary { min-height:48px; display:list-item; padding:.65rem .35rem; box-sizing:border-box; color:#b5c7c9; cursor:pointer; }
 .menu details a { margin-bottom:.45rem; }
 @media (max-width:680px) { .command-hero { align-items:start; padding-top:clamp(1rem,7svh,3rem); } .command-hero::before { background:linear-gradient(180deg,#000 13%,#000d 49%,#0000 82%,#000),url("./art/nave.webp") 76% bottom / auto 70% no-repeat,#000; } .command-tagline { max-width:29ch; margin-bottom:1rem; } }
+.command-menu .menu>a{display:grid;align-content:center;padding-left:3.75rem;background:linear-gradient(107deg,#142a39f5,#0b141def);border:1px solid #37576c;box-shadow:0 5px 16px #0004}
+.command-menu .menu>a.menu-primary{color:#091d24;background:linear-gradient(110deg,#b2f3e5,#76d5cb)}
+.menu>a svg{position:absolute;left:1rem;top:50%;transform:translateY(-50%);width:1.65rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.command-menu .menu>a:is(:hover,:focus-visible){border-color:#ffd281;box-shadow:0 0 0 2px #ffd281}
+@media(min-width:900px){
+ .command-content{width:min(57vw,46rem)}
+ .command-content h1{width:min(78%,31rem)}
+ .command-content .menu{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .command-content .menu>a{min-height:6rem}
+ .command-content .menu>details{align-self:center}
+}

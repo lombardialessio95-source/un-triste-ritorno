@@ -173,12 +173,12 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
  const privateEvent=(player:ID)=>privateSpaceEvent(eventWorld(),player);
  function isEventDone() {const w=now(),m=mod();return !m.events.pending&&m.events.encounterTurn===w.campaign.turn;}
  const eventDescriptions:Readonly<Record<string,string>>={
-   D02:'Una proposta di scambio mette in gioco un equipaggiamento e le riserve di carburante.',
-   D03:'La contaminazione costringe l’equipaggio a scegliere a chi affidare la procedura.',
-   D05:'C’è un premio in palio. Il comandante deve decidere a chi assegnarlo o se rinunciare.',
-   D10:'L’equipaggio può offrire carburante per un equipaggiamento. Le offerte si inviano in privato.',
-   D15:'Un ordine può mettere in gioco l’equipaggiamento. Le risposte individuali restano sul telefono.',
-   S01:'Il comandante deve scegliere chi rendere temporaneamente indisponibile.',
+   D02:'Il mercante offre 6 unità di carburante. Se accettate, perderete per sempre l’oggetto richiesto.',
+   D03:'Due persone sono contaminate. Scegliete chi riceverà l’unica dose di antidoto. L’altra persona resterà in isolamento per 2 turni.',
+   D05:'Scegliete a chi assegnare il nuovo equipaggiamento. Se rinunciate, nessuno lo riceverà.',
+   D10:'Fate un’offerta segreta per l’equipaggiamento. Il carburante per pagare verrà dalle riserve della nave.',
+   D15:'Il comandante può ordinare di cedere un oggetto in cambio di 3 materiali e 3 scorte mediche. Chi lo possiede può disobbedire.',
+   S01:'Scegli chi resterà fuori gioco per un periodo da 3 a 10 turni. Per il comandante la durata raddoppia.',
  };
  const publicEventOptions:Readonly<Record<string,string>>={
    accept:'Accettare',decline:'Rinunciare',item:'Scegliere l’equipaggiamento',materials:'Prendere i materiali',medical:'Ricevere scorte mediche',
@@ -305,7 +305,12 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    const resources={fuel:'carburante',medical:'scorte mediche',materials:'materiali'};
    const interactions={door:'Apri la porta',machine:'Esamina il macchinario',teleport:'Esamina il teletrasporto',terminal:'Esamina il terminale',signal:'Segui il segnale',contaminated:'Esamina la zona contaminata',trap:'Disinnesca la trappola',prisoner:'Libera il prigioniero',locker:'Apri l’armadietto',merchant:'Parla con il mercante'};
    const options:Record<string,string>={share:'Condividi l’indizio',keep:'Conserva l’indizio in segreto',decline:'Rinuncia',accept:'Accetta',cooperate:'Collabora',betray:'Tradisci',item:'Scegli l’equipaggiamento',materials:'Prendi i materiali',medical:'Usa le scorte mediche',pay:'Paga',detain:'Trattieni',fuel:'Prendi il carburante',supplies:'Prendi le scorte',order:'Dai l’ordine',obey:'Esegui l’ordine',disobey:'Disobbedisci',chase:'Insegui',retreat:'Ritirati',withdraw:'Ritira l’offerta',raise:'Alza l’offerta',repair:'Ripara lo scafo',heal:'Cura l’equipaggio'};
-   const optionLabel=(value:string)=>options[value]??(/^[0-3]$/.test(value)?'Offri '+value+' unità di carburante':name(value));
+   const optionLabel=(value:string)=>ev?.id==='D03'?'Dai l’antidoto a '+name(value):
+     ev?.id==='D05'&&value!=='decline'?'Premia '+name(value):
+     ev?.id==='S01'?'Ferma '+name(value):
+     ev?.id==='D15'&&value==='obey'?'Obbedisci e cedi l’oggetto':
+     ev?.id==='D15'&&value==='disobey'?'Disobbedisci e tieni l’oggetto':
+     options[value]??(/^[0-3]$/.test(value)?'Offri '+value+' unità di carburante':name(value));
    const live=w.campaign.slots.find(x=>x.id===slot&&x.controller===player&&x.life==='active'&&!x.unavailable);
    const q=(id:string,label:string)=>all.push(c(id,label));
    const lots={materials:'materiali',medical:'scorte mediche'} as const;
@@ -343,7 +348,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
          for(const id of m.events.pending?.candidates??[])q('eventDetain:'+id,'Detieni '+name(id));
        } else if(ev.id!=='D08'||option!=='item')q('eventChoose:'+option,ev.id==='D08'&&option==='medical'?'Ricevi le scorte mediche':ev.id==='D09'&&option==='pay'?'Paga 4 scorte mediche':optionLabel(option));
      }
-     for(const target of ev.targets)q('eventTarget:'+target.slot+':'+target.item.id,'Scegli '+itemLabel(target.item.id)+' di '+name(target.slot));
+     for(const target of ev.targets)q('eventTarget:'+target.slot+':'+target.item.id,'Distruggi '+itemLabel(target.item.id)+' di '+name(target.slot));
    }
    const curse=curseDue(w,m);
    const service=p==='emergency'&&!curse&&!permitsBoardService(m.events,w.campaign.turn,'repair')&&!permitsBoardService(m.events,w.campaign.turn,'heal');
@@ -825,8 +830,21 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    const w=now(),m=mod(),out=(game.personalView(player)?.messages??[]).map((text,index)=>({id:'journal:'+index,title:'Messaggio personale',text}));
    const p=peoplePersonal(w.campaign,m.people,player),e=privateEvent(player);
    if(e){
-     const intro=EVENTS.find(row=>row.id===e.id)?.intro;
-     out.push({id:'event:'+w.campaign.turn+':'+e.id,title:e.title,text:intro??'Controlla le scelte disponibili sul tuo telefono.'});
+     const instructions:Record<string,string>={
+       D04:'Puoi tenere il nuovo equipaggiamento oppure ottenere 5 materiali per la nave.',
+       D08:'Puoi ottenere 4 scorte mediche per la nave. Se invece vuoi il nuovo equipaggiamento, scegli quale oggetto di un compagno distruggere.',
+       D09:'Paga 4 scorte mediche oppure scegli chi resterà in detenzione per 3 turni.',
+       D11:'La manutenzione costa 4 materiali. Se rinunci e il guasto è reale, perderete il 20% dello scafo rimasto.',
+       D14:'Scegli tra 3 unità di carburante e un carico di 4 materiali e 4 scorte mediche.',
+       S04:'Ogni inseguimento costa un’unità di carburante. Puoi interromperlo scegliendo di ritirarti.',
+       S08:'Condividi l’indizio con l’equipaggio oppure tienilo segreto per ricevere un equipaggiamento.',
+       S09:'Se accetti, la nave consuma 3 unità di carburante e per 3 turni nessuno potrà ammutinarsi.'
+     };
+     const intro=instructions[e.id]??eventDescriptions[e.id]??EVENTS.find(row=>row.id===e.id)?.intro;
+     const prompt=e.substitutes.length?'Nomina un sostituto per continuare. ':
+       e.consult.length?'Il tuo è un consiglio. La decisione finale spetta a chi comanda. ':'';
+     const target=e.target&&['D02','D15'].includes(e.id)?w.campaign.slots.find(s=>s.id===e.target)?.label:null;
+     out.push({id:'event:'+w.campaign.turn+':'+e.id,title:e.title,text:prompt+(intro??'Scegli come rispondere.')+(target?' L’oggetto appartiene a '+target+'.':'')});
    }
    if(p?.objective)out.push({id:'objective',title:'Obiettivo riservato',text:objectiveInstructions(p.objective.objective,w.campaign.slots.find(slot=>slot.id===p.objective?.target)?.label)});
    if(p?.card)out.push({id:'card:'+w.campaign.turn,title:'Carta riservata',text:p.card.statement});

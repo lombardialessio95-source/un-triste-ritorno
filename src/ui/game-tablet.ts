@@ -1,3 +1,4 @@
+import {flightPath} from './f5/flight.js';
 import {mountPlanetCommunications,type PlanetCommunications} from './f5/planet-communications.js';
 import {createEventAlert,type EventAlertData} from './f5/event-alert.js';
 import {initialResourcesForm} from './f5/initial-resources-form.js';
@@ -288,6 +289,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   el('game-admin').hidden=!playing&&!wire?.canPrepareRestoredAbsences;
   if(!el('game-admin').hidden)drawAdmin();
   const next=el('post16-next');next.hidden=!playing;
+  document.getElementById('flight-path')?.remove();
   if(!playing)procedureStatus.hidden=true;
   const owner=wire;
   if(!owner||!playing){
@@ -369,19 +371,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
   const action=p.choices?.[0]?.id;
   const who=synchronization==='paused'?'Partita in pausa. Attendi che il collegamento sia ripristinato.':
    !canPlay?'Sto aggiornando la plancia…':
-   (owner.hostView as {autoStep?:string}|undefined)?.autoStep?'Il gioco sta completando questa fase.':
+   (owner.hostView as {autoStep?:string}|undefined)?.autoStep?'Fase automatica. La partita prosegue da sola.':
    p.publicSignals?.busy?'Decifrazione in corso. Chi ha iniziato deve completare la prova sul telefono.':
    p.phase==='passiveIntercept'?(action==='passive'?'Premi «Intercetta trasmissione» per cercare un indizio.':
      p.publicSignals?.available?'Sul telefono scegli un personaggio a bordo e tocca «Decifra». Per rimandare la prova, premi «Vai al rientro».':
      p.publicSignals?.pending?'Nessun tentativo disponibile ora. Vai al rientro e riprova al prossimo turno.':'Premi «Vai al rientro» per proseguire.'):
    landed?(fight?'Scegli una pedina e indica come combattere. Controlla il telefono per le scelte personali.':'Tocca una pedina per vedere le azioni. Per spostarti puoi usare anche il telefono.'):
-   p.phase==='navigation'?(route?'Scegli una destinazione sulla plancia e conferma il salto.':'Controllate i telefoni. Il secondo in comando potrebbe dover confermare la rotta.'):
+   p.phase==='navigation'?(route?'Scegli un settore, poi tocca una casella con ◇ e conferma il salto.':'Controllate i telefoni per confermare la rotta proposta.'):
    controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
-   scene==='event'&&encounter?.instruction?'Leggete l’evento, poi rispondete dal telefono.':
+   scene==='event'&&encounter?.instruction?'Leggete la proposta. Chi deve scegliere vedrà i pulsanti sul proprio telefono.':
    p.phase==='encounter'&&!action?'Controllate i telefoni per le decisioni personali.':
    p.phase==='commanderConfirm'?'Comandante, premi «Conferma fine turno» sulla plancia.':
    p.phase==='mutiny'?'Chi deve votare trova la scelta sul proprio telefono.':
-   p.phase==='operations'?'Dal telefono puoi curare, riparare o decifrare. Conserva un’azione per le nuove trasmissioni. Quando avete finito, premete «Termina attività di bordo».':
+   p.phase==='operations'?'Usate i telefoni per le cure, le riparazioni e le trasmissioni. Per decifrare serve un’azione. Quando tutti hanno finito, sulla plancia premete «Termina attività di bordo».':
    p.phase==='terminal'?'Leggete l’esito della missione.':p.choices?.length===1?'Sulla plancia premi «'+p.choices[0]!.label+'».':p.choices?.length?'Scegli una delle azioni sulla plancia.':'Attendi la fine di questa fase.';
   const procedureMessages=p.messages.filter(message=>message.title==='Attesa plancia');
   const procedureKey=JSON.stringify(procedureMessages);
@@ -391,6 +393,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    const list=document.createElement('ul');
    for(const message of procedureMessages){const line=document.createElement('li');line.textContent=message.text;list.append(line);}
    procedureStatus.replaceChildren(list);
+  }
+  if(!landed){
+   const rail=flightPath(p.phase);rail.id='flight-path';next.before(rail);
   }
   if(next.textContent!==who)next.textContent=who;
   if(!landed){
@@ -405,7 +410,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
     view:'board',title:p.outcome==='victory'?'Esito: Vittoria':p.outcome==='defeat'?'Esito: Sconfitta':'Turno '+p.turn,phase:p.phaseLabel,
     session:{state:synchronization==='paused'?'paused':'active'},
     showGalaxy:p.phase==='navigation',
-    resources:[{label:'Scafo',value:String(p.ship.hull)},{label:'Carburante',value:String(p.ship.fuel)},{label:'Materiali',value:String(p.ship.materials)},{label:'Scorte mediche',value:String(p.ship.medical)}],
+    resources:[{label:'Scafo',value:String(p.ship.hull),icon:'hull'},{label:'Carburante',value:String(p.ship.fuel),icon:'fuel'},{label:'Materiali',value:String(p.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(p.ship.medical),icon:'medical'}],
     galaxy:{sector,cells:p.sectors.find(x=>Number(x.sector)===sector)?.cells??[],selected:tabletTarget??''},
     messages:['event','summary','end','trade'].includes(scene)?[...endingMessages,...p.messages.filter(message=>message.title!=='Attesa plancia').slice(-12)]:[],choices:proceedChoice?p.choices.filter(x=>x!==proceedChoice):p.choices,
    } as const satisfies TabletScreen;

@@ -44,3 +44,9 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
 .phone-puzzle-tiles,.phone-puzzle-commands,.phone-puzzle-picker{display:flex;gap:.4rem;list-style:none;padding:0;flex-wrap:wrap;margin:.6rem 0}
 .phone-puzzle-tiles li,.phone-puzzle-picker button{display:grid;place-items:center;min-width:46px;min-height:46px;background:#133136;color:#a6f2e7;border-radius:.4rem;font-size:1.3rem}
 .phone-puzzle [data-puzzle-command]:enabled{background:#94dfd2;color:#05191b;font-weight:700}
+.local-route{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:.4rem;background:#102536;border-top:1px solid #698799;padding:.55rem;z-index:2}
+.local-route button{background:#a6e9e3;color:#0b252a;font-weight:700}
+.local-toolbar details{margin:0;padding:.1rem .5rem}
+.local-toolbar summary{min-height:42px}
+.local-surface>.flight-path,.local-route{grid-column:1/-1}
+.post16-local-playing .local-surface:has(.f5-chart){grid-template-columns:minmax(0,1fr)}

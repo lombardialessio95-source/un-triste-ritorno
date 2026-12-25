@@ -96,8 +96,11 @@ function view(ui: Elements, model: PhoneScreen, intents: PhoneIntents, signal: A
       }
       const active = model.session.state === 'active';
       const mail=diary.render(ui,(model.messages??[]) as readonly PersonalMessage[],signal);
-      const actions=panel('Azioni',model.actions.length?choices(model.actions,active?intents.onAction:undefined):
-        node('p','f5-muted','Nessuna decisione personale in questo momento. Le azioni pubbliche sono sulla plancia.'));
+      const event=(model.messages as readonly PersonalMessage[]|undefined)?.find(m=>m.id?.startsWith('event:'));
+      const guidance=event&&model.actions.some(a=>a.id.startsWith('event'))?
+        [wrap('div','f5-event-guide',node('strong',undefined,event.title),node('p',undefined,event.text))]:[];
+      const actions=panel('Azioni',...guidance,model.actions.length?choices(model.actions,active?intents.onAction:undefined):
+        node('p','f5-muted','Per ora non devi scegliere nulla. Segui le indicazioni sulla plancia.'));
       actions.classList.add('f5-phone-actions');
       return wrap('div', 'f5-stack', panel(model.title, roster,mail.notice),
         ...(active ? [] : [session(model.session, intents.onReconnect)]),

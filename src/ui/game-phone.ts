@@ -71,7 +71,7 @@ let t:Transport|undefined,root='',admission:Admission|null=null,member=false,rea
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
 type Personal={demoMove?:{id:string;slot:string};demoAssists?:{id:string;slot:string}[];name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:PersonalMessage[];expeditionBrief?:{slot:string;resources:string[];combat?:{round:number;chosen:boolean;enemies:{name:string;hp:number}[]}}[];challenges:PhoneChallenge[]};
-type Delivery={public:{phase:string;turn?:number;planetCommunications?:PlanetCommunications};personal:Personal|null};
+type Delivery={public:{phase:string;phaseLabel?:string;turn?:number;planetCommunications?:PlanetCommunications};personal:Personal|null};
 const projection=new ConfirmedPhoneProjection<Delivery>();
 const enabled=()=>active&&member&&!closed&&!!pub&&samePhonePhoto(pub,priv,readiness?.generation)&&acked===pub.stamp&&!working&&!pending;
 const draft=new Map<string,string|boolean>();let draftScope='';
@@ -161,11 +161,13 @@ function draw(){
   const hint=document.createElement('button');hint.textContent='Decifra con '+p.characters.find(c=>c.id===decoder.slot)?.name;
   hint.onclick=()=>{selected=decoder.slot;draw()};extra.append(hint);
  }
+ const heading=document.querySelector('.game-phone-heading .utr-heading-companion');
+ if(heading&&data.public.turn)heading.textContent='Turno '+data.public.turn+(data.public.phaseLabel?' · '+data.public.phaseLabel:'');
  mounted.setDiaryScope(admission?.status==='accepted'?admission.playerId:null);
  mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>{if(id.startsWith('abandonPuzzle:')&&!confirm('Se abbandoni, perderai il tentativo di questo turno. Vuoi continuare?'))return;void send({kind:'choice',id,...(selected?{slot:selected}:{})})}});
- if(data.public.phase==='navigation'||data.public.phase==='encounter'||data.public.phase==='commanderConfirm'){
+ if(!choices.length&&(data.public.phase==='navigation'||data.public.phase==='commanderConfirm')){
   const note=document.createElement('p');note.className='terminal-shared-hint';
-  note.textContent=data.public.phase==='navigation'?'La rotta si sceglie sulla plancia. Le eventuali autorizzazioni personali compaiono qui.':data.public.phase==='encounter'?'Quando puoi agire, sposta il tuo personaggio da qui. Le altre azioni comuni restano sulla plancia.':'Continua le azioni comuni sulla plancia.';
+  note.textContent=data.public.phase==='navigation'?'Scegliete la rotta sul tablet. Se serve la tua conferma, vedrai qui il pulsante.':'Continua le azioni comuni sulla plancia.';
   extra.prepend(note);
  }
  const briefing=p.expeditionBrief?.find(x=>x.slot===selected);

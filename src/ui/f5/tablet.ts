@@ -36,9 +36,11 @@ export function galaxy(ui: Elements, model: Galaxy, intents: TabletIntents, acti
   scroll.tabIndex = 0;
   scroll.setAttribute('role', 'region');
   scroll.setAttribute('aria-label', 'Coordinate del settore ' + model.sector);
-  return panel('Galassia · Settore ' + model.sector, list,
-    node('p', 'f5-muted', '● Attuale · ✓ Visitata · × Esclusa · ◇ Candidata'),
+  const chart=panel('Settore ' + model.sector, list,
+    node('p', 'f5-muted', '◇ Destinazione possibile · ● Sei qui · ✓ Già visitata · × Esclusa'),
     ...(model.cells.length ? [scroll] : [node('p', undefined, 'Nessuna coordinata disponibile.')]));
+  chart.classList.add('f5-chart');
+  return chart;
 }
 
 function view(ui: Elements, model: TabletScreen, intents: TabletIntents, signal: AbortSignal, camera: DungeonCamera) {
