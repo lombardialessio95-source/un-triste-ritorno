@@ -203,4 +203,4 @@
 .post16-playing #post20-event-intro{line-height:1.55;max-width:62ch}
 .post16-playing #post20-event-result{padding:.65rem;background:#102e32;border-left:3px solid #94dfd2}
 #post17-route:not([hidden]){z-index:2;border-top:1px solid #92b1c8;box-shadow:0 -6px 16px #030914a6;background:#0b1c29}
-@media(min-width:800px){#game-board .f5-resources .f5-panel{display:flex;align-items:center;justify-content:space-between;gap:.4rem}}
+@media(min-width:960px){#game-board .f5-resources .f5-panel{display:flex;align-items:center;justify-content:space-between;gap:.4rem}}

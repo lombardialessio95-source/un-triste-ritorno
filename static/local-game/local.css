@@ -64,7 +64,7 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
  .post16-local-playing header{padding-block:.25rem}
  .post16-local-playing #app{padding-block:.1rem}
 }
-@media(max-width:620px){.post16-local-playing .local-board .f5-resources .f5-panel{display:block}}
+@media(max-width:940px){.post16-local-playing .local-board .f5-resources .f5-panel{display:block}}
 
 .local-heading h2{color:#ffcf80;font-size:1.15rem;margin:.15rem .45rem .15rem 0}
 .post16-local-playing .local-surface .f5-brand{display:none}
