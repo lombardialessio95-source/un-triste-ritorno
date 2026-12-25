@@ -6,6 +6,10 @@ const stages = [
   ['Rientro', 'return', 'commanderConfirm', 'mirrorPenalty', 'alienDebt', 'hiddenFuel', 'survival', 'expiry', 'journal']
 ] as const;
 
+export function phaseHeading(phase:string) {
+  return stages.find(([, ...keys])=>keys.some(key=>key===phase))?.[0]??(phase==='terminal'?'Fine partita':'');
+}
+
 export function flightPath(phase:string) {
   const rail=document.createElement('ol');
   rail.className='flight-path';

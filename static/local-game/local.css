@@ -10,16 +10,14 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
  .post16-local-playing #app .local-toolbar{position:sticky;top:0;z-index:2;background:#000;padding:.35rem 0}
  .post16-local-playing #app .local-map{grid-column:1/-1}
 }
-@media(min-width:740px) and (min-height:450px) and (orientation:landscape){
- .post16-local-playing:not([data-mode="single"]){grid-template-rows:auto auto minmax(0,1fr) auto}
-}
+
 .post16-local-playing #app .local-surface>h2{font-size:clamp(1rem,3vw,1.35rem);margin:.2rem 0}
 .post16-local-playing #app [hidden]{display:none!important}
 .post16-local-playing .local-map{width:100%;min-width:0}
 @media(min-width:740px) and (min-height:450px){
  .post16-local-playing{display:grid;height:100dvh;overflow:hidden}
- .post16-local-playing[data-mode="single"]{grid-template-rows:auto auto auto minmax(0,1fr) auto}
- .post16-local-playing:not([data-mode="single"]){grid-template-rows:auto auto minmax(0,1fr) auto}
+
+
  .post16-local-playing #app{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
 }
 /* Feedback is passive. Empty status must not consume space or intercept taps
@@ -50,3 +48,26 @@ details{margin:.35rem 0;padding:.35rem .6rem;border:1px solid #465762;border-rad
 .local-toolbar summary{min-height:42px}
 .local-surface>.flight-path,.local-route{grid-column:1/-1}
 .post16-local-playing .local-surface:has(.f5-chart){grid-template-columns:minmax(0,1fr)}
+.post16-local-playing{background:radial-gradient(ellipse at 75% 0,#152f41,transparent 58%),#060e16}
+.post16-local-playing>.notice,.post16-local-playing>#offline-state,.post16-local-playing .local-board .f5-brand,.post16-local-playing .local-board .f5-brief[data-state=active]{display:none}
+.post16-local-playing .local-surface>p{margin:0;color:#b5eee9}
+.post16-local-playing .local-board .utr-f5{padding:.2rem;max-width:none}
+.post16-local-playing #app .local-toolbar{background:#060e16;position:static}
+.post16-local-playing #app .local-toolbar details[open]{flex-basis:100%}
+.post16-local-playing #app .local-surface>h2{color:#fff3dd}
+.post16-local-playing .local-controls{margin-top:.7rem}
+.post16-local-playing #app{margin-block:0;align-self:stretch}
+.post16-local-playing .local-board .f5-resources .f5-panel{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+.post16-local-playing .local-board .f5-decision:has(button:only-child) h2{display:none}
+@media(min-width:740px) and (min-height:450px){
+ body.post16-local-playing{grid-template-rows:auto minmax(0,1fr) auto}
+ .post16-local-playing header{padding-block:.25rem}
+ .post16-local-playing #app{padding-block:.1rem}
+}
+@media(max-width:620px){.post16-local-playing .local-board .f5-resources .f5-panel{display:block}}
+
+.local-heading h2{color:#ffcf80;font-size:1.15rem;margin:.15rem .45rem .15rem 0}
+.post16-local-playing .local-surface .f5-brand{display:none}
+.post16-local-playing .local-surface .utr-f5{background:transparent}
+.post16-local-playing .local-surface>.local-card:has(.f5-phone-actions){padding:0;border:0;background:transparent}
+.post16-local-playing .local-surface>.local-card:has(.f5-phone-actions) .utr-f5{padding:.2rem;max-width:none}

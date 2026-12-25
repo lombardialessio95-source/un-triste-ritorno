@@ -842,7 +842,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      };
      const intro=instructions[e.id]??eventDescriptions[e.id]??EVENTS.find(row=>row.id===e.id)?.intro;
      const prompt=e.substitutes.length?'Nomina un sostituto per continuare. ':
-       e.consult.length?'Il tuo è un consiglio. La decisione finale spetta a chi comanda. ':'';
+       e.consult.length?(e.id==='D14'?'Prima esprimi la tua preferenza, poi conferma la scelta. ':'Stai dando un consiglio. Il comandante deciderà dopo. '):'';
      const target=e.target&&['D02','D15'].includes(e.id)?w.campaign.slots.find(s=>s.id===e.target)?.label:null;
      out.push({id:'event:'+w.campaign.turn+':'+e.id,title:e.title,text:prompt+(intro??'Scegli come rispondere.')+(target?' L’oggetto appartiene a '+target+'.':'')});
    }

@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.16 | 24 dicembre 2026 | POST-27 integrata. POST-28 autorizzata per collaudo e pubblicazione.
+Revisione 3.17 | 25 dicembre 2026 | POST-28 pubblicata. POST-29 autorizzata per collaudo e pubblicazione.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1821,3 +1821,12 @@ Verifiche locali della candidata in Chromium e Node, 80 prove di gioco e interfa
 ### POST-28 — Collaudo finale
 
 Build locale completa, 141/141 verifiche superate, inclusi Chromium, WebKit con profilo iPhone, singola, voce, salvataggi e i quattro tipi di decifrazione. Corrette anche le indicazioni di fase del narratore. Nella run 51624696174 la simulazione di assenza rete di Playwright ha interrotto la navigazione WebKit con errore interno. Riprodotto localmente. Ora la prova spegne il server dopo il primo accesso e apre le pagine dalla cache su entrambi i motori. Run GitHub di riferimento [51625407951](https://github.com/lombardialessio95-source/un-triste-ritorno/actions/runs/51625407951). Lo scambio automatizzato decodifica i QR renderizzati e passa i codici tra finestre, non usa fotocamere fisiche.
+
+
+## Revisione 3.17 — 25 dicembre 2026 — POST-29
+
+Base pubblicata ac61192cce4a21d262a0bce5e101633436404523. Il proprietario affida in autonomia grafica, chiarezza delle istruzioni, verifiche e rilascio. Menu con accesso diretto alla partita singola, percorso del turno sulla plancia, selettore settori e legenda rivisti, avvisi privati vicino alle azioni. La fase del telefono deriva dai dati pubblici già ricevuti. Il registro locale si apre su richiesta. Il pulsante Riascolta rimane accessibile.
+
+Per gli eventi, indicazioni sui costi, sui destinatari e sulle conseguenze delle scelte. I suggerimenti sono distinti dalle decisioni. Gli eventi riservati usano soltanto la proiezione personale esistente. Aggiornati i testi comuni mostrati e letti dal narratore. Invariati regolamento, salvataggi, trasporto locale e regole Firebase.
+
+Build e 141 verifiche locali superate, inclusi partita singola completa, ripresa offline, voce, minigiochi e protezione delle informazioni personali. Il workflow POST-29 verifica anche WebKit, WebRTC ed emulatori multiplayer sul ramo feature/post29. Nessuna prova su dispositivi fisici.

@@ -202,7 +202,7 @@ function render() {
   const scene=sceneFor(pub.phase,pub.destination,aboard,danger,localDungeon.rooms.length>0,!!(isSingle&&game.personalView(soloId)?.challenges.length));
   app.dataset.scene=scene;
   const comm=game.planetCommunications();
-  localPlanetRadio.update(comm);app.append(localPlanetRadio.element);
+  localPlanetRadio.update(comm);if(comm)app.append(localPlanetRadio.element);
   if(pub.phase!=='navigation')selection=undefined;
   scheduleLocalStep(game);
   const picker=options([['tablet','Plancia comune'],...game.roster().map(p=>[p.id,p.name] as const)]);
@@ -219,19 +219,21 @@ function render() {
       narrator?.cancel();local=undefined;publicText='';say('');menu();
     }));
   if(isTablet){
-    const audio=document.createElement('details');
-    audio.append(txt('summary','Voce narrante'),button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
-    button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator),
-    button('Riascolta',()=>narrator?.requestVoiceFromGesture('repeat'),!narrator));
+    const audio=audioConfig();
+    audio.append(button('Prova voce',()=>narrator?.requestVoiceFromGesture('test'),!narrator),
+    button('Attiva voce italiana locale',()=>narrator?.requestVoiceFromGesture('activate'),!narrator));
+    toolbar.append(button('Riascolta',()=>narrator?.requestVoiceFromGesture('repeat'),!narrator));
     toolbar.append(audio);
   }
   const surface=box('local-panes local-surface');
   const controls=box('local-panes local-controls');
   app.append(toolbar,surface,controls);
   if(isTablet&&!aboard)surface.append(flightPath(pub.phase));
-  if(isTablet)surface.append(txt('h2',sceneTitle[scene]));
+  if(isTablet)surface.append(box('local-row local-heading',txt('h2','Turno '+pub.turn),txt('strong',sceneTitle[scene])));
+  if(isSingle&&pub.phase==='navigation')surface.append(txt('p','Scegli un settore, poi tocca una casella con ◇ e conferma il salto.'));
+  if(isSingle&&pub.phase==='operations')surface.append(txt('p','Prima di terminare, controlla le azioni del tuo personaggio. Per decifrare una trasmissione serve un’azione.'));
   if(isTablet) {
-    toolbar.after(audioConfig());
+
     const final=game.terminalView();
     if(final){
       const result=final.outcome==='victory'?'Vittoria · Ritorno alla Terra':'Sconfitta · Il viaggio finisce qui';
@@ -270,7 +272,7 @@ function render() {
       {label:'Materiali',value:String(pub.ship.materials),icon:'materials'},{label:'Scorte mediche',value:String(pub.ship.medical),icon:'medical'}];
     mounted.update({view:'board',title:pub.outcome?'Esito: '+(pub.outcome==='victory'?'vittoria':'sconfitta'):'Turno '+pub.turn,
       phase:game.phaseLabel(),session:session(),resources:ships,showGalaxy:pub.phase==='navigation',galaxy:{sector:Number(sector) as SectorId,cells:pub.map,...(selection?{selected:selection}:{})},
-      messages:game.publicMessages(),choices:card?.automaticEvent?game.boardChoices().filter(c=>c.id!=='step'):game.boardChoices()},{
+      messages:game.publicMessages().filter(m=>m.title==='Attesa plancia'),choices:card?.automaticEvent?game.boardChoices().filter(c=>c.id!=='step'):game.boardChoices()},{
       onSector:s=>{sector=String(s) as Digit;render();},
       onCoordinate:pub.phase!=='navigation'?undefined:id=>run(()=>{selection=id as Coordinate;return 'Destinazione selezionata: '+id+'. '+(isSingle?'Confermala dalla plancia.':'Confermala dal terminale autorizzato.');}),
       onChoice:id=>run(()=>game.boardAction(id))});
@@ -279,6 +281,15 @@ function render() {
       if(target&&pub.map.some(c=>c.id===target&&c.selectable)){
         const route=box('local-route',txt('strong','Destinazione '+target),button('Conferma salto',()=>run(()=>game.propose(soloId,target)),game.isPaused()));
         boardArea.after(route);
+      }
+    }
+    if(!aboard){
+      const log=game.publicMessages().filter(m=>m.title!=='Attesa plancia');
+      if(log.length){
+        const history=document.createElement('details');
+        history.append(txt('summary','Registro della partita'));
+        for(const row of log)history.append(txt('p',row.title+' · '+row.text));
+        controls.append(history);
       }
     }
     const admin=game.administration();
@@ -332,7 +343,8 @@ function render() {
         const proceed=game.boardChoices().find(c=>c.id==='step');
         if(proceed){const ok=button('OK',()=>run(()=>game.boardAction(proceed.id)),game.isPaused()||!!proceed.disabled);ok.classList.add('event-alert-ok');eventPanel.append(ok);}
       }
-      controls.append(eventPanel);
+      eventPanel.classList.add('local-card');
+      boardArea.before(eventPanel);
     }
     const sound=game.narration();
     if(sound){

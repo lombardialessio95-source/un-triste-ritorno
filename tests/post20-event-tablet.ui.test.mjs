@@ -72,6 +72,12 @@ test('POST-20 · schermata stabile: '+scenario.title,{timeout:150000},async()=>{
    assert.equal(await proceed.count(),0);
    await tablet.locator('#post20-event-instruction').waitFor();
    const advice=phones[1].getByRole('button',{name:'Suggerisci: Rinuncia',exact:true}).first();
+   await advice.waitFor();
+   const guide=phones[1].locator('.f5-event-guide');
+   assert.match(await guide.innerText(),/consiglio/);
+   assert.match(await guide.innerText(),/nove dopo cinque turni/);
+   assert.equal(await phones[2].locator('.f5-event-guide').count(),0);
+   assert.equal(await tablet.locator('.flight-path [aria-current=step]').textContent(),'Arrivo');
    await advice.click();
    assert.equal(await proceed.count(),0);
    await phones[0].getByRole('button',{name:'Rinuncia',exact:true}).first().click();

@@ -1,3 +1,4 @@
+import {phaseHeading} from './f5/flight.js';
 import {mountPlanetCommunications,type PlanetCommunications} from './f5/planet-communications.js';
 import {confirmGameAck} from '../network/phone-game-ack.js';
 import {mountPhone,type Choice,type PhoneCharacter} from './f5/index.js';
@@ -71,7 +72,7 @@ let t:Transport|undefined,root='',admission:Admission|null=null,member=false,rea
 let pub:Photo|null=null,priv:Photo|null=null,acked='',active=false,selected:string|undefined,working=false,closed=false;
 let pending:{id:string;photo:Photo}|undefined,offs:(()=>void)[]=[];
 type Personal={demoMove?:{id:string;slot:string};demoAssists?:{id:string;slot:string}[];name:string;characters:PhoneCharacter[];choices:{slot:string;actions:Choice[]}[];general:Choice[];messages:PersonalMessage[];expeditionBrief?:{slot:string;resources:string[];combat?:{round:number;chosen:boolean;enemies:{name:string;hp:number}[]}}[];challenges:PhoneChallenge[]};
-type Delivery={public:{phase:string;phaseLabel?:string;turn?:number;planetCommunications?:PlanetCommunications};personal:Personal|null};
+type Delivery={public:{phase:string;turn?:number;planetCommunications?:PlanetCommunications};personal:Personal|null};
 const projection=new ConfirmedPhoneProjection<Delivery>();
 const enabled=()=>active&&member&&!closed&&!!pub&&samePhonePhoto(pub,priv,readiness?.generation)&&acked===pub.stamp&&!working&&!pending;
 const draft=new Map<string,string|boolean>();let draftScope='';
@@ -162,7 +163,7 @@ function draw(){
   hint.onclick=()=>{selected=decoder.slot;draw()};extra.append(hint);
  }
  const heading=document.querySelector('.game-phone-heading .utr-heading-companion');
- if(heading&&data.public.turn)heading.textContent='Turno '+data.public.turn+(data.public.phaseLabel?' · '+data.public.phaseLabel:'');
+ if(heading&&data.public.turn)heading.textContent='Turno '+data.public.turn+' · '+phaseHeading(data.public.phase);
  mounted.setDiaryScope(admission?.status==='accepted'?admission.playerId:null);
  mounted.update({view:'terminal',session:{state:'active'},title:p.name,characters:p.characters,...(slot?{selected:slot}:{}),actions:choices,messages:p.messages},{onCharacter:id=>{selected=id;draw();},onAction:id=>{if(id.startsWith('abandonPuzzle:')&&!confirm('Se abbandoni, perderai il tentativo di questo turno. Vuoi continuare?'))return;void send({kind:'choice',id,...(selected?{slot:selected}:{})})}});
  if(!choices.length&&(data.public.phase==='navigation'||data.public.phase==='commanderConfirm')){

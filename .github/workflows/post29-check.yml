@@ -18,7 +18,7 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run build
       - run: node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Cache offline Chromium e WebKit
-        run: WEBKIT=1 node --test tests/post28-offline.test.mjs
+        run: WEBKIT=1 POST26_WEBKIT=1 node --test tests/post28-offline.test.mjs tests/phone-fullscreen.test.mjs
       - name: WebRTC
         if: always()
         run: node --test tests/post28.ui.test.mjs
