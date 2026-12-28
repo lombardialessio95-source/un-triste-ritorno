@@ -98,7 +98,11 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
    await wait(async()=> (await banner.textContent()).includes('Indizio decifrato'),'decoded signal on tablet');
    if(process.env.POST19_SIGNAL_SHOT)await tablet.screenshot({path:process.env.POST19_SIGNAL_SHOT});
   }
-  await hit(tablet,'Vai al rientro');await hit(tablet,'Conferma fine turno');
+  await hit(tablet,'Vai al rientro');
+  await tablet.getByRole('button',{name:'Conferma fine turno',exact:true}).waitFor();
+  assert.match(await tablet.locator('[aria-label="Scelte e procedure in attesa"]').innerText(),/fine del turno sulla plancia/);
+  assert.equal(await phone.getByRole('button',{name:'Conferma fine turno',exact:true}).count(),0);
+  await hit(tablet,'Conferma fine turno');
   await wait(async()=>await tablet.getByRole('button',{name:'Apri il turno seguente',exact:true}).isEnabled(),'signal turn committed');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }catch(e){for(const b of [tabletBrowser,phoneBrowser])for(const c of b?.contexts()??[])for(const p of c.pages())console.log((await p.locator("body").innerText()).slice(0,800));throw e}finally{

@@ -245,7 +245,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Un mercante offre sei unità di carburante in cambio di [oggetto], attualmente equipaggiato da [personaggio]. Il comandante deciderà se accettare dopo aver ascoltato l'equipaggio. L'oggetto ceduto non tornerà."
+        "text": "Un mercante offre sei unità di carburante. Se accettiamo, perderemo per sempre l’oggetto richiesto."
       }
     ]
   },
@@ -254,7 +254,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Due membri sono stati contaminati: [A] e [B]. Abbiamo una sola dose di antidoto. Uno sarà protetto; l'altro trascorrerà due turni in isolamento, senza azioni né voto. Equipaggio, suggerite chi proteggere."
+        "text": "Due persone sono contaminate. Scegliete chi riceverà l’unica dose di antidoto. L’altra persona resterà in isolamento per due turni."
       },
       {
         "phase": "outcome",
@@ -284,7 +284,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Abbiamo ricevuto [oggetto]. I candidati sono [A] e [B]. Presentate le vostre ragioni. L'equipaggio esprimerà un suggerimento; il comandante potrà scegliere uno dei due o rinunciare al premio per entrambi."
+        "text": "Abbiamo ricevuto un equipaggiamento. Scegliete a chi assegnarlo. Se rinunciate, nessuno lo riceverà."
       },
       {
         "phase": "outcome",
@@ -337,7 +337,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Il mercante mette all'asta [oggetto]. Ognuno può offrire segretamente da zero a tre unità del carburante comune. Zero significa rinunciare. Si paga soltanto l'offerta vincente. In caso di parità, i soli migliori offerenti possono rilanciare di una unità o ritirarsi. Se si raggiunge l'intera riserva o nessuno resta in gara, l'asta si annulla senza spese."
+        "text": "Il mercante mette all’asta un equipaggiamento. Ognuno può offrire in segreto da zero a tre unità di carburante della nave. In caso di parità, potete rilanciare di un’unità o ritirarvi."
       }
     ]
   },
@@ -382,7 +382,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Un'entità offre tre scorte mediche e tre materiali di riparazione in cambio di [oggetto] di [personaggio]. Il comandante può rinunciare o ordinare la cessione. Il destinatario potrà obbedire oppure disobbedire."
+        "text": "Il comandante può ordinare di cedere un oggetto in cambio di tre scorte mediche e tre materiali. Chi lo possiede può disobbedire."
       },
       {
         "phase": "outcome",
@@ -395,7 +395,7 @@ export const catalog = Object.freeze({
     "texts": [
       {
         "phase": "intro",
-        "text": "Una forza sconosciuta impone un sacrificio temporaneo. Comandante, scelga un membro da rendere indisponibile per [durata base] turni. Può scegliere se stesso: in quel caso la durata raddoppia. Il sacrificato tornerà senza perdere una vita."
+        "text": "Scegli chi resterà fuori gioco per un periodo da tre a dieci turni. Per il comandante la durata raddoppia."
       },
       {
         "phase": "outcome",

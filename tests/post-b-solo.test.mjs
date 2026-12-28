@@ -50,6 +50,8 @@ test('POST-11 model: an ordinary event supplies a clue; all four real puzzles ca
    assert.equal(game.boardAction('event'),undefined);
    assert.equal(game.narration()?.key,'P08');
    assert.equal(game.boardAction('step'),undefined);
+   assert.equal(game.narration(),null);
+   assert.equal(game.narrationSummary(),null);
    const clue=game.publicView('1').ciphers[0];
    assert.ok(clue);
    assert.equal(game.phoneAction('p0','s0','decrypt:'+clue),undefined);

@@ -812,16 +812,16 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
      // a private role or decision via the identity or number of participants.
      if(offer&&(offer.id==='D12'||offer.id==='D13')&&offer.candidates.length>=3)
        lines.push({title:'Attesa plancia',text:'Risposte ricevute: '+Object.keys(offer.votes).length+'/'+offer.candidates.length});
-     else lines.push({title:'Attesa plancia',text:'Le risposte previste si danno sui telefoni.'});
+     else lines.push({title:'Attesa plancia',text:campaign.localSolo?'Scegli una risposta nella sezione Azioni.':'Chi deve rispondere trova le opzioni sul proprio telefono.'});
    }
    if(campaign.phase==='commanderConfirm'){
      const captain=commander(campaign);
-     if(captain)lines.push({title:'Attesa plancia',text:(campaign.players.find(player=>player.id===captain)?.name??'Comandante')+': conferma la fine del turno dal telefono.'});
+     if(captain)lines.push({title:'Attesa plancia',text:(campaign.players.find(player=>player.id===captain)?.name??'Comandante')+' · Conferma la fine del turno sulla plancia.'});
    }
-   if(e.pending)lines.push({title:e.pending.title,text:'Procedura in corso. Consultare il terminale autorizzato.'});
+   if(e.pending)lines.push({title:e.pending.title,text:campaign.localSolo?'Scegli come proseguire.':'In attesa della decisione dell’equipaggio.'});
    if(e.result?.turn===w.campaign.turn)lines.push({title:e.result.title,text:e.result.summary});
    const vote=peoplePublic(w.campaign,m.people).mutiny;
-   if(vote)lines.push({title:'Ammutinamento',text:({request:'Persone aventi diritto: rispondete dai terminali.',nominations:'Candidature aperte.',
+   if(vote)lines.push({title:'Ammutinamento',text:({request:'Chi può votare trova la scelta sul telefono.',nominations:'Candidature aperte.',
      election:'Voto individuale in corso.',passed:'Nessuna richiesta approvata.',retained:'Comando confermato.',elected:'Nuovo comandante eletto.'})[vote.stage]});
    return [...lines,...w.campaign.journal.slice(-12).map(j=>({title:'Turno '+j.turn,text:
      ({death:'Perdita registrata',commandChanged:'Cambio di comando',turnClosed:'Turno concluso',victory:'Destinazione raggiunta',defeat:'Campagna perduta'})[j.kind]}))];
@@ -873,8 +873,13 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
    hide:(clue:ID)=>f2({kind:'hidePuzzle',clue}),
    answer:(p:ID,clue:ID,answer:unknown)=>submit(p,{kind:'answer',clue,answer}),
    setSoloPuzzle:(kind:PuzzleKind)=>{if(now().campaign.localSolo&&['memory','number','symbols','logic'].includes(kind))puzzle=kind;},
-   narration:()=>{const ev=publicEvent(),e=ev.pending??(ev.result?.turn===now().campaign.turn?ev.result:null);return e?{scope:'public',confirmed:true,epoch,occurrence:'turn-'+now().campaign.turn,
-     key:e.id,line:0,phase:'intro',args:{}}:null;},
+   narration:()=>{
+     const card=publicEncounter();
+     // A private decision has no public introduction. Once resolved, only read its public outcome.
+     if(!card?.key||['D04','D08','S08','S09'].includes(card.key))return null;
+     return {scope:'public',confirmed:true,epoch,occurrence:'turn-'+now().campaign.turn,
+       key:card.key,line:0,phase:'intro',args:{}};
+   },
    dispatchOptions,
    dispatch:(p:ID,slots:readonly ID[],medical:number)=>expedition(p,{kind:'dispatch',slots,medical}),
    continueAutomatic,
@@ -891,7 +896,7 @@ export function startLocal(setup:Setup,puzzle:PuzzleKind='memory',options:Readon
        w.campaign.slots.every(s=>s.life==='eliminated')?'LOSS_CREW':'LOSS_FUEL';
      return {turn:w.campaign.turn,outcome:w.campaign.outcome,ending,traitor:peoplePublic(w.campaign,m.people).permanent};
    },
-   narrationSummary:()=>{const ev=publicEvent().result;return ev?.turn===now().campaign.turn?
+   narrationSummary:()=>{const ev=publicEvent().result;return ev&&publicEncounter()?.consequence&&ev.turn===now().campaign.turn?
      {scope:'public',confirmed:true,epoch,occurrence:'turn-'+ev.turn,key:ev.id,text:ev.summary}:null;},
    administration:()=>{
      const state=now().campaign;

@@ -351,14 +351,13 @@ function render() {
       eventPanel.classList.add('local-card');
       boardArea.before(eventPanel);
     }
-    const sound=game.narration();
-    if(sound){
+    const sound=game.narration(),summary=game.narrationSummary();
+    if(sound||summary){
       const img=document.createElement('img');img.className='local-art';img.alt='Illustrazione pubblica dell’evento';
-      img.src='./assets/event-'+sound.key.toLowerCase()+'.svg';
+      img.src='./assets/event-'+(sound??summary!).key.toLowerCase()+'.svg';
       controls.append(img);
       if(!game.isPaused()){
-        narrator?.ingest({...sound,epoch:'local-'+sessionIndex});
-        const summary=game.narrationSummary();
+        if(sound)narrator?.ingest({...sound,epoch:'local-'+sessionIndex});
         if(summary)narrator?.ingestSummary({...summary,epoch:'local-'+sessionIndex});
       }
       if(publicText)controls.append(txt('p',publicText));
@@ -381,7 +380,7 @@ function render() {
     const units=data?.slots??[];
     const slot=units.find(s=>s.id===selected)??units[0];
     const person:PhoneCharacter|undefined=slot?{id:slot.id,name:slot.label,role:names[slot.role],portrait:portrait[slot.role],
-      stats:[{label:'PV',value:slot.hp+' / '+slot.maxHp},{label:'Stato',value:slot.life==='active'?'Operativo':'Inattivo'}],
+      stats:[{label:'PV',value:slot.hp+' / '+slot.maxHp},{label:'Stato',value:slot.life==='active'?(slot.unavailable?'Non disponibile':'Operativo'):slot.life==='awaitingReplacement'?'In attesa di sostituzione':'Fuori gioco'}],
       equipment:slot.equipment.map(game.equipmentLabel)}:undefined;
     const actionList:readonly Choice[]=game.phoneChoices(player,slot?.id,selection).filter(x=>!isSingle||x.id!=='propose');
     if(isSingle&&actionList.some(c=>c.id.startsWith('decrypt:'))){

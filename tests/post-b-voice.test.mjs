@@ -246,3 +246,16 @@ test('POST-27: communications announcement is public-only and deduplicated',()=>
  assert.match(synthesis.spoken.at(-1).text,/di nuovo operative/);
  controller.close();
 });
+
+test('POST-30 · tutte le introduzioni pubbliche sono leggibili senza dati personali',async()=>{
+ const {EVENTS}=await import('../dist/game/f4/events-catalogue.js');
+ const {publicMessage}=await import('../static/local-game/audio/narrator.mjs');
+ for(const {id:key} of EVENTS){
+  if(['D04','D08','S03','S08','S09'].includes(key))continue;
+  const event={scope:'public',confirmed:true,epoch:'test',occurrence:'turn-1',key,line:0,phase:'intro',args:{}};
+  const intro=publicMessage(event);
+  assert.ok(intro?.text,key);
+  assert.doesNotMatch(intro.text,/\[.*\]/);
+  assert.equal(publicMessage({...event,scope:'private'}),null);
+ }
+});

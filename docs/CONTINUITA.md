@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.17 | 25 dicembre 2026 | POST-28 pubblicata. POST-29 autorizzata per collaudo e pubblicazione.
+Revisione 3.18 | 28 dicembre 2026 | POST-29 pubblicata. POST-30 in collaudo.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1830,3 +1830,13 @@ Base pubblicata ac61192cce4a21d262a0bce5e101633436404523. Il proprietario affida
 Per gli eventi, indicazioni sui costi, sui destinatari e sulle conseguenze delle scelte. I suggerimenti sono distinti dalle decisioni. Gli eventi riservati usano soltanto la proiezione personale esistente. Aggiornati i testi comuni mostrati e letti dal narratore. Invariati regolamento, salvataggi, trasporto locale e regole Firebase.
 
 Build e 141 verifiche locali superate, inclusi partita singola completa, ripresa offline, voce, minigiochi e protezione delle informazioni personali. Il workflow POST-29 verifica anche WebKit, WebRTC ed emulatori multiplayer sul ramo feature/post29. Nessuna prova su dispositivi fisici.
+
+
+## Revisione 3.18 — 28 dicembre 2026 — POST-30
+
+Base pubblicata af4ad162ea0e4cd4963e7fe4c170d9667c31a786. Debug richiesto dal proprietario, senza cambi di regole, formato dei salvataggi o Firebase operativo.
+
+- In singola e in prova le scelte di sbarco e le bozze dei quattro minigiochi sopravvivono ai ridisegni e alla pausa. Restano in memoria solo per la persona, la partita, il turno e la fase pertinenti. Chiudendo la partita si torna al salvataggio, come prima.
+- Avvio offline dedicato per la singola e il Wi-Fi locale. Il collegamento alla partita online accetta il link anche in una normale scheda del browser. Gestito il caso di assenza di matchMedia.
+- La conferma finale in multiplayer è sulla plancia. Le istruzioni di bordo tornano dopo gli eventi. Le sei introduzioni che richiedevano segnaposto non valorizzati possono essere lette senza nomi privati. Gli esiti delle decisioni riservate usano il solo riepilogo pubblico.
+- Collaudo con Chromium, profilo WebKit, emulatori Firebase e partite simulate. Nessuna prova fisica. Il banco di simulazione evita di contare come alternative private le mosse già disponibili sulla plancia. In precedenza poteva scegliere spostamenti ripetuti senza aggiornare il conteggio dell’esplorazione. Le nuove simulazioni non sono direttamente confrontabili con le vecchie statistiche. Ripetizione con node scripts/post30-regression.mjs dopo la build.

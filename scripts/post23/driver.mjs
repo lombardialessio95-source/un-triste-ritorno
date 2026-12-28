@@ -120,7 +120,11 @@ export async function runCampaign({seed,crew,players=crew,resources,strategy='ad
       if(a&&usable(a)){pick=a;cursor=(ids.indexOf(id)+1)%ids.length;break;}
      }
      const options=[...pv.general.map(a=>[a,undefined]),...pv.choices.flatMap(c=>c.actions.map(a=>[a,c.slot]))];
-     const legal=options.filter(([a])=>!a.disabled).map(([a,slot])=>action('phone',{label:a.label,action:labelAction(a.id),role:pv.characters.find(x=>x.id===slot)?.role},{kind:'choice',id:a.id,...(slot?{slot}:{})},id)).filter(usable);
+     // Shared movement now appears on both devices. Resolve it once in the
+     // table policy so the room history and retreat budget remain effective.
+     const sharedMove=(a,slot)=>slot&&/^(move:|flee:|return$)/.test(a.id)&&tc.units.some(u=>
+       u.slot===slot&&u.player===id&&u.actions.some(x=>x.id===a.id));
+     const legal=options.filter(([a,slot])=>!a.disabled&&!sharedMove(a,slot)).map(([a,slot])=>action('phone',{label:a.label,action:labelAction(a.id),role:pv.characters.find(x=>x.id===slot)?.role},{kind:'choice',id:a.id,...(slot?{slot}:{})},id)).filter(usable);
      if(legal.length){pick=choose('phone',p,legal,id);cursor=(ids.indexOf(id)+1)%ids.length;break;}
     }
    }
