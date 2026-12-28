@@ -21,7 +21,7 @@ export function expeditionForm(sheet:ExpeditionSheet,ready:boolean,draft:Map<str
   tile.onclick=()=>{if(active.has(unit.id))active.delete(unit.id);else if(active.size<sheet.capacity)active.add(unit.id);draft.set('dispatch:'+unit.id,active.has(unit.id));paint();};grid.append(tile);
  }
  const medLabel=document.createElement('label');medLabel.textContent='Scorte mediche ';
- const medical=document.createElement('input');medical.type='number';medical.min='0';medical.max=String(sheet.medical);medical.step='1';
+ const medical=document.createElement('input');medical.type='number';medical.required=true;medical.min='0';medical.max=String(sheet.medical);medical.step='1';
  medical.value=String(draft.get('dispatch:medical')??'0');
  medical.oninput=()=>draft.set('dispatch:medical',medical.value);
  medLabel.append(medical);

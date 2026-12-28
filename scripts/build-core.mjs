@@ -13,7 +13,7 @@ const files=(dir)=>readdirSync('dist/'+dir,{withFileTypes:true}).flatMap(f=>{
 });
 const paths=[...files('game').filter(p=>p.endsWith('.js')&&p!=='game/f5/session-port.js'),
   ...files('ui/f5').filter(p=>p.endsWith('.js')),
-  'ui/game-tablet-device.js','art/logo.webp','art/nave.webp','art/orbita.svg','art/orbita-apple.png','manifest.webmanifest',
+  'ui/game-tablet-device.js','art/orbita-192.png','art/orbita-512.png','art/orbita-maskable.png','art/logo.webp','art/nave.webp','art/orbita.svg','art/orbita-apple.png','manifest.webmanifest',
   ...files('local-game').filter(p=>!['local-game/index.html','local-game/solo-sw.js'].includes(p))].sort();
 const hash=createHash('sha256');
 for(const p of paths)hash.update(p+'\0').update(readFileSync('dist/'+p));
@@ -25,6 +25,8 @@ cpSync('scripts/lan',lan,{recursive:true});
 for(const p of ['game-tablet.html','game-phone.html','game-tablet.css','style.css','menu.css','art','vendor','local-game/identity.css','local-game/identity.mjs','local-game/assets','local-game/audio','local-game/guida','manifest.webmanifest','game','network','saves','ui','core']){
  cpSync('dist/'+p,lan+p,{recursive:true});
 }
+const wifiManifest=JSON.parse(readFileSync(lan+'manifest.webmanifest','utf8'));
+writeFileSync(lan+'manifest.webmanifest',JSON.stringify({...wifiManifest,name:'Un triste ritorno · Wi-Fi locale',short_name:'Ritorno Wi-Fi',start_url:'./index.html'}));
 cpSync('node_modules/jsqr/dist/jsQR.js',lan+'vendor/jsQR.js');
 cpSync('node_modules/jsqr/LICENSE',lan+'vendor/jsQR.LICENSE.txt');
 for(const role of ['phone','tablet']){

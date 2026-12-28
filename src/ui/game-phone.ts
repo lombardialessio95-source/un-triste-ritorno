@@ -6,7 +6,7 @@ import {phonePuzzle,type PhoneChallenge} from './f5/phone-puzzle.js';
 import type {PersonalMessage} from './f5/phone-diary.js';
 import {campaignInviteKey} from './game-invite.js';
 import {resolveInvite,type InviteEntry} from '../network/campaign-invite.js';
-import {isStandaloneDisplay,setupFullscreen} from './game-tablet-device.js';
+import {setupFullscreen} from './game-tablet-device.js';
 import {PageLifetime} from './lifecycle.js';
 import {PhoneReadiness} from '../network/readiness.js';
 import {requestJoin,roomRoot,type Transport,type Admission} from '../network/rooms.js';
@@ -25,7 +25,7 @@ const wifi=location.pathname.endsWith('/lan/game-phone.html');
 const wifiModule=()=>import(new URL('../connect.js',import.meta.url).href);
 let invited=wifi?null:campaignInviteKey(location.hash);
 const openInvite=el<HTMLFormElement>('phone-standalone-invite');
-if(!wifi&&!invited&&isStandaloneDisplay()){
+if(!wifi&&!invited){
  openInvite.hidden=false;
  const field=el<HTMLInputElement>('phone-standalone-link');
  openInvite.onsubmit=event=>{

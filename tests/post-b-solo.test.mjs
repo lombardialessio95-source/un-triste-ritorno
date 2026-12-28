@@ -138,6 +138,8 @@ test('POST-20 Chromium: partita singola completa: sbarco, combattimento, eventi,
  assert.equal(await page.evaluate(async()=>(await indexedDB.databases()).map(x=>x.name).join()),'utr-post11-partita-singola');
  await browserContext.setOffline(true);
  await page.reload();
+ await page.goto(origin+'/local-game/single.html?home=1#partita');
+ await page.getByText(/Disponibile senza connessione/).waitFor();
  await hit('Riprendi partita singola');
  await hit('Apri il turno seguente');
  assert.ok(await page.getByRole('heading',{name:'Turno 2',exact:true}).count());

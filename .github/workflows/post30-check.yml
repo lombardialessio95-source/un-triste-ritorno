@@ -18,7 +18,7 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run build
       - run: node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Cache offline Chromium e WebKit
-        run: WEBKIT=1 POST26_WEBKIT=1 node --test tests/post28-offline.test.mjs tests/phone-fullscreen.test.mjs
+        run: WEBKIT=1 POST26_WEBKIT=1 node --test tests/post28-offline.test.mjs tests/phone-fullscreen.test.mjs tests/post-a-device.test.mjs tests/post30-resume.test.mjs tests/post-b-solo.test.mjs tests/rules-final.test.mjs
       - name: WebRTC
         if: always()
         run: node --test tests/post28.ui.test.mjs
@@ -26,4 +26,4 @@ jobs:
         if: always()
         run: |
           rm -f dist/game-firebase-config.mjs
-          node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database "node --test --test-concurrency=1 tests/post20-event-tablet.ui.test.mjs tests/post19-interception.ui.test.mjs tests/post22-six-verdict.ui.test.mjs tests/post20c-sync.ui.test.mjs tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-demo-long.ui.test.mjs tests/rules.test.mjs"
+          node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database "node --test --test-concurrency=1 tests/post20-event-tablet.ui.test.mjs tests/post19-interception.ui.test.mjs tests/post22-six-verdict.ui.test.mjs tests/post20c-sync.ui.test.mjs tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-demo-long.ui.test.mjs tests/f6-roster.test.mjs tests/rules.test.mjs"

@@ -11,7 +11,7 @@ const puzzles={easy:{length:3,stepMax:3},medium:{length:4,stepMax:4},hard:{lengt
 let serial=0;
 function q(v,a,id='r'+(++serial)){return {id,epoch:'rv',revision:v.revision(),action:a};}
 function ok(r){assert.equal(r.status,'accepted',JSON.stringify(r));}
-function proceed(v,d){ok(v.applyF1(q(v,{kind:'begin'})));for(const s of ['opening','mutiny','emergency'])ok(v.applyF1(q(v,{kind:'complete',step:s})));
+function proceed(v,d){ok(v.applyF1(q(v,{kind:'begin'})));for(const s of ['opening','emergency'])ok(v.applyF1(q(v,{kind:'complete',step:s})));
  ok(v.submit('p0',q(v,{kind:'propose',destination:d})));ok(v.applyF1(q(v,{kind:'complete',step:'encounter'})));}
 
 test('2.67/14: exact global counts across several shuffled layouts; target excluded',()=>{

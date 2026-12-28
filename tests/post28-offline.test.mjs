@@ -40,6 +40,13 @@ for(const engine of process.env.WEBKIT?[chromium,webkit]:[chromium]){
    // Remove the origin itself. WebKit’s simulated offline switch can abort navigation before the worker sees it.
    server.closeAllConnections();await new Promise(ok=>server.close(ok));
    if(engine===chromium)await context.setOffline(true);
+   await page.goto(url+'index.html');
+   await page.getByText(/Questo dispositivo è pronto/).waitFor();
+   const installed=await page.evaluate(async()=> {
+    const link=document.querySelector('link[rel=manifest]').href;
+    return new URL((await (await fetch(link)).json()).start_url,link).href;
+   });
+   assert.equal(installed,url+'index.html');
    await page.goto(url+'game-phone.html');await page.getByText('Leggi il QR del tablet').waitFor();
    await page.goto(url+'game-tablet.html');await page.locator('#choose-new').click();
    await page.locator('#campaign-name').waitFor();

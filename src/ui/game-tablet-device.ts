@@ -9,7 +9,7 @@ interface TabletDeviceControls extends FullscreenControls {
 /** Shared by the tablet and phone. Does not change game state. */
 export function isStandaloneDisplay(){
   const nav=navigator as Navigator & { standalone?: boolean };
-  return nav.standalone===true || window.matchMedia('(display-mode: standalone)').matches;
+  return nav.standalone===true || window.matchMedia?.('(display-mode: standalone)')?.matches===true;
 }
 
 export function setupFullscreen({
@@ -23,7 +23,7 @@ export function setupFullscreen({
   const onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const fullscreenHint = onIOS
-    ? 'Puoi giocare lo stesso. Per usare più spazio, apri il gioco in Safari: Condividi → Aggiungi alla schermata Home → Apri come app web (se presente). Poi apri l’icona dalla Home. Per collegarti alla partita, copia il link d’invito e incollalo in Entra dal telefono.'
+    ? 'Puoi giocare lo stesso. Per usare più spazio, apri il gioco in Safari: Condividi → Aggiungi alla schermata Home → Apri come app web (se presente). Poi apri l’icona dalla Home. Per una partita online, incolla il link d’invito in «Entra dal telefono». Per giocare sullo stesso Wi-Fi, apri «Partita locale» e scansiona il codice QR.'
     : 'Lo schermo intero non è disponibile qui. Puoi giocare lo stesso.';
   const nativeActive = () => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
 

@@ -36,6 +36,7 @@ async function checkPhoneFullscreen(engine,modes,contextOptions={},launchOptions
    },mode);
    const p=await c.newPage(),errors=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
    await p.goto(origin+'/game-phone.html');
+   assert.equal(await p.getByRole('textbox',{name:'Link d’invito'}).isVisible(),true);
    if(mode==='iphone-standalone'){
     const active=p.getByRole('button',{name:'Modalità app attiva',exact:true});
     await active.waitFor();

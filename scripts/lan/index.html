@@ -1,4 +1,5 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partita locale · Un triste ritorno</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./art/orbita-apple.png">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="menu.css">
 <body class="command-menu"><main class="command-hero"><div class="command-content">
 <p class="command-eyebrow">Un triste ritorno · Wi-Fi</p>
@@ -13,9 +14,11 @@
 <script>
 const message=document.querySelector('#state');
 (async()=>{
- if(!window.RTCPeerConnection||!window.CompressionStream||!navigator.mediaDevices)throw Error();
- const r=await navigator.serviceWorker.register('./offline.js');
+ if(!window.RTCPeerConnection||!window.CompressionStream||!window.DecompressionStream||!navigator.serviceWorker)throw Error();
+ const existing=await navigator.serviceWorker.getRegistration();
+ if(!existing?.active||existing.scope!==new URL('./',location.href).href)await navigator.serviceWorker.register('./offline.js');
+ else void existing.update().catch(()=>{});
  await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,60000))]);
- message.textContent='Questo dispositivo è pronto anche senza Internet. Collegatevi tutti allo stesso Wi-Fi.';
+ message.textContent='Questo dispositivo è pronto anche senza Internet. Collegatevi tutti allo stesso Wi-Fi.'+(!navigator.mediaDevices?.getUserMedia?' Fotocamera non disponibile. Usa «Scambia i codici a mano».':'');
 })().catch(()=>message.textContent='Preparazione non riuscita. Controlla Internet, usa Safari o Chrome aggiornato e ricarica la pagina.');
 </script></body></html>

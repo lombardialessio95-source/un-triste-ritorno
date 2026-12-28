@@ -182,6 +182,9 @@ function scheduleLocalStep(game:NonNullable<typeof local>){
 const localPlanetRadio=mountPlanetCommunications();
 const localCamera:DungeonCamera={zoom:1};
 let cameraToken='';
+// In-memory edits live only for this local session, player and phase.
+let editScope='';
+const localEdits=new Map<string,Map<string,string|boolean>>();
 function render() {
   if(!local)return menu();
   const game=local;
@@ -196,6 +199,8 @@ function render() {
     return;
   }
   const pub=game.publicView(sector), isTablet=screen==='tablet'||isSingle;
+  const scope=[sessionIndex,pub.turn,pub.phase].join(':');
+  if(editScope!==scope){localEdits.clear();editScope=scope;}
   const localDungeon=game.publicDungeon();
   const aboard=pub.phase==='encounter'&&localDungeon.rooms.some(r=>r.visibility==='known'&&r.occupants?.length);
   const danger=aboard&&localDungeon.rooms.some(r=>r.visibility==='known'&&r.occupants?.length&&r.enemies?.length);
@@ -370,6 +375,8 @@ function render() {
   }
   if(!isTablet||isSingle){
     const player=isSingle?soloId:screen;
+    const draft=localEdits.get(player)??new Map<string,string|boolean>();
+    localEdits.set(player,draft);
     const data=game.personalView(player);
     const units=data?.slots??[];
     const slot=units.find(s=>s.id===selected)??units[0];
@@ -392,13 +399,14 @@ function render() {
       onAction:id=>run(()=>game.phoneAction(player,slot?.id,id,selection)),
     });
     const dispatch=game.dispatchOptions(player);
-    if(dispatch)surface.prepend(expeditionForm(dispatch,!game.isPaused(),new Map(),(slots,medical)=>run(()=>game.dispatch(player,slots,medical)),isSingle,'Invia e sbarca'));
+    if(dispatch)surface.prepend(expeditionForm(dispatch,!game.isPaused(),draft,(slots,medical)=>run(()=>game.dispatch(player,slots,medical)),isSingle,'Invia e sbarca'));
     for(const challenge of data?.challenges??[]){
-      const panel=phonePuzzle(challenge,new Map(),{
+      const panel=phonePuzzle(challenge,draft,{
         canSend:()=>!game.isPaused(),hide:key=>run(()=>game.hide(key)),
         answer:(key,value)=>run(()=>game.answer(player,key,value))
       });
       panel.classList.add('local-card');
+      if(game.isPaused())panel.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button,input').forEach(control=>control.disabled=true);
       surface.prepend(panel);
     }
   }
@@ -418,7 +426,11 @@ menu();
 if(isSingle&&'serviceWorker' in navigator){
  const line=document.querySelector<HTMLElement>('#offline-state')!;
  line.textContent='Preparo il gioco per il prossimo avvio senza connessione…';
- void navigator.serviceWorker.register('./solo-sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+ void navigator.serviceWorker.getRegistration().then(async existing=>{
+   if(existing?.active&&existing.scope===new URL('./',location.href).href)void existing.update().catch(()=>{});
+   else await navigator.serviceWorker.register('./solo-sw.js');
+   await navigator.serviceWorker.ready;
+ }).then(()=>{
    line.textContent='Disponibile senza connessione. Per riaprire offline, salva nei preferiti questo indirizzo.';
  }).catch(()=>{line.textContent='Preparazione offline non riuscita. Il salvataggio resta su questo dispositivo.';});
 }
