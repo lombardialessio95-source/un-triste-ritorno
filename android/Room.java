@@ -14,7 +14,7 @@ public final class Room extends NanoWSD {
     private Peer tablet;
     private String code;
 
-    Room(Assets assets) {super(8080); this.assets=assets;}
+    Room(Assets assets) {super("0.0.0.0",8080); this.assets=assets;}
     @Override public Response serve(IHTTPSession s) {
         String host=s.getHeaders().get("host");
         if(host==null || !host.matches("[0-9.]+:8080") ||

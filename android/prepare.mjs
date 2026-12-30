@@ -1,3 +1,4 @@
+import {buildSync} from 'esbuild';
 import {cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 const dir='assets/lan/';
 rmSync('assets',{recursive:true,force:true});
@@ -6,7 +7,7 @@ cpSync('connect.js',dir+'connect.js');
 for(const role of ['tablet','phone']){
  const path=dir+'game-'+role+'.html';
  let html=readFileSync(path,'utf8').replace(/<a [^>]*data-utr-link[^>]*>[^<]*<\/a>/g,'').replace(/<script defer src="\.\/vendor\/(?:jsQR|qrcode-generator)\.js"><\/script>/g,'');
- if(role==='tablet')html=html.replace('<div id="player-fields">','<label for="room-code">Scegli il codice stanza</label><input id="room-code" maxlength="12" autocomplete="off" placeholder="Es. LUNA"><p>Usa da 3 a 12 lettere o numeri. Comunicalo ai giocatori.</p><div id="player-fields">')
+ if(role==='tablet')html=html.replace('</head>','<script defer src="./vendor/qrcode-generator.js"></script></head>').replace('<div id="player-fields">','<label for="room-code">Scegli il codice stanza</label><input id="room-code" maxlength="12" autocomplete="off" placeholder="Es. LUNA"><p>Usa da 3 a 12 lettere o numeri. Comunicalo ai giocatori.</p><div id="player-fields">')
  .replace('</body>',`<script>
  document.querySelector('#wizard-form').addEventListener('submit',e=>{
  const field=document.querySelector('#room-code');
@@ -23,6 +24,15 @@ for(const role of ['tablet','phone']){
  return [...a].map((n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('');
  };
  </script></head>`);
+ if(role==='phone'){
+  html=html.replace('<section id="hotspot-entry" hidden></section><script src="./entry.js"></script>','')
+   .replace('<form id="join-form"','<section id="boot-room" role="status">Apro la stanza…</section><form hidden id="join-form"')
+   .replace('<script type="module" src="./ui/game-phone.js"></script>',`<script>
+   setTimeout(function(){var b=document.getElementById('boot-room');if(b)b.innerHTML='Resta collegato all’hotspot del tablet e consenti l’accesso alla rete locale. <button onclick="location.reload()">Riprova</button>'},9000)
+   </script><script type="module" src="./ui/f5/phone-boot.js"></script>`)
+   .replace('<script type="module" src="./local-game/identity.mjs"></script>','')
+   .replace('<link rel="manifest" href="./manifest.webmanifest">','');
+ }
  writeFileSync(path,html);
 }
 cpSync('NanoHTTPD-LICENSE.txt',dir+'NanoHTTPD-LICENSE.txt');
@@ -35,3 +45,11 @@ writeFileSync(backup,source.replace('export async function downloadBackup(a)',`e
  if(prompt('utr-save',json)!=='ok')throw Error('Copia non salvata');
 }
 async function browserDownload(a)`));
+
+// Keep import.meta.url at the same depth as the portrait renderer.
+// Load the phone and its local transport in one request on slow hotspots.
+const entry=readFileSync(dir+'ui/game-phone.js','utf8')
+ .replace("import(new URL('../connect.js', import.meta.url).href)","import('../connect.js')");
+if(!entry.includes("import('../connect.js')"))throw Error('Trasporto locale mancante');
+buildSync({stdin:{contents:entry+"\nimport '../local-game/identity.mjs';",resolveDir:new URL('./assets/lan/ui/',import.meta.url).pathname},
+ bundle:true,format:'esm',target:['safari15','chrome96'],minify:true,external:['../network/firebase-sdk.mjs'],outfile:dir+'ui/f5/phone-boot.js'});

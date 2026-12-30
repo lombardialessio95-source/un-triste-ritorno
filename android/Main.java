@@ -43,7 +43,7 @@ public class Main extends Activity {
                     String name=n.getName().toLowerCase(Locale.ROOT);
                     if(name.matches("(rmnet|ccmni|tun|dummy|v4-rmnet).*"))continue;
                     String url="http://"+ip.getHostAddress()+":8080";
-                    if(name.contains("ap")||name.startsWith("swlan"))all.add(0,url);
+                    if(name.contains("ap")||name.startsWith("swlan")||name.equals("wlan1"))all.add(0,url);
                     else all.add(url);
                 }
             }
@@ -63,7 +63,7 @@ public class Main extends Activity {
             board.loadUrl("http://127.0.0.1:8080/lan/game-tablet.html#token="+server.token+"&address="+android.net.Uri.encode(address));
         }catch(Exception e){
             if(server!=null)server.stop();
-            retry("Non riesco ad aprire la stanza. Controlla l’hotspot e verifica che la porta 8080 sia libera.");
+            retry("Non riesco ad aprire la stanza. Chiudi la vecchia app Hotspot, controlla l’hotspot e riprova.");
         }
     }
     @Override public void onCreate(Bundle b){

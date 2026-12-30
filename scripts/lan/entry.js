@@ -4,8 +4,8 @@ const panel=document.getElementById('hotspot-entry');
 if(panel && !(location.port==='8080' && location.protocol==='http:' && /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) && !location.hash){
  panel.hidden=false;
  panel.innerHTML=`<form style="text-align:left;border:1px solid #47716d;border-radius:12px;padding:1rem;margin:1rem 0;background:#10191d;color:#eef6f5">
- <strong>Telefono · Entra con il codice stanza</strong>
- <p>Collegati all’hotspot del tablet. Inserisci qui l’indirizzo che leggi sulla plancia. Ti basteranno i numeri e i punti.</p>
+ <strong>Hotspot · Inquadra il QR sulla plancia</strong>
+ <p>Collegati all’hotspot e usa la fotocamera del telefono. Se non puoi leggere il QR, inserisci qui l’indirizzo del tablet.</p>
  <label for="tablet-ip">Indirizzo del tablet</label>
  <input id="tablet-ip" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Es. 192.168.43.1" style="box-sizing:border-box;width:100%;font-size:16px;min-height:46px;margin:.4rem 0">
  <button style="width:100%;min-height:48px;color:#052222;background:#a5ecdb;font-weight:bold">Vai al codice stanza</button>

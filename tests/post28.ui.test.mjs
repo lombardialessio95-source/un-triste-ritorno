@@ -39,17 +39,32 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
   tablet=await tc.newPage();tablet.on('dialog',d=>d.accept());const phone=await pc.newPage();
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
 
-  await tablet.goto(origin+'/lan/game-tablet.html'+(hotspot?'#token='+hotspot+'&address=127.0.0.1:8080':''));await tablet.locator('#choose-new').click();
+  await tablet.goto(origin+'/lan/game-tablet.html'+(hotspot?'#token='+hotspot+'&address=http://127.0.0.1:8080':''));await tablet.locator('#choose-new').click();
   await tablet.locator('#campaign-name').fill('Spedizione ordinaria');
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
   if(hotspot)await tablet.fill('#room-code','Luna');
   const names=['Ada','Bruno','Carla'];
   for(const [i,n] of names.entries()) await tablet.locator('#player-name-'+(i+1)).fill(n);
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
+  let link;
+  if(hotspot){
+   const image=tablet.locator('#scan-room svg');
+   await image.waitFor();
+   await tablet.addScriptTag({path:'node_modules/jsqr/dist/jsQR.js'});
+   link=await image.evaluate(async svg=>{
+    const img=new Image();
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await img.decode();const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=600;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,600,600);
+    return jsQR(ctx.getImageData(0,0,600,600).data,600,600)?.data;
+   });
+   assert.equal(link,origin+'/lan/game-phone.html#room=LUNA');
+  }
   const phones=[phone,...await Promise.all([1,2].map(async()=>await (await context(phoneBrowser,{width:390,height:844})).newPage()))];
   for(const [i,p] of phones.entries()){
    if(hotspot){
     await p.addInitScript(()=>Object.defineProperty(crypto,'randomUUID',{value:undefined,writable:true,configurable:true}));
+    if(scenario.landing||i){await p.goto(link)}else{
     await p.goto(origin+'/');
     const code=p.getByPlaceholder('Es. LUNA');
     if(!i){
@@ -58,6 +73,7 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
      await p.waitForTimeout(1100);
     }
     await code.fill('luna');await hit(p,'Cerca stanza');
+    }
    }else{
    await p.goto(origin+'/lan/game-phone.html');
    await hit(tablet,'Collega un telefono');

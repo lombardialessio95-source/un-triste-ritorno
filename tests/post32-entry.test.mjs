@@ -27,6 +27,7 @@ for(const engine of process.env.WEBKIT?[chromium,webkit]:[chromium]){
    });
    for(const path of ['/game-phone.html','/lan/index.html','/lan/game-phone.html']){
     await page.goto('https://game.test'+path);
+    if(path==='/lan/index.html')await page.getByText('Non riesco a leggere il QR').click();
     const field=page.getByLabel('Indirizzo del tablet');
     const go=page.getByRole('button',{name:'Vai al codice stanza'});
     for(const bad of ['LUNA','https://example.com','192.168.300.2','10.0.0.1@foo']){
