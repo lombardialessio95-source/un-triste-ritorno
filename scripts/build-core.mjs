@@ -31,7 +31,7 @@ cpSync('node_modules/jsqr/dist/jsQR.js',lan+'vendor/jsQR.js');
 cpSync('node_modules/jsqr/LICENSE',lan+'vendor/jsQR.LICENSE.txt');
 for(const role of ['phone','tablet']){
  const p=lan+'game-'+role+'.html';
- writeFileSync(p,readFileSync(p,'utf8').replace('</head>','<script defer src="./vendor/jsQR.js"></script>'+(role==='phone'?'<script defer src="./vendor/qrcode-generator.js"></script>':'')+'<style>.pair svg,.pair video{display:block;width:min(100%,26rem,67vh);height:auto;margin:.6rem auto}.pair video[hidden]{display:none}.pair textarea{display:block;width:95%}.pair button{min-height:46px;margin:.25rem}.pair button:first-child{background:#a7eadc;color:#082120}</style></head>').replace('Plancia di gioco','Plancia · Wi-Fi locale').replace('Entra in partita','Entra in partita · Wi-Fi locale'));
+ writeFileSync(p,readFileSync(p,'utf8').replace('./lan/entry.js','./entry.js').replace('</head>','<script defer src="./vendor/jsQR.js"></script>'+(role==='phone'?'<script defer src="./vendor/qrcode-generator.js"></script>':'')+'<style>.pair svg,.pair video{display:block;width:min(100%,26rem,67vh);height:auto;margin:.6rem auto}.pair video[hidden]{display:none}.pair textarea{display:block;width:95%}.pair button{min-height:46px;margin:.25rem}.pair button:first-child{background:#a7eadc;color:#082120}</style></head>').replace('Plancia di gioco','Plancia · Wi-Fi locale').replace('Entra in partita','Entra in partita · Wi-Fi locale'));
 }
 const offline=files('lan').filter(p=>!p.endsWith('offline.js')).sort();
 const digest=createHash('sha256');
