@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 const root=resolve('dist');
 const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const hotspot=process.env.HOTSPOT;
 for(const scenario of [{seed:10,coord:'111',received:true}])
 test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
  const server=createServer(async(req,res)=>{
@@ -14,7 +15,7 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
    res.end(await readFile(p));
   }catch{res.writeHead(404).end();}
  });
- await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin=hotspot?'http://127.0.0.1:8080':'http://127.0.0.1:'+server.address().port;
  const options=process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:[]}:{};
  const errors=[],external=[];
  let tabletBrowser,phoneBrowser,tablet;
@@ -24,10 +25,10 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
  }};
  const hit=async(page,name)=>page.getByRole('button',{name,exact:true}).click({timeout:12000}).catch(async e=>{throw Error(name+': '+(await page.locator('body').innerText()).slice(0,2000),{cause:e});});
  try{
-  [tabletBrowser,phoneBrowser]=await Promise.all([chromium.launch(options),chromium.launch(options)]);
+  [tabletBrowser,phoneBrowser]=await Promise.all([chromium.launch(options),(process.env.IPHONE?webkit:chromium).launch(options)]);
   async function context(browser,viewport){
    const c=await browser.newContext({serviceWorkers:'block',viewport});
-   const local=url=>new URL(url).hostname==='127.0.0.1'&&[String(server.address().port),'9000','9099'].includes(new URL(url).port);
+   const local=url=>new URL(url).hostname==='127.0.0.1'&&[String(new URL(origin).port),'9000','9099'].includes(new URL(url).port);
    await c.route('**/*',r=>local(r.request().url())?r.continue():(external.push(new URL(r.request().url()).origin),r.abort()));
    await c.routeWebSocket(/.*/,w=>local(w.url())?w.connectToServer():(external.push(new URL(w.url()).origin),w.close()));
    await c.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:undefined});});
@@ -38,14 +39,25 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
   tablet=await tc.newPage();tablet.on('dialog',d=>d.accept());const phone=await pc.newPage();
   for(const p of [tablet,phone]){p.setDefaultTimeout(7500);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});}
 
-  await tablet.goto(origin+'/lan/game-tablet.html');await tablet.locator('#choose-new').click();
+  await tablet.goto(origin+'/lan/game-tablet.html'+(hotspot?'#token='+hotspot+'&address=127.0.0.1:8080':''));await tablet.locator('#choose-new').click();
   await tablet.locator('#campaign-name').fill('Spedizione ordinaria');
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
+  if(hotspot)await tablet.fill('#room-code','Luna');
   const names=['Ada','Bruno','Carla'];
   for(const [i,n] of names.entries()) await tablet.locator('#player-name-'+(i+1)).fill(n);
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
   const phones=[phone,...await Promise.all([1,2].map(async()=>await (await context(phoneBrowser,{width:390,height:844})).newPage()))];
   for(const [i,p] of phones.entries()){
+   if(hotspot){
+    await p.goto(origin+'/');
+    const code=p.getByPlaceholder('Es. LUNA');
+    if(!i){
+     await code.fill('SOLE');await hit(p,'Cerca stanza');
+     await p.getByText(/Codice errato/).waitFor();
+     await p.waitForTimeout(1100);
+    }
+    await code.fill('luna');await hit(p,'Cerca stanza');
+   }else{
    await p.goto(origin+'/lan/game-phone.html');
    await hit(tablet,'Collega un telefono');
    async function exchange(from,to,prefix){
@@ -57,6 +69,7 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
     await hit(to,'Usa codice');
    }
    await exchange(tablet,p,'UT1:');await exchange(p,tablet,'UT2:');
+   }
    await p.locator('#phone-seat').selectOption({label:names[i]});await p.locator('#join').click();await hit(tablet,'Conferma '+names[i]);
   }
   await tablet.locator('#begin-managed').click({timeout:15000});await hit(tablet,'Inizia il primo turno');

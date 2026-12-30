@@ -42,7 +42,7 @@ test('POST-19: shared tablet has command; only the distinct officer may approve 
   assert.equal(h.host(route).status,'rejected');
  }
 });
-test('POST-19: landing, map actions, generic resource, privacy and duplicate receipts',()=>{
+for(const mobile of [true,false])test('POST-31: raccolta e combattimento da '+(mobile?'telefono':'plancia'),()=>{
  const h=bench();h.advance();
  const old=h.request({kind:'public-route',player:'p0',coordinate:'111'});
  assert.equal(h.motor.host(old).status,'accepted');
@@ -76,10 +76,16 @@ test('POST-19: landing, map actions, generic resource, privacy and duplicate rec
  assert.equal(h.host(move(second.id)).status,'accepted');
  assert.equal(u().actions.some(c=>c.id.startsWith('gather:')),false);
  assert.ok(u().actions.some(c=>c.label==='Raccogli risorsa'));
- assert.equal(h.actions('p0').some(c=>c.id.startsWith('gather:')),false);
- const q=h.request(move('gather-public'));
- assert.equal(h.motor.host(q).status,'accepted');
- assert.equal(h.motor.host(q).status,'replay');
+ const gather=h.actions('p0').find(c=>c.id.startsWith('gather:'));
+ assert.ok(gather);
+ assert.equal(h.choose('p1',gather.id,'s0').status,'rejected');
+ const q=h.request(move('gather-public')),pick=h.request({kind:'choice',id:gather.id,slot:'s0'});
+ const tablet=()=>h.motor.host(q), terminal=()=>h.motor.submit('p0',pick);
+ const [firstPick,late]=mobile?[terminal,tablet]:[tablet,terminal];
+ assert.equal(firstPick().status,'accepted');
+ assert.equal(firstPick().status,'replay');
+ assert.equal(late().status,'stale');
+ assert.equal(h.choose('p0',gather.id,'s0').status,'rejected');
  assert.equal(h.host(move('gather-public')).status,'rejected');
  const third=u().actions.find(x=>x.room?.endsWith('_r3'));
  assert.equal(h.host(move(third.id)).status,'accepted');
@@ -89,8 +95,10 @@ test('POST-19: landing, map actions, generic resource, privacy and duplicate rec
  assert.ok(h.motor.personalView('p1').expeditionBrief.every(brief=>!brief.combat));
  assert.match(attack.label,/^Attacca il nemico/);
  assert.doesNotMatch(attack.label,/PV/);
- assert.equal(h.choose('p0',attack.id,'s0').status,'rejected');
- assert.equal(h.host(move(attack.id)).status,'accepted');
+ assert.ok(h.actions('p0').some(c=>c.id==='defend'));
+ assert.ok(h.actions('p0').some(c=>c.id===attack.id));
+ assert.equal(h.choose('p1',attack.id,'s0').status,'rejected');
+ assert.equal((mobile?h.choose('p0',attack.id,'s0'):h.host(move(attack.id))).status,'accepted');
  assert.equal(h.host(move(attack.id)).status,'rejected');
  assert.equal(h.actions('p0').some(c=>c.id.startsWith('attack:')),false);
 });

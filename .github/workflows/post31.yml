@@ -1,0 +1,56 @@
+name: POST-31 · Hotspot e telefoni
+on:
+  push:
+    branches: ['feature/post31']
+permissions:
+  contents: read
+jobs:
+  hotspot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: bash android/test.sh && bash android/build.sh
+      - run: node --test tests/post19-authority.test.mjs tests/post27-combat.test.mjs
+      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Tre telefoni Chromium e WebKit
+        run: |
+          (cd android && exec java -cp 'tmp:tmp/*' it.ritorno.lan.LocalTest) > /tmp/roomtoken &
+          trap 'kill $!' EXIT
+          sleep 2
+          export HOTSPOT=$(head -1 /tmp/roomtoken)
+          test -n "$HOTSPOT"
+          node --test tests/post28.ui.test.mjs
+          IPHONE=1 node --test tests/post28.ui.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ritorno-Hotspot
+          path: android/Ritorno-Hotspot.apk
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Cache offline Chromium e WebKit
+        run: WEBKIT=1 POST26_WEBKIT=1 node --test tests/post28-offline.test.mjs tests/phone-fullscreen.test.mjs tests/post-a-device.test.mjs tests/post30-resume.test.mjs tests/post-b-solo.test.mjs tests/rules-final.test.mjs tests/post-b-voice.test.mjs
+      - name: WebRTC
+        if: always()
+        run: node --test tests/post28.ui.test.mjs
+      - name: Multiplayer
+        if: always()
+        run: |
+          rm -f dist/game-firebase-config.mjs
+          node_modules/.bin/firebase emulators:exec --project demo-un-triste-ritorno --only auth,database "node --test --test-concurrency=1 tests/post20-event-tablet.ui.test.mjs tests/post19-interception.ui.test.mjs tests/post22-six-verdict.ui.test.mjs tests/post20c-sync.ui.test.mjs tests/post20-ordinary-campaign.ui.test.mjs tests/post20c-demo-long.ui.test.mjs tests/f6-roster.test.mjs tests/rules.test.mjs"
