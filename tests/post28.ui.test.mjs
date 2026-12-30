@@ -25,7 +25,7 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
  }};
  const hit=async(page,name)=>page.getByRole('button',{name,exact:true}).click({timeout:12000}).catch(async e=>{throw Error(name+': '+(await page.locator('body').innerText()).slice(0,2000),{cause:e});});
  try{
-  [tabletBrowser,phoneBrowser]=await Promise.all([chromium.launch(options),(process.env.IPHONE?webkit:chromium).launch(options)]);
+  [tabletBrowser,phoneBrowser]=await Promise.all([chromium.launch(options),process.env.IPHONE?webkit.launch():chromium.launch(options)]);
   async function context(browser,viewport){
    const c=await browser.newContext({serviceWorkers:'block',viewport});
    const local=url=>new URL(url).hostname==='127.0.0.1'&&[String(new URL(origin).port),'9000','9099'].includes(new URL(url).port);
