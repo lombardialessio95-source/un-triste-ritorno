@@ -1,0 +1,64 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova collegamento</title>
+<style>
+*{box-sizing:border-box}body{background:#07141e;color:#eef6fa;font:17px/1.4 system-ui;margin:0;padding:24px 18px}main{max-width:440px;margin:auto}small{color:#8ee4d7;letter-spacing:2px;font-weight:bold}h1{font-size:28px;line-height:1.15}button{width:100%;padding:14px;border:1px solid #49667a;border-radius:14px;background:#10293b;color:white;font:inherit;font-weight:bold;margin:7px 0}#send{background:#c72737;border:3px solid #ff7b82;min-height:110px;font-size:23px}#send:active{background:#9e1225}button:disabled{opacity:.55}#status{min-height:70px;padding:13px;border-left:4px solid #f9be5d;background:#112634}#log{font-size:14px;color:#c3d6e0;white-space:pre-line}#answer{font-weight:bold;color:#8ef3ae}
+</style><main><small>UN TRISTE RITORNO</small><h1>Prova collegamento</h1>
+<p id="status" role="status">Pagina ricevuta. Se il messaggio resta fermo, apri il link in Safari o Chrome con JavaScript attivo.</p>
+<button id="send" disabled>Invia segnale</button><div id="answer" role="status"></div>
+<button id="retry">Ricollega</button><p id="log"></p></main>
+<script>
+(function(){
+var get=function(id){return document.getElementById(id)},btn=get('send'),result=get('answer'),status=get('status'),log=get('log');
+var ws,wait,heart,reply,alive=false,busy=false,pending='',history=[],count=0,last=0;
+function info(s){status.textContent=s;history.unshift(new Date().toLocaleTimeString()+' · '+s);history=history.slice(0,6);log.textContent=history.join('\n')}
+function http(route,done){
+ var x=new XMLHttpRequest();x.open('GET',location.pathname+'/'+route);x.timeout=5000;
+ x.onload=function(){done(x.status===200?x.responseText:'')};x.onerror=x.ontimeout=function(){done('')};x.send();
+}
+function reset(){
+ clearTimeout(wait);clearTimeout(reply);clearInterval(heart);alive=false;busy=false;
+ if(ws){ws.onclose=ws.onerror=ws.onmessage=null;ws.close();ws=null}
+ btn.disabled=false;btn.textContent='Prova via HTTP';
+}
+function fail(msg){reset();info(msg+' Prova il pulsante rosso via HTTP.')}
+function connect(){
+ reset();btn.disabled=true;btn.textContent='Invia segnale';result.textContent='';info('Pagina aperta. Collegamento al tablet…');
+ try{
+  ws=new WebSocket('ws://'+location.host+location.pathname+'/ws');
+  var current=ws;
+  wait=setTimeout(function(){fail('WebSocket senza risposta.')},6000);
+  ws.onclose=function(e){if(ws===current)fail('WebSocket chiuso ('+e.code+').')};
+  ws.onerror=function(){if(ws===current)fail('WebSocket non disponibile.')};
+  ws.onmessage=function(e){
+   if(current!==ws)return;
+   last=Date.now();
+   if(e.data==='READY'){
+    clearTimeout(wait);alive=true;btn.disabled=false;info('WebSocket attivo. Premi il pulsante rosso.');
+    heart=setInterval(function(){if(Date.now()-last>14000){fail('Connessione persa.');return}if(ws&&ws.readyState===1)ws.send('PING')},4000);
+   }else if(busy&&e.data==='OK '+pending){
+    ws.send('ACK '+pending);success('WebSocket');
+   }
+  };
+ }catch(e){fail('WebSocket non disponibile.')}
+}
+function success(mode){
+ clearTimeout(reply);busy=false;btn.disabled=false;count++;
+ result.textContent='Risposta del tablet ricevuta · '+mode+' · '+count+' riuscite';
+ info('Segnale '+pending+' confermato via '+mode+'.');
+}
+btn.onclick=function(){
+ if(busy)return;busy=true;btn.disabled=true;result.textContent='';
+ pending=String(Date.now()).slice(-6);var id=pending;info('Segnale '+id+' inviato. Attendo la risposta…');
+ if(alive&&ws&&ws.readyState===1){
+  reply=setTimeout(function(){fail('Il tablet non ha risposto.')},5000);ws.send('TEST '+id);
+ }else{
+  http('http/'+id,function(r){
+   if(id!==pending||!busy)return;
+   if(r==='OK '+id){http('ack/'+id,function(){});success('HTTP')}
+   else{busy=false;btn.disabled=false;info('Nessuna risposta HTTP. Controlla l’hotspot e premi Ricollega.')}
+  });
+ }
+};
+get('retry').onclick=connect;http('ready',function(){});connect();
+})();
+</script></html>
