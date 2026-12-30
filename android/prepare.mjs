@@ -66,3 +66,11 @@ const entry=readFileSync(dir+'ui/game-phone.js','utf8')
 if(!entry.includes("import('../connect.js')"))throw Error('Trasporto locale mancante');
 buildSync({stdin:{contents:entry+"\nimport '../local-game/identity.mjs';",resolveDir:new URL('./assets/lan/ui/',import.meta.url).pathname},
  bundle:true,format:'esm',target:['safari15','chrome96'],minify:true,external:['../network/firebase-sdk.mjs'],outfile:dir+'ui/f5/phone-boot.js'});
+
+// Map focus is scoped to the tablet APK. Keep the existing game DOM and camera.
+for(const ext of ['css','js'])cpSync('map.'+ext,dir+'map.'+ext);
+for(const page of ['game-tablet.html','local-game/single.html','local-game/index.html']){
+ const prefix=page.startsWith('local-game/')?'../':'./';
+ const html=readFileSync(dir+page,'utf8');
+ writeFileSync(dir+page,html.replace('</head>',`<link rel="stylesheet" href="${prefix}map.css"><script defer src="${prefix}map.js"></script></head>`));
+}

@@ -5,7 +5,7 @@ jar=$(find "$ANDROID_HOME/platforms" -name android.jar | grep -E '/android-[0-9]
 mkdir -p tmp/classes tmp/dex
 java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -cp "$jar:tmp/nanohttpd.jar:tmp/nanohttpd-websocket.jar" -d tmp/classes Main.java Room.java
 "$tools/d8" --min-api 26 --lib "$jar" --output tmp/dex tmp/classes/it/ritorno/lan/*.class tmp/*.jar
-"$tools/aapt" package -f -M AndroidManifest.xml -I "$jar" -A assets -F tmp/app.apk
+"$tools/aapt" package -f -M AndroidManifest.xml -S res -I "$jar" -A assets -F tmp/app.apk
 (cd tmp/dex && zip -q ../app.apk classes.dex)
 "$tools/zipalign" -f -p 4 tmp/app.apk tmp/aligned.apk
 umask 077

@@ -1,0 +1,17 @@
+#map-view[hidden]{display:none!important}
+#map-view{position:fixed;z-index:1901;top:8px;right:10px;min-height:44px;padding:.5rem .85rem;font:bold 16px system-ui;border-radius:12px;border:1px solid #85c9c4;background:#09202bf5;color:#c5fff3;box-shadow:0 2px 8px #0006}
+body:not(.map-expanded) #map-view{top:auto;bottom:8px;right:10px}
+body.map-expanded{overflow:hidden!important;background:#020609}
+body.map-expanded :is(#game-dungeon,.local-map){
+ position:fixed!important;inset:0!important;z-index:1800!important;margin:0!important;padding:0!important;box-sizing:border-box!important;
+ width:100%!important;height:100%!important;max-height:none!important;max-width:none!important;overflow:hidden!important;background:#020609}
+body.map-expanded :is(#game-dungeon,.local-map) :is(.utr-f5,.utr-f5>div,.f5-iso-panel){
+ display:flex!important;flex-direction:column!important;flex:1 1 0;min-height:0!important;height:100%!important;max-height:none!important;max-width:none!important;width:100%!important;padding:0!important;margin:0!important;box-sizing:border-box!important}
+body.map-expanded :is(#game-dungeon,.local-map) .f5-iso-scene{flex:1 1 0!important;min-height:0!important;height:auto!important;border:0;border-radius:0}
+body.map-expanded .f5-iso-title{max-width:calc(100% - 130px)}
+body.map-expanded #game-dungeon .f5-dungeon-controls{flex:0 0 auto;overflow:auto;max-height:27vh;padding:.35rem;background:#06131b}
+body.map-expanded[data-mode=single] #app .local-map{bottom:var(--action-height,70px)!important;height:auto!important}
+body.map-expanded[data-mode=single] .f5-phone-actions{position:fixed!important;z-index:1801;inset:auto 0 0 0;box-sizing:border-box;margin:0!important;max-height:26vh;overflow:auto;background:#06131b;padding:.4rem}
+body.map-expanded[data-mode=single] .f5-phone-actions h2{display:none}
+body.map-expanded[data-mode=single] .f5-phone-actions button{min-height:44px}
+body.map-expanded .f5-iso-hud details>ul{inset-inline-start:0;inset-inline-end:auto}

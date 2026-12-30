@@ -98,6 +98,16 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
    const team=tablet.getByRole('group',{name:'Squadra di sbarco'});
    await team.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
    await hit(tablet,'Invia e sbarca');
+   if(process.env.MAP_CHECK){
+    await tablet.locator('.map-expanded #game-dungeon').waitFor();
+    for(const [width,height] of [[800,1280],[1280,800]]){
+     await tablet.setViewportSize({width,height});await tablet.waitForTimeout(300);
+     if(process.env.MAP_SHOTS)await tablet.screenshot({path:'/tmp/multi'+width+'.png'});
+     const rect=await tablet.locator('#game-dungeon').boundingBox();
+     assert.ok(rect.width>=width-2&&rect.height>=height-2,JSON.stringify(rect));
+    }
+    await hit(tablet,'Plancia');await hit(tablet,'Espandi mappa');
+   }
    for(const n of [2,3])await hit(phone,'Entra nella stanza '+n);
    const pick=phone.getByRole('button',{name:/^Raccogli /}).first();
    await pick.waitFor();

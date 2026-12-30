@@ -90,14 +90,14 @@ public class Main extends Activity {
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
         int pad=Math.max(dp(22),(getResources().getDisplayMetrics().widthPixels-dp(780))/2);
         list.setPadding(pad,dp(14),pad,dp(14));scroll.addView(list);
-        list.addView(label("UN TRISTE RITORNO     /     OFFLINE   3.23",14,0xffa2e8d9));
+        list.addView(label("UN TRISTE RITORNO     /     OFFLINE   3.24",14,0xffa2e8d9));
         list.addView(label("Come vuoi giocare?",26,0xffffffff));
         choice(list,"Solo tablet · Senza rete","local-game/single.html",true);
         choice(list,"Da solo con il telefono e due compagni","game-tablet.html?demo=1",false);
         choice(list,"Con gli amici · Da 3 a 12 giocatori","game-tablet.html",false);
         choice(list,"Modalità prova","local-game/index.html",false);
         choice(list,"Regolamento","local-game/guida/index.html",false);
-        list.addView(label("Per usare i telefoni, attiva prima l’hotspot e collegali alla rete del tablet.",15,0xffbed1d6));
+        list.addView(label("Attiva l’hotspot sul tablet. Se il telefono non si collega, attiva la modalità aereo sul telefono, riaccendi solo il Wi-Fi e scegli la rete del tablet.",15,0xffbed1d6));
         setContentView(scroll);
     }
     private void problem(String message){

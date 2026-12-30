@@ -33,7 +33,7 @@ export function host(key,el){
   const image=qrcode(0,'M');image.addData(link);image.make();
   qr.innerHTML=image.createSvgTag(5,20);
   qr.firstElementChild.style.cssText='width:100%;height:auto;max-height:none';
-  detail.textContent='Se non si apre, resta sull’hotspot anche senza Internet e autorizza la rete locale. In alternativa apri '+base+' e inserisci '+code+'.';
+  detail.textContent='Se non si apre, attiva la modalità aereo sul telefono, riaccendi il Wi-Fi e riconnettiti all’hotspot del tablet. Consenti l’accesso alla rete locale. In alternativa apri '+base+' e inserisci '+code+'.';
   change.onclick=()=>{index=(index+1)%addresses.length;showRoom(code)};
   el.prepend(panel);
  }
