@@ -50,17 +50,26 @@ public class Main extends Activity {
         }
         return android.text.TextUtils.join(" oppure ",all);
     }
+    private String network(){
+        try{return addresses();}catch(Exception e){return "";}
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(board!=null && server!=null){
+            String ip=org.json.JSONObject.quote(network());
+            board.evaluateJavascript("if(window.refreshNetwork)window.refreshNetwork("+ip+")",null);
+        }
+    }
     private void retry(String message){
         new AlertDialog.Builder(this).setMessage(message).setPositiveButton("Riprova",(d,i)->open())
             .setNegativeButton("Esci",(d,i)->finish()).show();
     }
     private void open(){
         try{
-            String address=addresses();
-            if(address.isEmpty()){retry("Attiva l’hotspot del tablet e riprova.");return;}
+            String address=network();
             server=new Room(path->getAssets().open(path));
             server.start(0,true);
-            board.loadUrl("http://127.0.0.1:8080/lan/game-tablet.html#token="+server.token+"&address="+android.net.Uri.encode(address));
+            board.loadUrl("http://127.0.0.1:8080/lan/index.html#token="+server.token+"&address="+android.net.Uri.encode(address));
         }catch(Exception e){
             if(server!=null)server.stop();
             retry("Non riesco ad aprire la stanza. Chiudi la vecchia app Hotspot, controlla l’hotspot e riprova.");
@@ -72,6 +81,7 @@ public class Main extends Activity {
         board=new WebView(this);
         board.getSettings().setJavaScriptEnabled(true);
         board.getSettings().setDomStorageEnabled(true);
+        board.getSettings().setUseWideViewPort(true);
         board.getSettings().setAllowFileAccess(false);
         board.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
@@ -91,11 +101,23 @@ public class Main extends Activity {
             }
         });
         board.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+                Uri u=r.getUrl();
+                return !("http".equals(u.getScheme()) && "127.0.0.1".equals(u.getHost()) &&
+                  u.getPort()==8080 && u.getPath()!=null && u.getPath().startsWith("/lan/"));
+            }
         });
         setContentView(board);open();
     }
     @Override public void onBackPressed(){
+        String url=board.getUrl();
+        if(url!=null && !url.startsWith("http://127.0.0.1:8080/lan/index.html")){
+            if(url.contains("/guida/") && board.canGoBack()){board.goBack();return;}
+            new AlertDialog.Builder(this).setMessage("Tornare al menu? Perderai i progressi successivi all’ultimo salvataggio e i telefoni si scollegheranno.")
+              .setPositiveButton("Menu",(d,i)->board.loadUrl("http://127.0.0.1:8080/lan/index.html#token="+server.token+"&address="+Uri.encode(network())))
+              .setNegativeButton("Resta",null).show();
+            return;
+        }
         new AlertDialog.Builder(this).setMessage("Chiudere la plancia e scollegare tutti i telefoni?")
             .setPositiveButton("Chiudi",(d,i)->finish()).setNegativeButton("Resta",null).show();
     }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un triste ritorno · Gioca offline</title>
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./menu.css">
+<style>
+body{margin:0;color:#e3f3f5;background:#06121b;font-family:system-ui,sans-serif}
+main{width:min(94%,990px);margin:auto;padding:3vh 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header img{width:min(34vw,285px);height:auto}
+header span{font-size:.78rem;color:#a6e9db;letter-spacing:.13em}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+a{display:grid;text-decoration:none;color:inherit;padding:1rem;border-radius:14px;background:#102633;border:1px solid #335462;gap:.45rem}
+a:first-child{background:#a2e8d9;color:#09222b}
+a:focus,a:hover{outline:2px solid #ffc680}
+strong{font-size:clamp(1rem,2.4vw,1.35rem)}
+small{font-size:.95rem;line-height:1.35}
+footer{display:flex;gap:1rem;align-items:center;justify-content:space-between}
+footer a{white-space:nowrap}p{line-height:1.45}
+@media(max-width:540px){nav{grid-template-columns:1fr}footer{flex-wrap:wrap}}
+</style></head>
+<body><main>
+<header><img src="./art/logo.webp" alt="Un triste ritorno"><span>GIOCO OFFLINE</span></header>
+<h1>Come vuoi giocare?</h1>
+<nav>
+<a href="game-tablet.html?demo=1" id="with-phone"><strong>Da solo con il telefono</strong><small>Tu comandi la nave. Due compagni automatici ti affiancano.</small></a>
+<a href="game-tablet.html" id="crew"><strong>Con gli amici</strong><small>Da 3 a 12 giocatori. Ogni telefono inquadra lo stesso QR.</small></a>
+<a href="local-game/single.html"><strong>Solo tablet</strong><small>Un personaggio, senza telefoni. Puoi salvare e riprendere la partita.</small></a>
+<a href="local-game/index.html"><strong>Modalità prova</strong><small>Controlla tutta la squadra dal tablet. La prova termina quando esci.</small></a>
+</nav>
+<footer><p id="network" role="status"></p><a href="local-game/guida/index.html">Regolamento</a></footer>
+</main><script>
+const params=new URLSearchParams(location.hash.slice(1));
+if(params.has('token'))sessionStorage.setItem('host-params',location.hash);
+const note=document.getElementById('network');
+function refresh(){
+ const saved=new URLSearchParams((sessionStorage.getItem('host-params')||'').slice(1));
+ note.textContent=saved.get('address')?'Per giocare con i telefoni, collegali all’hotspot del tablet. Poi crea la partita e mostra il QR.':'Puoi già giocare sul tablet. Per usare i telefoni, attiva l’hotspot nelle impostazioni e torna qui.';
+}
+window.refreshNetwork=address=>{
+ const saved=new URLSearchParams((sessionStorage.getItem('host-params')||'').slice(1));
+ saved.set('address',address);sessionStorage.setItem('host-params','#'+saved);refresh();
+};
+for(const a of document.querySelectorAll('#crew,#with-phone')){
+ const dest=a.href;
+ a.onclick=e=>{
+  const hash=sessionStorage.getItem('host-params')||'';
+  if(!new URLSearchParams(hash.slice(1)).get('address')){
+   e.preventDefault();note.textContent='Attiva l’hotspot del tablet e torna qui. Per giocare subito senza rete, scegli Solo tablet.';return;
+  }
+  a.href=dest+hash;
+ };
+}
+refresh();
+</script></body></html>

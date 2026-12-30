@@ -2,15 +2,21 @@ import {store,serve,remote} from './lan-store.js';
 const client=store(),tablet=client(),socket=()=>new WebSocket('ws://'+location.host+'/room');
 export async function openGame(){return tablet}
 let owner;
-function reset(){owner?.close();owner=null}
+const demo=new URLSearchParams(location.search).get('demo')==='1';
+function reset(){delete window.openCompanion;owner?.close();owner=null}
 document.addEventListener('wifi-reset',reset);
 window.addEventListener('pagehide',reset);
 export function host(key,el){
  reset();
+ if(demo)window.openCompanion=(child,invite)=>{
+  if(invite!==key||![...document.querySelectorAll('#demo-frames iframe')].some(f=>f.contentWindow===child))throw Error('Compagno sconosciuto');
+  return client(key);
+ };
  const params=new URLSearchParams(location.hash.slice(1));
  const addresses=(params.get('address')||'').split(' oppure ').filter(x=>/^http:\/\/[0-9.]+:8080$/.test(x));
  const note=el.parentElement.querySelector('p');
  note.textContent='Collegatevi all’hotspot del tablet. Ognuno inquadra questo QR con la fotocamera e sceglie il proprio nome. Conferma qui le richieste.';
+ if(demo)note.textContent='Collega il telefono all’hotspot e inquadra il QR. Premi Entra sul telefono e conferma il tuo nome qui. I due compagni si collegano da soli.';
  const panel=document.createElement('section');
  panel.id='scan-room';
  const qr=document.createElement('div'),detail=document.createElement('small'),change=document.createElement('button');
@@ -23,7 +29,7 @@ export function host(key,el){
  function showRoom(code){
   const base=addresses[index];
   if(!base){status.textContent='Attiva l’hotspot e riapri la plancia.';return}
-  const link=base+'/lan/game-phone.html#room='+code;
+  const link=base+'/lan/game-phone.html'+(demo?'?demo=1':'')+'#room='+code;
   const image=qrcode(0,'M');image.addData(link);image.make();
   qr.innerHTML=image.createSvgTag(5,20);
   qr.firstElementChild.style.cssText='width:100%;height:auto;max-height:none';
@@ -45,13 +51,17 @@ export function host(key,el){
   ws.onopen=()=>ws.send('H'+params.get('token')+code);
   ws.onmessage=({data})=>{
    if(ws!==owner)return;
+   if(data==='PAGE'){
+    status.textContent='Il telefono ha raggiunto il tablet. Attendo che si apra la stanza.';return;
+   }
    if(data==='OK'){
     field.hidden=start.hidden=true;
-    status.textContent='Stanza '+code+' aperta';showRoom(code);return;
+    status.textContent='Stanza '+code+' aperta. In attesa dei telefoni.';showRoom(code);return;
    }
    const id=data.slice(1,37),peer=peers.get(id);
    if(data[0]==='+'){
     const dc={readyState:'open',send:s=>{if(ws.readyState===1)ws.send('='+id+s)},close:()=>{if(ws.readyState===1)ws.send('-'+id)}};
+    status.textContent='Telefono collegato. Scegli il nome sul telefono e premi Entra.';
     peers.set(id,dc);serve(dc,client(key),key);dc.onopen();
    }else if(data[0]==='=')peer?.onmessage({data:data.slice(37)});
    else if(data[0]==='-'&&peer){peers.delete(id);peer.readyState='closed';peer.onclose()}
@@ -68,6 +78,12 @@ export function host(key,el){
 }
 export function join(ready){
  const el=document.querySelector('#join-form'),box=document.createElement('form');
+ if(demo && parent!==window && parent.location.origin===location.origin && typeof parent.openCompanion==='function'){
+  const key=new URLSearchParams(location.hash.slice(1)).get('invito');
+  const virtual=parent.openCompanion(window,key);
+  document.getElementById('boot-room')?.remove();el.hidden=false;
+  ready(virtual,key);return;
+ }
  box.className='phone-lobby';
  box.innerHTML='<label>Codice stanza <input maxlength="12" autocomplete="off" required placeholder="Es. LUNA"></label><button>Cerca stanza</button><p role="status"></p>';
  document.getElementById('boot-room')?.remove();

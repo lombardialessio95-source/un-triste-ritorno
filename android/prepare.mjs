@@ -4,11 +4,24 @@ const dir='assets/lan/';
 rmSync('assets',{recursive:true,force:true});
 cpSync('../dist/lan',dir,{recursive:true});
 cpSync('connect.js',dir+'connect.js');
+cpSync('../dist/local-game',dir+'local-game',{recursive:true});
+cpSync('index.html',dir+'index.html');
+const solo=dir+'game/f5/local.js';
+writeFileSync(solo,readFileSync(solo,'utf8').replace("if (isSingle && 'serviceWorker' in navigator)", "if (false)"));
+for(const name of ['single','index']){
+ const page=dir+'local-game/'+name+'.html';
+ writeFileSync(page,readFileSync(page,'utf8').replace('target="_blank"','').replace('id="offline-state"','hidden id="offline-state"'));
+}
 for(const role of ['tablet','phone']){
  const path=dir+'game-'+role+'.html';
  let html=readFileSync(path,'utf8').replace(/<a [^>]*data-utr-link[^>]*>[^<]*<\/a>/g,'').replace(/<script defer src="\.\/vendor\/(?:jsQR|qrcode-generator)\.js"><\/script>/g,'');
- if(role==='tablet')html=html.replace('</head>','<script defer src="./vendor/qrcode-generator.js"></script></head>').replace('<div id="player-fields">','<label for="room-code">Scegli il codice stanza</label><input id="room-code" maxlength="12" autocomplete="off" placeholder="Es. LUNA"><p>Usa da 3 a 12 lettere o numeri. Comunicalo ai giocatori.</p><div id="player-fields">')
+ if(role==='tablet')html=html.replace('Compagni della demo','Compagni automatici').replace('<h2>Plancia · Wi-Fi locale</h2>','<h2>Plancia di gioco</h2><a href="./index.html">Torna al menu</a>').replace('</head>','<script defer src="./vendor/qrcode-generator.js"></script></head>').replace('<div id="player-fields">','<label for="room-code">Scegli il codice stanza</label><input id="room-code" maxlength="12" autocomplete="off" placeholder="Es. LUNA"><p>Usa da 3 a 12 lettere o numeri. Comunicalo ai giocatori.</p><div id="player-fields">')
  .replace('</body>',`<script>
+ const buttons=document.querySelectorAll('#home button');buttons.forEach(b=>b.disabled=true);
+ document.addEventListener('DOMContentLoaded',()=>buttons.forEach(b=>b.disabled=false));
+ const demoMode=new URLSearchParams(location.search).get('demo')==='1';
+ document.querySelector('#home h2').textContent=demoMode?'Da solo con il telefono':'Con gli amici';
+ document.querySelector('#room-code').value=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
  document.querySelector('#wizard-form').addEventListener('submit',e=>{
  const field=document.querySelector('#room-code');
  if(field.closest('[hidden]'))return;

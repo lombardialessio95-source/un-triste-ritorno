@@ -40,8 +40,11 @@ public final class Room extends NanoWSD {
             if(path.endsWith(".css"))type="text/css";
             if(path.endsWith(".html"))type="text/html; charset=utf-8";
             Response r=newChunkedResponse(Response.Status.OK,type,assets.open(path.substring(1)));
+            if(path.equals("/lan/game-phone.html") && !"127.0.0.1".equals(s.getRemoteIpAddress())){
+                synchronized(this){if(tablet!=null)tablet.emit("PAGE");}
+            }
             r.addHeader("Cache-Control","no-store");
-            r.addHeader("X-Frame-Options","DENY");
+            r.addHeader("X-Frame-Options",path.equals("/lan/game-phone.html")?"SAMEORIGIN":"DENY");
             return r;
         }catch(IOException ignored){}
         return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Pagina assente");
