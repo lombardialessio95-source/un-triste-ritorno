@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.ritorno.hotspotqr" android:versionCode="34" android:versionName="3.22-test">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.ritorno.hotspotqr" android:versionCode="35" android:versionName="3.23-test">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <application android:label="Un triste ritorno · Gioco completo" android:usesCleartextTraffic="true" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
