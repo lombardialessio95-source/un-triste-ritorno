@@ -4,13 +4,16 @@
 <body class="command-menu"><main class="command-hero"><div class="command-content">
 <p class="command-eyebrow">Un triste ritorno · Wi-Fi</p>
 <h1>Partita locale</h1>
-<p>Apri questa pagina una volta con Internet su ogni dispositivo, poi salvala nei preferiti. Usa sempre lo stesso browser, anche su iPhone.</p>
-<p id="state" role="status">Preparo il gioco per l’uso senza Internet…</p>
+<p>Attiva l’hotspot sul tablet Android e apri l’app. Scegli un codice insieme ai nomi dei giocatori.</p>
+<nav class="menu"><a class="menu-primary" download href="../Ritorno-Hotspot.apk"><strong>Scarica sul tablet Android</strong><small>Versione di prova · Installa prima di giocare.</small></a></nav>
+<p>Sul telefono collegati all’hotspot, apri in Safari o Chrome l’indirizzo indicato dal tablet, scrivi il codice e scegli il tuo nome. Chi usa il tablet conferma ogni giocatore.</p>
+<details><summary>Vecchia modalità da browser con QR</summary><p>Apri questa pagina una volta con Internet su ogni dispositivo, poi salvala nei preferiti. Usa sempre lo stesso browser, anche su iPhone.</p>
+
 <nav class="menu"><a class="menu-primary" href="game-tablet.html"><strong>Tablet</strong><small>Crea o riprendi la partita.</small></a>
 <a href="game-phone.html"><strong>Telefono</strong><small>Leggi il QR e mostra la risposta al tablet.</small></a>
 <details><summary>Come collegarsi</summary><p>Usate la stessa rete Wi-Fi privata. Evitate la rete ospiti. Se usate un hotspot, verificate che i dispositivi possano comunicare tra loro. Consentite la fotocamera e, se richiesto, l’accesso alla rete locale.</p>
 <p>Tenete il gioco in primo piano. Se il collegamento cade, aprite Strumenti sul tablet, collegate di nuovo il telefono e confermate il nome. Se necessario, riaprite la campagna salvata. Se il browser elimina i dati offline, preparate di nuovo questa pagina con Internet.</p></details>
-<a href="../index.html"><strong>Menu online</strong></a></nav></div></main>
+</nav></details><p id="state" role="status"></p><a href="../index.html"><strong>Menu online</strong></a></div></main>
 <script>
 const message=document.querySelector('#state');
 (async()=>{
@@ -19,6 +22,6 @@ const message=document.querySelector('#state');
  if(!existing?.active||existing.scope!==new URL('./',location.href).href)await navigator.serviceWorker.register('./offline.js');
  else void existing.update().catch(()=>{});
  await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,60000))]);
- message.textContent='Questo dispositivo è pronto anche senza Internet. Collegatevi tutti allo stesso Wi-Fi.'+(!navigator.mediaDevices?.getUserMedia?' Fotocamera non disponibile. Usa «Scambia i codici a mano».':'');
+ message.textContent='Questo dispositivo è pronto anche per la vecchia modalità con QR.'+(!navigator.mediaDevices?.getUserMedia?' Fotocamera non disponibile. Usa «Scambia i codici a mano».':'');
 })().catch(()=>message.textContent='Preparazione non riuscita. Controlla Internet, usa Safari o Chrome aggiornato e ricarica la pagina.');
 </script></body></html>

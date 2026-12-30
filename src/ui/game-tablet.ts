@@ -376,7 +376,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsShown){toolsSh
    p.phase==='passiveIntercept'?(action==='passive'?'Premi «Intercetta trasmissione» per cercare un indizio.':
      p.publicSignals?.available?'Sul telefono scegli un personaggio a bordo e tocca «Decifra». Per rimandare la prova, premi «Vai al rientro».':
      p.publicSignals?.pending?'Nessun tentativo disponibile ora. Vai al rientro e riprova al prossimo turno.':'Premi «Vai al rientro» per proseguire.'):
-   landed?(fight?'Scegli una pedina e indica come combattere. Controlla il telefono per le scelte personali.':'Tocca una pedina per vedere le azioni. Per spostarti puoi usare anche il telefono.'):
+   landed?(fight?'Attacca o difenditi dal telefono oppure seleziona la tua pedina sulla plancia.':'Per muoverti, raccogliere risorse o interagire, scegli il personaggio sul telefono o tocca la pedina sulla plancia.'):
    p.phase==='navigation'?(route?'Scegli un settore, poi tocca una casella con ◇ e conferma il salto.':'Controllate i telefoni per confermare la rotta proposta.'):
    controls?.launch?'Tocca i ritratti della squadra sulla plancia, poi conferma lo sbarco.':
    scene==='event'&&encounter?.instruction?'Leggete la proposta. Chi deve scegliere vedrà i pulsanti sul proprio telefono.':

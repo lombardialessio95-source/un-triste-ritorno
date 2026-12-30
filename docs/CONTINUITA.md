@@ -1,5 +1,5 @@
 # REGOLE TV — Documento di continuità
-Revisione 3.18 | 28 dicembre 2026 | POST-29 pubblicata. POST-30 in collaudo.
+Revisione 3.19 | 30 dicembre 2026 | POST-30 pubblicata. POST-31 in collaudo.
 
 ## 1. Mandato e metodo
 Progetto autonomo del proprietario, trasposizione di un suo gioco da tavolo, titolo di lavoro Un triste ritorno. PRELIMINARE raccoglie e valuta le regole, propone alternative e procede una domanda alla volta. Privilegiare semplicità di gioco e programmazione. Separare decisioni approvate, regole originali da adattare e proposte; non inventare approvazioni. Nessun codice, pubblicazione o intervento sul gioco UNIVERSUM autorizzato da questo mandato. Il presente archivio permanente risiede nel repository autonomo lombardialessio95-source/un-triste-ritorno, branch main, percorso docs/CONTINUITA.md. L'archivio temporaneo precedente su UNIVERSUM è stato trasferito e rimosso dalla versione corrente del ramo regole-tv (vedere verbale 1.86). Repository pubblico: non inserire credenziali o salvataggi reali.
@@ -1840,3 +1840,12 @@ Base pubblicata af4ad162ea0e4cd4963e7fe4c170d9667c31a786. Debug richiesto dal pr
 - Avvio offline dedicato per la singola e il Wi-Fi locale. Il collegamento alla partita online accetta il link anche in una normale scheda del browser. Gestito il caso di assenza di matchMedia.
 - La conferma finale in multiplayer è sulla plancia. Le istruzioni di bordo tornano dopo gli eventi. Le sei introduzioni che richiedevano segnaposto non valorizzati possono essere lette senza nomi privati. Gli esiti delle decisioni riservate usano il solo riepilogo pubblico.
 - Collaudo con Chromium, profilo WebKit, emulatori Firebase e partite simulate. Nessuna prova fisica. Il banco di simulazione evita di contare come alternative private le mosse già disponibili sulla plancia. In precedenza poteva scegliere spostamenti ripetuti senza aggiornare il conteggio dell’esplorazione. Le nuove simulazioni non sono direttamente confrontabili con le vecchie statistiche. Ripetizione con node scripts/post30-regression.mjs dopo la build.
+
+## Revisione 3.19 — 30 dicembre 2026 — POST-31
+
+Base d631c732decfca76bd7eaed41a162a56dd93eb70. Il proprietario richiede un codice scelto sul tablet, ingresso per nome e approvazione sul tablet, senza QR. Richiede anche i comandi individuali sui telefoni.
+
+- In multiplayer la scheda privata mostra raccolta, interazione, attacco e difesa anche quando sono presenti sulla plancia. Restano i controlli di titolarità, fase, disponibilità e revisione. Rotta, sbarco e chiusura del turno restano comuni.
+- Prototipo Android in android/. Attivare l’hotspot privato prima di aprire l’app. Usare una rete fidata perché il trasporto HTTP e WebSocket locale non è cifrato. Tenere l’app in primo piano. Digitare sui telefoni l’indirizzo indicato, poi il codice scelto (3–12 caratteri alfanumerici). Il codice identifica la stanza aperta e non sostituisce la conferma individuale. Nessuna installazione sui telefoni. Browser con QR mantenuto separatamente per compatibilità.
+- APK di prova in static/Ritorno-Hotspot.apk, firma temporanea. Prima di disinstallare salvare una copia della campagna. Le nuove build con firma diversa richiedono reinstallazione. Salvataggi dell’app separati da quelli del browser. Verificare su tablet fisico individuazione dell’indirizzo, accesso dai telefoni, sospensione e ripristino, esportazione e importazione. Nessuna modifica alle regole Firebase.
+- Ripetere npm ci, npm run build, bash android/test.sh e ANDROID_HOME impostato per bash android/build.sh. Collaudo con server Java e tre terminali simulati in tests/post28.ui.test.mjs, istruzioni nel workflow post31.yml. Il collaudo automatico non certifica Android WebView o hotspot reali.

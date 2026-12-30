@@ -26,3 +26,12 @@ for(const role of ['tablet','phone']){
  writeFileSync(path,html);
 }
 cpSync('NanoHTTPD-LICENSE.txt',dir+'NanoHTTPD-LICENSE.txt');
+
+const backup=dir+'saves/backup.js';
+const source=readFileSync(backup,'utf8');
+if(!source.includes('export async function downloadBackup(a)'))throw Error('Verifica esportazione Android');
+writeFileSync(backup,source.replace('export async function downloadBackup(a)',`export async function downloadBackup(a){
+ const {json}=await exportBackup(a);
+ if(prompt('utr-save',json)!=='ok')throw Error('Copia non salvata');
+}
+async function browserDownload(a)`));

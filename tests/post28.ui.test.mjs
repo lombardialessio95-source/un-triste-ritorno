@@ -7,8 +7,8 @@ import {chromium,webkit} from 'playwright';
 const root=resolve('dist');
 const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const hotspot=process.env.HOTSPOT;
-for(const scenario of [{seed:10,coord:'111',received:true}])
-test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
+for(const scenario of [{seed:10,coord:'111',received:true},...(hotspot?[{seed:9,coord:'111',landing:true}]:[])])
+test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
  const server=createServer(async(req,res)=>{
   try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
    res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');
@@ -49,6 +49,7 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
   const phones=[phone,...await Promise.all([1,2].map(async()=>await (await context(phoneBrowser,{width:390,height:844})).newPage()))];
   for(const [i,p] of phones.entries()){
    if(hotspot){
+    await p.addInitScript(()=>Object.defineProperty(crypto,'randomUUID',{value:undefined,writable:true,configurable:true}));
     await p.goto(origin+'/');
     const code=p.getByPlaceholder('Es. LUNA');
     if(!i){
@@ -77,6 +78,23 @@ test('POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifraz
   const coord=scenario.coord;
   await hit(tablet,'Settore '+coord[0]);await hit(tablet,coord+' · candidata');
   await hit(tablet,'Conferma salto');
+  if(scenario.landing){
+   const team=tablet.getByRole('group',{name:'Squadra di sbarco'});
+   await team.getByRole('button',{name:'Comandante / Medico',exact:true}).click();
+   await hit(tablet,'Invia e sbarca');
+   for(const n of [2,3])await hit(phone,'Entra nella stanza '+n);
+   const pick=phone.getByRole('button',{name:/^Raccogli /}).first();
+   await pick.waitFor();
+   assert.equal(await phones[1].getByRole('button',{name:/^Raccogli /}).count(),0);
+   await pick.click();await pick.waitFor({state:'hidden'});
+   await hit(phone,'Entra nella stanza 4');
+   const attack=phone.getByRole('button',{name:/^Attacca il nemico 1/}).first();
+   await attack.waitFor();
+   const stamp=await phone.locator('#surface').getAttribute('data-stamp');
+   await attack.click();
+   await wait(async()=>await phone.locator('#surface').getAttribute('data-stamp')!==stamp,'attacco');
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);return;
+  }
   await hit(tablet,'Non scendere sul pianeta');
   await hit(tablet,'Termina attività di bordo');
   for(const client of phones){

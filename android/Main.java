@@ -1,6 +1,10 @@
 package it.ritorno.lan;
 
 import android.app.*;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -10,6 +14,26 @@ import java.net.*;
 public class Main extends Activity {
     private Room server;
     private WebView board;
+    private ValueCallback<Uri[]> chooser;
+    private String pendingSave;
+    private JsPromptResult result;
+    @Override protected void onActivityResult(int request,int status,Intent data){
+        super.onActivityResult(request,status,data);
+        if(request==1 && chooser!=null){
+            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(status,data));
+            chooser=null;
+        }else if(request==2 && result!=null){
+            boolean saved=false;
+            if(status==RESULT_OK && data!=null && data.getData()!=null){
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+                    out.write(pendingSave.getBytes(StandardCharsets.UTF_8));
+                    saved=true;
+                }catch(Exception e){saved=false;}
+            }
+            if(saved)result.confirm("ok");else result.cancel();
+            result=null;pendingSave=null;
+        }
+    }
     private String addresses() throws Exception {
         List<String> all=new ArrayList<>();
         for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces())){
@@ -49,7 +73,23 @@ public class Main extends Activity {
         board.getSettings().setJavaScriptEnabled(true);
         board.getSettings().setDomStorageEnabled(true);
         board.getSettings().setAllowFileAccess(false);
-        board.setWebChromeClient(new WebChromeClient());
+        board.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(chooser!=null)chooser.onReceiveValue(null);
+                chooser=cb;
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1);}
+                catch(Exception e){chooser=null;cb.onReceiveValue(null);}
+                return true;
+            }
+            @Override public boolean onJsPrompt(WebView view,String url,String message,String json,JsPromptResult cb){
+                if(!url.startsWith("http://127.0.0.1:8080/lan/game-tablet.html")||!message.equals("utr-save"))return false;
+                pendingSave=json;result=cb;
+                try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE,"Ritorno.json"),2);}
+                catch(Exception e){result=null;pendingSave=null;cb.cancel();}
+                return true;
+            }
+        });
         board.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
         });
