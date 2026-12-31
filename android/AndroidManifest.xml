@@ -1,8 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.ritorno.hotspotqr" android:versionCode="36" android:versionName="3.24-test">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.ritorno.hotspotqr" android:versionCode="37" android:versionName="3.25">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
  <uses-permission android:name="android.permission.INTERNET"/>
- <application android:icon="@drawable/ritorno" android:label="Un triste ritorno · Gioco completo" android:usesCleartextTraffic="true" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
-  <activity android:name="it.ritorno.lan.Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:screenOrientation="fullSensor">
+ <application android:icon="@mipmap/ic_game" android:roundIcon="@mipmap/ic_game" android:label="Un triste ritorno · Gioco completo" android:usesCleartextTraffic="true" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+  <activity android:icon="@mipmap/ic_game" android:name="it.ritorno.lan.Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:screenOrientation="fullSensor">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
     <category android:name="android.intent.category.LAUNCHER"/>

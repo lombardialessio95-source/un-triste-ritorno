@@ -8,7 +8,7 @@ const root=resolve('dist');
 const mime={'.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const hotspot=process.env.HOTSPOT;
 for(const scenario of [{seed:10,coord:'111',received:true},...(hotspot?[{seed:9,coord:'111',landing:true}]:[])])
-test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
+test(scenario.landing?'POST-37: sbarco, raccolta e passaggio libero dal telefono':'POST-28 Wi-Fi · intercettazione '+(scenario.received?'positiva e decifrazione personale':'negativa senza falsa pausa'),{timeout:150000},async()=>{
  const server=createServer(async(req,res)=>{
   try{const p=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(!p.startsWith(root+sep))throw Error();
    res.setHeader('content-type',mime[extname(p)]??'application/octet-stream');
@@ -42,6 +42,7 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
   await tablet.goto(origin+'/lan/game-tablet.html'+(hotspot?'#token='+hotspot+'&address=http://127.0.0.1:8080':''));await tablet.locator('#choose-new').click();
   await tablet.locator('#campaign-name').fill('Spedizione ordinaria');
   await tablet.locator('#new-campaign').click();await tablet.locator('#new-campaign').click();
+  if(hotspot)assert.match(await tablet.locator('#initial-resources-summary').textContent(),/Carburante 30 · Materiali 10 · Scorte mediche 10/);
   if(hotspot)await tablet.fill('#room-code','Luna');
   const names=['Ada','Bruno','Carla'];
   for(const [i,n] of names.entries()) await tablet.locator('#player-name-'+(i+1)).fill(n);
@@ -114,11 +115,8 @@ test(scenario.landing?'POST-31: sbarco, raccolta e attacco dal telefono':'POST-2
    assert.equal(await phones[1].getByRole('button',{name:/^Raccogli /}).count(),0);
    await pick.click();await pick.waitFor({state:'hidden'});
    await hit(phone,'Entra nella stanza 4');
-   const attack=phone.getByRole('button',{name:/^Attacca il nemico 1/}).first();
-   await attack.waitFor();
-   const stamp=await phone.locator('#surface').getAttribute('data-stamp');
-   await attack.click();
-   await wait(async()=>await phone.locator('#surface').getAttribute('data-stamp')!==stamp,'attacco');
+   await hit(phone,'Entra nella stanza 3');
+   assert.equal(await phone.getByRole('button',{name:/^Attacca/}).count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);return;
   }
   await hit(tablet,'Non scendere sul pianeta');

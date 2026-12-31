@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const origin='http://127.0.0.1:8080';
-test('Solo tablet · sbarco, rotazione, combattimento, rientro',{skip:!process.env.HOTSPOT,timeout:85000},async()=>{
+test('Solo tablet · sbarco, rotazione, stanza libera, rientro',{skip:!process.env.HOTSPOT,timeout:85000},async()=>{
  const b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{});
  const page=await b.newPage({viewport:{width:800,height:1280},hasTouch:true});
  page.setDefaultTimeout(7000);
@@ -30,7 +30,7 @@ test('Solo tablet · sbarco, rotazione, combattimento, rientro',{skip:!process.e
  }
  await hit('Plancia');await hit('Espandi mappa');
  await hit('Entra nella stanza 2');await hit('Entra nella stanza 3');await hit('Raccogli carburante');await hit('Entra nella stanza 4');
- await hit('Attacca il nemico 1 · 30 PV');await hit('Attacca il nemico 1 · 5 PV');
+ assert.equal(await page.getByRole('button',{name:/^Attacca/}).count(),0);
  await hit('Entra nella stanza 3');await hit('Entra nella stanza 2');await hit('Torna all’ingresso');await hit('Rientra sulla nave');
  await page.locator('#map-view').waitFor({state:'hidden'});await hit('Termina attività di bordo');
  }finally{await b.close()}

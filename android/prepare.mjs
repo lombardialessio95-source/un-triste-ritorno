@@ -50,6 +50,8 @@ for(const role of ['tablet','phone']){
 }
 cpSync('NanoHTTPD-LICENSE.txt',dir+'NanoHTTPD-LICENSE.txt');
 
+import {configureExpedition} from './expedition.mjs';
+configureExpedition(dir);
 const backup=dir+'saves/backup.js';
 const source=readFileSync(backup,'utf8');
 if(!source.includes('export async function downloadBackup(a)'))throw Error('Verifica esportazione Android');
